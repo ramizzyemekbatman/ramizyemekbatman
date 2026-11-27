@@ -92,7 +92,7 @@
   .icon-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border-input); background: transparent; color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; }
   .icon-btn.danger:hover { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
 
-  /* Ürün Seçim Modalı (Kampanya İçin) */
+  /* Ürün Seçim Modalı */
   .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 100000; }
   .modal-overlay.show { display: flex; }
   .modal-box { background: var(--bg); border-radius: 20px; padding: 32px; max-width: 600px; width: 90%; max-height: 80vh; display: flex; flex-direction: column; }
@@ -245,7 +245,6 @@
   <audio id="notificationSound" src="bildirim.mp3" preload="auto"></audio>
 
   <script type="module">
-    // TÜM FONKSİYONLAR BURADA EKSİKSİZ ÇAĞRILIYOR
     import { 
       getOrders, updateOrder, deleteOrder, 
       getMenuItems, addMenuItem, updateMenuItem, deleteMenuItem,
@@ -262,7 +261,6 @@
     let campaignToDelete = null;
     let currentPhoto = '';
     
-    // Kampanya İçin Geçici Değişkenler
     let tempSelectedProducts = [];
 
     /* --- SES VE BİLDİRİM --- */
@@ -287,7 +285,6 @@
       audio.play().catch(e => {});
     }
 
-    /* --- YARDIMCILAR --- */
     function escapeHtml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
     function fmtPrice(n) { return Number(n).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + ' ₺'; }
 
@@ -298,9 +295,6 @@
         document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
         this.classList.add('active');
         document.getElementById('tab-' + this.getAttribute('data-tab')).classList.add('active');
-        
-        if (this.getAttribute('data-tab') === 'menu') renderMenu();
-        if (this.getAttribute('data-tab') === 'campaigns') renderCampaigns();
       });
     });
 
@@ -526,7 +520,6 @@
 
     window.openProductSelectModal = function() {
       const list = document.getElementById('selectProductList');
-      // Ürünleri listele (Kampanyada seçili olanları işaretle)
       if (allItems.length === 0) {
         list.innerHTML = '<div style="padding:20px; text-align:center;">Önce menüye ürün eklemelisiniz.</div>';
       } else {
@@ -557,12 +550,8 @@
 
     document.getElementById('campaignForm').addEventListener('submit', async function(e) {
       e.preventDefault();
+      if (tempSelectedProducts.length === 0) { alert("Lütfen kampanyaya en az 1 ürün ekleyin."); return; }
       
-      if (tempSelectedProducts.length === 0) {
-        alert("Lütfen kampanyaya en az 1 ürün ekleyin.");
-        return;
-      }
-
       const id = document.getElementById('editCampaignId').value;
       const payload = {
         name: document.getElementById('campName').value.trim(),
@@ -607,7 +596,7 @@
       document.getElementById('cancelCampaignEditBtn').style.display = 'none';
     }
 
-    /* --- SİLME İŞLEMLERİ (ORTAK MODAL) --- */
+    /* --- SİLME İŞLEMLERİ --- */
     window.openDeleteModal = function(id, type) {
       orderToDelete = type === 'order' ? id : null;
       itemToDelete = type === 'item' ? id : null;
@@ -642,9 +631,9 @@
       try { await updateOrder(id, { status: 'approved' }); await loadOrders(); } catch (e) {}
     };
 
-    /* --- BAŞLAT --- */
+    /* --- BAŞLAT (TÜM VERİLERİ YÜKLE) --- */
     loadOrders();
-    loadMenuItems();
+    loadMenuItems(); // Ürünlerin yüklenmesini sağlayan asıl yer burasıdır
     loadCampaigns();
     setInterval(loadOrders, 10000);
     toggleCampValue();
