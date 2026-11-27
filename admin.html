@@ -183,7 +183,9 @@
           </form>
         </div>
         <input type="text" class="admin-search" id="adminSearch" placeholder="🔍 Ürün adı ara...">
-        <div id="adminList"></div>
+        <div id="adminList">
+          <div style="text-align:center; padding: 40px; color: var(--text-muted);">Ürünler yükleniyor...</div>
+        </div>
       </div>
 
       <!-- KAMPANYALAR -->
@@ -233,7 +235,7 @@
     <div class="modal-box">
       <h3>Kampanyaya Ürün Ekle</h3>
       <div class="select-product-list" id="selectProductList">
-        <!-- Ürünler buraya JS ile gelecek -->
+        <!-- Ürünler JS ile buraya gelecek -->
       </div>
       <div class="modal-actions">
         <button class="admin-btn" onclick="closeProductSelectModal()">İptal</button>
@@ -260,7 +262,6 @@
     let itemToDelete = null;
     let campaignToDelete = null;
     let currentPhoto = '';
-    
     let tempSelectedProducts = [];
 
     /* --- SES VE BİLDİRİM --- */
@@ -370,7 +371,10 @@
       try {
         allItems = await getMenuItems();
         renderMenu();
-      } catch (e) { console.error(e); }
+      } catch (e) { 
+        console.error(e); 
+        document.getElementById('adminList').innerHTML = '<div style="text-align:center; padding:40px; color:var(--danger);">Bağlantı hatası, ürünler yüklenemedi.</div>';
+      }
     }
 
     function renderMenu() {
@@ -382,6 +386,11 @@
       filtered.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
       const catNames = { kofte: 'Köfte', tavuk: 'Tavuk', sucuk: 'Sucuk', ekmek: 'Ekmek Arası', yan: 'Yan Ürünler', icecek: 'İçecekler' };
+
+      if (filtered.length === 0) {
+        list.innerHTML = '<div style="text-align:center; padding:40px; color:var(--text-muted);">Henüz ürün eklenmemiş veya arama kriterine uygun ürün yok.</div>';
+        return;
+      }
 
       list.innerHTML = filtered.map(item => {
         const thumb = item.photo ? `<img src="${item.photo}">` : '🍽️';
@@ -633,7 +642,7 @@
 
     /* --- BAŞLAT (TÜM VERİLERİ YÜKLE) --- */
     loadOrders();
-    loadMenuItems(); // Ürünlerin yüklenmesini sağlayan asıl yer burasıdır
+    loadMenuItems();
     loadCampaigns();
     setInterval(loadOrders, 10000);
     toggleCampValue();
