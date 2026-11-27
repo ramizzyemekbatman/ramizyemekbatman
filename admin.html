@@ -92,11 +92,12 @@
   .icon-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border-input); background: transparent; color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; }
   .icon-btn.danger:hover { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
 
-  /* Ürün Seçim Modalı */
+  /* Ürün Seçim Modalı & Silme Modalı */
   .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 100000; }
   .modal-overlay.show { display: flex; }
   .modal-box { background: var(--bg); border-radius: 20px; padding: 32px; max-width: 600px; width: 90%; max-height: 80vh; display: flex; flex-direction: column; }
   .modal-box h3 { font-size: 22px; font-weight: 700; margin-bottom: 16px; }
+  .modal-box p { font-size: 14px; color: var(--text-muted); margin-bottom: 20px; }
   
   .select-product-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; overflow-y: auto; padding-right: 10px; max-height: 50vh; }
   .select-product-item { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; background: var(--bg-alt); }
@@ -240,6 +241,18 @@
       <div class="modal-actions">
         <button class="admin-btn" onclick="closeProductSelectModal()">İptal</button>
         <button class="admin-btn admin-btn-primary" onclick="saveSelectedProducts()">Seçimi Onayla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SİLME ONAY MODALI (Bunu eklemeyi unutmuşum, hata buradan kaynaklanıyordu) -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal-box">
+      <h3>Emin misiniz?</h3>
+      <p id="deleteModalText">Bu işlemi kalıcı olarak yapmak üzeresiniz.</p>
+      <div class="modal-actions">
+        <button class="admin-btn" id="cancelDeleteBtn">Vazgeç</button>
+        <button class="admin-btn admin-btn-danger" id="confirmDeleteBtn">Evet, Sil</button>
       </div>
     </div>
   </div>
