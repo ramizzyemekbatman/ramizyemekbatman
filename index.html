@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Masa Seçimi | Ramiz Köfte Batman</title>
+<title>Ramiz Köfte Batman | Kampanyalar & Menü</title>
 <link rel="shortcut icon" href="favicon-source.png">
 <script>
   (function() {
@@ -19,27 +19,20 @@
   :root {
     --bg: #ffffff; --bg-alt: #f9f9f9; --text: #1a1a1a; --text-muted: #777777;
     --border: #eaeaea; --border-input: #ddd; --btn-bg: #1a1a1a; --btn-text: #ffffff;
-    --btn-hover: #333; --nav-bg: #ffffff; --success: #2a5040; --success-bg: rgba(42,80,64,0.08);
-    --warning: #b8860b; --transition: 0.3s ease;
+    --nav-bg: #ffffff; --success: #2a5040; --success-bg: rgba(42,80,64,0.08); --danger: #c0392b;
   }
   [data-theme="dark"] {
     --bg: #0f0f0f; --bg-alt: #1a1a1a; --text: #f5f5f5; --text-muted: #999999;
     --border: #2a2a2a; --border-input: #333; --btn-bg: #f5f5f5; --btn-text: #0f0f0f;
-    --btn-hover: #d4d4d4; --nav-bg: #0f0f0f; --success: #7aa589; --success-bg: rgba(122,165,137,0.1);
-    --warning: #d4a017;
+    --nav-bg: #0f0f0f; --success: #7aa589; --success-bg: rgba(122,165,137,0.1); --danger: #e74c3c;
   }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
-    color: var(--text); background: var(--bg); min-height: 100vh; display: flex; flex-direction: column;
-  }
-
-  /* NAVBAR */
+  body { font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; color: var(--text); background: var(--bg); min-height: 100vh; display: flex; flex-direction: column; }
+  
   .navbar { position: fixed; top: 0; left: 0; right: 0; height: 70px; background: var(--nav-bg); display: flex; align-items: center; justify-content: center; z-index: 9999; border-bottom: 1px solid var(--border); }
   .nav-inner { display: flex; align-items: center; gap: 20px; max-width: 1400px; width: 100%; padding: 0 24px; justify-content: space-between; }
   .nav-logo { display: flex; align-items: center; gap: 12px; text-decoration: none; }
   .nav-logo-img { width: 48px; height: 48px; object-fit: contain; }
   .nav-logo-main { font-size: 22px; font-weight: 700; font-family: Georgia, serif; color: var(--text); letter-spacing: -0.02em; }
-  
   .theme-toggle { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border-input); background: transparent; color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; position: relative; overflow: hidden; }
   .theme-toggle .icon { position: absolute; transition: transform 0.5s, opacity 0.4s; }
   .theme-toggle .icon-sun { opacity: 0; transform: rotate(0deg) scale(1); }
@@ -47,94 +40,36 @@
   [data-theme="dark"] .theme-toggle .icon-sun { opacity: 1; transform: rotate(180deg) scale(1); }
   [data-theme="dark"] .theme-toggle .icon-moon { opacity: 0; transform: rotate(-180deg) scale(0); }
 
-  /* MEKAN VE MASA SEÇİM EKRANI */
   .secim-screen { display: flex; flex-direction: column; align-items: center; padding: 100px 20px 40px; flex: 1; width: 100%; }
-  
   .secim-title { font-size: 28px; font-weight: 700; font-family: Georgia, serif; margin-bottom: 8px; text-align: center; }
   .secim-desc { font-size: 15px; color: var(--text-muted); margin-bottom: 30px; text-align: center; }
 
-  /* 1. MEKAN SEÇİMİ (SALON / TERAS) */
   .mekan-grid { display: flex; gap: 20px; width: 100%; max-width: 600px; margin-bottom: 30px; }
-  .mekan-btn {
-    flex: 1; padding: 40px 20px; background: var(--bg-alt); border: 2px solid var(--border);
-    border-radius: 20px; font-size: 24px; font-weight: 700; color: var(--text);
-    cursor: pointer; transition: all 0.3s; display: flex; flex-direction: column; align-items: center; gap: 12px;
-  }
+  .mekan-btn { flex: 1; padding: 40px 20px; background: var(--bg-alt); border: 2px solid var(--border); border-radius: 20px; font-size: 24px; font-weight: 700; color: var(--text); cursor: pointer; transition: all 0.3s; display: flex; flex-direction: column; align-items: center; gap: 12px; }
   .mekan-btn:hover { border-color: var(--text); transform: translateY(-4px); box-shadow: 0 10px 20px rgba(0,0,0,0.05); }
   .mekan-btn .icon { font-size: 48px; }
 
-  /* KROKİ PLANI */
-  .kroki-container {
-    width: 100%; max-width: 850px; background: var(--bg-alt);
-    border: 2px dashed var(--border); border-radius: 12px;
-    position: relative; aspect-ratio: 16/10; margin: 0 auto;
-  }
-  
-  .masa-btn {
-    position: absolute; width: 60px; height: 60px; border-radius: 12px;
-    background: var(--bg); border: 2px solid var(--border-input);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 18px; font-weight: 700; color: var(--text);
-    cursor: pointer; transition: all 0.2s ease; box-shadow: 0 4px 10px rgba(0,0,0,0.05);
-    transform: translate(-50%, -50%);
-  }
+  .kroki-container { width: 100%; max-width: 850px; background: var(--bg-alt); border: 2px dashed var(--border); border-radius: 12px; position: relative; aspect-ratio: 16/10; margin: 0 auto; }
+  .masa-btn { position: absolute; width: 60px; height: 60px; border-radius: 12px; background: var(--bg); border: 2px solid var(--border-input); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; color: var(--text); cursor: pointer; transition: all 0.2s ease; box-shadow: 0 4px 10px rgba(0,0,0,0.05); transform: translate(-50%, -50%); }
   .masa-btn:hover { border-color: var(--text); transform: translate(-50%, -50%) scale(1.05); }
   .masa-btn.selected { background: var(--btn-bg); color: var(--btn-text); border-color: var(--btn-bg); transform: translate(-50%, -50%) scale(1.05); box-shadow: 0 8px 20px rgba(0,0,0,0.2); }
 
-  /* SALON YERLEŞİMLERİ */
-  .s-11 { top: 30%; left: 15%; }
-  .s-12 { top: 70%; left: 15%; }
-  .s-2 { top: 30%; right: 15%; }
-  .s-1 { top: 70%; right: 15%; }
-  .s-6 { top: 35%; left: 37%; }
-  .s-5 { top: 35%; left: 45.5%; }
-  .s-4 { top: 35%; left: 54.5%; }
-  .s-3 { top: 35%; left: 63%; }
-  .s-10 { top: 65%; left: 37%; }
-  .s-9  { top: 65%; left: 45.5%; }
-  .s-8  { top: 65%; left: 54.5%; }
-  .s-7  { top: 65%; left: 63%; }
+  .s-11 { top: 30%; left: 15%; } .s-12 { top: 70%; left: 15%; }
+  .s-2 { top: 30%; right: 15%; } .s-1 { top: 70%; right: 15%; }
+  .s-6 { top: 35%; left: 37%; } .s-5 { top: 35%; left: 45.5%; } .s-4 { top: 35%; left: 54.5%; } .s-3 { top: 35%; left: 63%; }
+  .s-10 { top: 65%; left: 37%; } .s-9  { top: 65%; left: 45.5%; } .s-8  { top: 65%; left: 54.5%; } .s-7  { top: 65%; left: 63%; }
 
-  /* TERAS YERLEŞİMLERİ */
-  .t-6 { top: 20%; left: 35%; }
-  .t-7 { top: 40%; left: 35%; }
-  .t-8 { top: 60%; left: 35%; }
-  .t-5 { top: 20%; right: 25%; }
-  .t-4 { top: 40%; right: 25%; }
-  .t-3 { top: 60%; right: 25%; }
-  .t-2 { top: 80%; right: 25%; }
-  .t-1 { top: 95%; right: 25%; }
+  .t-6 { top: 20%; left: 35%; } .t-7 { top: 40%; left: 35%; } .t-8 { top: 60%; left: 35%; }
+  .t-5 { top: 20%; right: 25%; } .t-4 { top: 40%; right: 25%; } .t-3 { top: 60%; right: 25%; } .t-2 { top: 80%; right: 25%; } .t-1 { top: 95%; right: 25%; }
 
-  .kapi-box { 
-    position: absolute; width: 70px; height: 32px; background: var(--bg); border: 2px solid var(--border); 
-    display: flex; align-items: center; justify-content: center; 
-    border-radius: 8px; color: var(--text-muted); font-weight: 700; font-size: 11px;
-    top: 50%; left: 2%; transform: translateY(-50%) rotate(90deg); letter-spacing: 2px;
-  }
-  .kapi-teras {
-    position: absolute; width: 70px; height: 32px; background: var(--bg); border: 2px solid var(--border); 
-    display: flex; align-items: center; justify-content: center; 
-    border-radius: 8px; color: var(--text-muted); font-weight: 700; font-size: 10px;
-    top: 40%; left: 5%; transform: translateY(-50%); letter-spacing: 1px;
-  }
-  
-  .kasa-box { 
-    position: absolute; width: 65px; height: 65px; background: var(--bg); border: 2px dashed var(--warning); 
-    display: flex; flex-direction: column; align-items: center; justify-content: center; 
-    border-radius: 12px; color: var(--warning); font-weight: 700; font-size: 13px;
-    top: 82%; left: 24%; transform: rotate(-10deg); box-shadow: 0 4px 10px rgba(0,0,0,0.05);
-  }
+  .kapi-box { position: absolute; width: 70px; height: 32px; background: var(--bg); border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; border-radius: 8px; color: var(--text-muted); font-weight: 700; font-size: 11px; top: 50%; left: 2%; transform: translateY(-50%) rotate(90deg); letter-spacing: 2px; }
+  .kapi-teras { position: absolute; width: 70px; height: 32px; background: var(--bg); border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; border-radius: 8px; color: var(--text-muted); font-weight: 700; font-size: 10px; top: 40%; left: 5%; transform: translateY(-50%); letter-spacing: 1px; }
+  .kasa-box { position: absolute; width: 65px; height: 65px; background: var(--bg); border: 2px dashed var(--warning); display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px; color: var(--warning); font-weight: 700; font-size: 13px; top: 82%; left: 24%; transform: rotate(-10deg); box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
 
-  .secim-devam-btn {
-    margin-top: 30px; padding: 16px 40px; border-radius: 100px;
-    background: var(--btn-bg); color: var(--btn-text);
-    font-size: 16px; font-weight: 700; border: none; cursor: pointer;
-    opacity: 0.3; pointer-events: none; transition: all 0.3s;
-  }
+  .secim-devam-btn { margin-top: 30px; padding: 16px 40px; border-radius: 100px; background: var(--btn-bg); color: var(--btn-text); font-size: 16px; font-weight: 700; border: none; cursor: pointer; opacity: 0.3; pointer-events: none; transition: all 0.3s; }
   .secim-devam-btn.active { opacity: 1; pointer-events: auto; }
   .secim-devam-btn.active:hover { background: var(--btn-hover); transform: translateY(-2px); }
 
-  /* ANA MENÜ */
   .main-menu-wrap { display: none; flex: 1; flex-direction: column; }
   .main-menu-wrap.active { display: flex; }
 
@@ -145,14 +80,30 @@
   .hero-slogan { font-size: 14px; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; opacity: 0.9; }
 
   .main-content { flex: 1; max-width: 1400px; margin: 0 auto; width: 100%; padding: 30px 24px 80px; }
+
+  /* KAMPANYALAR */
+  .campaigns-section { margin-bottom: 40px; }
+  .campaigns-title { font-size: 22px; font-weight: 700; font-family: Georgia, serif; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+  .campaigns-list { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
+  .campaigns-list::-webkit-scrollbar { display: none; }
+  .campaign-card { min-width: 280px; background: var(--bg-alt); border: 1px solid var(--border); border-radius: 16px; padding: 20px; flex-shrink: 0; position: relative; overflow: hidden; }
+  .campaign-card::before { content: '🎁'; position: absolute; right: -10px; bottom: -10px; font-size: 80px; opacity: 0.1; transform: rotate(-20deg); }
+  .campaign-badge { display: inline-block; background: var(--success); color: white; padding: 4px 10px; border-radius: 100px; font-size: 11px; font-weight: 700; margin-bottom: 12px; }
+  .campaign-name { font-size: 18px; font-weight: 800; color: var(--text); margin-bottom: 6px; z-index: 2; position: relative; }
+  .campaign-desc { font-size: 13px; color: var(--text-muted); z-index: 2; position: relative; }
+
   .cat-tabs { display: flex; gap: 10px; margin-bottom: 30px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
   .cat-tabs::-webkit-scrollbar { display: none; }
   .cat-tab { padding: 12px 24px; background: var(--bg-alt); border: 1px solid var(--border); border-radius: 100px; font-size: 14px; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: all 0.2s ease; white-space: nowrap; flex-shrink: 0; }
   .cat-tab.active { background: var(--btn-bg); color: var(--btn-text); border-color: var(--btn-bg); }
 
   .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
-  .food-card { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; transition: all 0.25s ease; display: flex; flex-direction: column; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+  .food-card { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; transition: all 0.25s ease; display: flex; flex-direction: column; position: relative; }
   .food-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,0.1); }
+  
+  /* KAMPANYALI ÜRÜN ROZETİ */
+  .food-campaign-badge { position: absolute; top: 12px; right: 12px; background: var(--danger); color: white; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 800; z-index: 10; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+
   .food-image { width: 100%; aspect-ratio: 4/3; background: var(--bg-alt); display: flex; align-items: center; justify-content: center; font-size: 64px; overflow: hidden; }
   .food-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .food-body { padding: 16px 18px 18px; display: flex; flex-direction: column; flex: 1; gap: 8px; }
@@ -175,60 +126,28 @@
   .footer-col p, .footer-col a { font-size: 14px; color: #fff; opacity: 0.6; text-decoration: none; display: block; margin-bottom: 8px; }
   .footer-copyright { max-width: 1200px; margin: 30px auto 0; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1); text-align: center; font-size: 12px; color: #666; }
 
-  /* =========================================
-     MOBİL DÜZELTMELER
-     ========================================= */
+  /* MOBİL */
   @media (max-width: 768px) {
     .mekan-grid { flex-direction: column; gap: 12px; }
     .mekan-btn { padding: 24px; font-size: 20px; flex-direction: row; justify-content: center; }
     .mekan-btn .icon { font-size: 32px; }
-    
-    /* Kroki alanını telefonda biraz daha geniş ve kareye yakın yap */
     .kroki-container { aspect-ratio: 1/1.1; padding: 10px; }
-    
-    /* Buton boyutları */
     .masa-btn { width: 42px; height: 42px; font-size: 13px; }
-
-    /* Başlık ve butonları hizala */
     .secim-title { font-size: 24px; }
     .secim-desc { font-size: 13px; margin-bottom: 20px; }
     #backToMekanBtn, #backToMekanBtn2 { margin-left: 10px !important; font-size: 11px; padding: 8px 12px; }
 
-    /* SALON MOBİL YERLEŞİM (Araları açıldı) */
-    .s-11 { top: 20%; left: 18%; }
-    .s-12 { top: 80%; left: 18%; }
-    .s-2 { top: 20%; right: 18%; }
-    .s-1 { top: 80%; right: 18%; }
-    
-    /* Orta Üst (6-5-4-3) */
-    .s-6 { top: 40%; left: 28%; }
-    .s-5 { top: 40%; left: 43%; }
-    .s-4 { top: 40%; left: 58%; }
-    .s-3 { top: 40%; left: 73%; }
-    
-    /* Orta Alt (10-9-8-7) */
-    .s-10 { top: 60%; left: 28%; }
-    .s-9  { top: 60%; left: 43%; }
-    .s-8  { top: 60%; left: 58%; }
-    .s-7  { top: 60%; left: 73%; }
-
-    /* Kapı ve Kasa */
+    .s-11 { top: 20%; left: 18%; } .s-12 { top: 80%; left: 18%; }
+    .s-2 { top: 20%; right: 18%; } .s-1 { top: 80%; right: 18%; }
+    .s-6 { top: 40%; left: 28%; } .s-5 { top: 40%; left: 43%; } .s-4 { top: 40%; left: 58%; } .s-3 { top: 40%; left: 73%; }
+    .s-10 { top: 60%; left: 28%; } .s-9  { top: 60%; left: 43%; } .s-8  { top: 60%; left: 58%; } .s-7  { top: 60%; left: 73%; }
     .kapi-box { left: 2%; transform: translateY(-50%) rotate(90deg); width: 55px; height: 25px; font-size: 9px; }
     .kasa-box { top: 92%; left: 28%; width: 55px; height: 55px; font-size: 11px; }
 
-    /* TERAS MOBİL YERLEŞİM (Araları açıldı) */
-    .t-6 { top: 15%; left: 30%; }
-    .t-7 { top: 35%; left: 30%; }
-    .t-8 { top: 55%; left: 30%; }
-    .t-5 { top: 15%; right: 30%; }
-    .t-4 { top: 35%; right: 30%; }
-    .t-3 { top: 55%; right: 30%; }
-    .t-2 { top: 75%; right: 30%; }
-    .t-1 { top: 90%; right: 30%; }
-
+    .t-6 { top: 15%; left: 30%; } .t-7 { top: 35%; left: 30%; } .t-8 { top: 55%; left: 30%; }
+    .t-5 { top: 15%; right: 30%; } .t-4 { top: 35%; right: 30%; } .t-3 { top: 55%; right: 30%; } .t-2 { top: 75%; right: 30%; } .t-1 { top: 90%; right: 30%; }
     .kapi-teras { left: 0%; width: 70px; height: 25px; font-size: 9px; }
 
-    /* Menü Kartları */
     .menu-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
     .food-body { padding: 12px 12px 14px; gap: 6px; }
     .food-name { font-size: 14px; }
@@ -238,9 +157,7 @@
     .floating-cart { bottom: 20px; right: 20px; left: 20px; justify-content: center; }
     .hero-title { font-size: 32px; }
   }
-  @media (max-width: 480px) {
-    .menu-grid { grid-template-columns: 1fr; }
-  }
+  @media (max-width: 480px) { .menu-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -257,20 +174,14 @@
     </div>
   </nav>
 
-  <!-- 1. SEÇİM EKRANI -->
+  <!-- MASA SEÇİM EKRANI -->
   <div class="secim-screen" id="secimScreen">
-    
-    <!-- MEKAN SEÇİMİ -->
     <div id="mekanSecimWrap" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
       <h1 class="secim-title">Hoş Geldiniz</h1>
       <p class="secim-desc">Lütfen oturduğunuz alanı seçin</p>
       <div class="mekan-grid">
-        <button class="mekan-btn" data-mekan="salon">
-          <span class="icon">🍽️</span> Salon
-        </button>
-        <button class="mekan-btn" data-mekan="teras">
-          <span class="icon">🌳</span> Teras
-        </button>
+        <button class="mekan-btn" data-mekan="salon"><span class="icon">🍽️</span> Salon</button>
+        <button class="mekan-btn" data-mekan="teras"><span class="icon">🌳</span> Teras</button>
       </div>
     </div>
 
@@ -279,11 +190,9 @@
       <button class="admin-btn" id="backToMekanBtn" style="margin-bottom: 20px; align-self: flex-start; margin-left: 15%;">← Mekan Değiştir</button>
       <h1 class="secim-title">Salon Masa Seçimi</h1>
       <p class="secim-desc">Lütfen oturduğunuz masayı seçin</p>
-      
       <div class="kroki-container">
         <div class="kapi-box">GİRİŞ</div>
         <div class="kasa-box">KASA</div>
-
         <button class="masa-btn s-11" data-masa="11" data-mekanadi="Salon">11</button>
         <button class="masa-btn s-12" data-masa="12" data-mekanadi="Salon">12</button>
         <button class="masa-btn s-6" data-masa="6" data-mekanadi="Salon">6</button>
@@ -305,10 +214,8 @@
       <button class="admin-btn" id="backToMekanBtn2" style="margin-bottom: 20px; align-self: flex-start; margin-left: 15%;">← Mekan Değiştir</button>
       <h1 class="secim-title">Teras Masa Seçimi</h1>
       <p class="secim-desc">Lütfen oturduğunuz masayı seçin</p>
-      
       <div class="kroki-container">
         <div class="kapi-teras">TERAS GİRİŞİ</div>
-
         <button class="masa-btn t-6" data-masa="T6" data-mekanadi="Teras">T6</button>
         <button class="masa-btn t-7" data-masa="T7" data-mekanadi="Teras">T7</button>
         <button class="masa-btn t-8" data-masa="T8" data-mekanadi="Teras">T8</button>
@@ -320,10 +227,9 @@
       </div>
       <button class="secim-devam-btn" id="terasConfirmBtn">Devam Et →</button>
     </div>
-
   </div>
 
-  <!-- 2. ANA MENÜ EKRANI -->
+  <!-- ANA MENÜ -->
   <div class="main-menu-wrap" id="mainMenuWrap">
     <header class="hero-banner">
       <div class="hero-content">
@@ -333,7 +239,16 @@
     </header>
 
     <div class="main-content">
+      <!-- KAMPANYALAR ALANI -->
+      <div class="campaigns-section" id="campaignsSection" style="display: none;">
+        <h2 class="campaigns-title">🎁 Günün Fırsatları</h2>
+        <div class="campaigns-list" id="campaignsList"></div>
+      </div>
+
+      <!-- KATEGORİLER -->
       <div class="cat-tabs" id="catTabs"></div>
+      
+      <!-- ÜRÜNLER -->
       <div class="menu-grid" id="menuGrid">
         <div class="loading-box">Menü yükleniyor...</div>
       </div>
@@ -362,7 +277,7 @@
   </footer>
 
   <script type="module">
-    import { getMenuItems } from './firebase-config.js';
+    import { getMenuItems, getCampaigns } from './firebase-config.js';
 
     const CATEGORIES = {
       all: { name: 'Tüm Menü' }, kofte: { name: 'Köfte' }, tavuk: { name: 'Tavuk' },
@@ -370,10 +285,10 @@
     };
 
     let allItems = [];
+    let allCampaigns = [];
     let currentCat = 'all';
     let selectedMasa = null;
 
-    // Sepet İşlemleri
     function getCart() { try { return JSON.parse(localStorage.getItem('ramiz_cart')) || []; } catch (e) { return []; } }
     function saveCart(cart) { localStorage.setItem('ramiz_cart', JSON.stringify(cart)); updateCartCount(); }
     function updateCartCount() {
@@ -385,106 +300,88 @@
     }
     function escapeHtml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 
-    /* =========================================
-       1. MEKAN VE MASA SEÇİMİ MANTIĞI
-       ========================================= */
+    /* MASA SEÇİMİ MANTIĞI */
     const secimScreen = document.getElementById('secimScreen');
     const mainMenuWrap = document.getElementById('mainMenuWrap');
     const mekanSecimWrap = document.getElementById('mekanSecimWrap');
     const salonKrokiWrap = document.getElementById('salonKrokiWrap');
     const terasKrokiWrap = document.getElementById('terasKrokiWrap');
-    
     const salonConfirmBtn = document.getElementById('salonConfirmBtn');
     const terasConfirmBtn = document.getElementById('terasConfirmBtn');
 
-    // Mekan Seçimi (Salon / Teras)
     document.querySelectorAll('.mekan-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const mekan = btn.getAttribute('data-mekan');
         mekanSecimWrap.style.display = 'none';
-        
-        if (mekan === 'salon') {
-          salonKrokiWrap.style.display = 'flex';
-        } else {
-          terasKrokiWrap.style.display = 'flex';
-        }
+        if (mekan === 'salon') salonKrokiWrap.style.display = 'flex';
+        else terasKrokiWrap.style.display = 'flex';
       });
     });
+    document.getElementById('backToMekanBtn').addEventListener('click', () => { salonKrokiWrap.style.display = 'none'; mekanSecimWrap.style.display = 'flex'; });
+    document.getElementById('backToMekanBtn2').addEventListener('click', () => { terasKrokiWrap.style.display = 'none'; mekanSecimWrap.style.display = 'flex'; });
 
-    // Mekanı Geri Değiştir
-    document.getElementById('backToMekanBtn').addEventListener('click', () => {
-      salonKrokiWrap.style.display = 'none';
-      mekanSecimWrap.style.display = 'flex';
-      resetSalonSelection();
-    });
-    document.getElementById('backToMekanBtn2').addEventListener('click', () => {
-      terasKrokiWrap.style.display = 'none';
-      mekanSecimWrap.style.display = 'flex';
-      resetTerasSelection();
-    });
-
-    function resetSalonSelection() {
-      document.querySelectorAll('#salonKrokiWrap .masa-btn').forEach(b => b.classList.remove('selected'));
-      salonConfirmBtn.classList.remove('active');
-      selectedMasa = null;
-    }
-    function resetTerasSelection() {
-      document.querySelectorAll('#terasKrokiWrap .masa-btn').forEach(b => b.classList.remove('selected'));
-      terasConfirmBtn.classList.remove('active');
-      selectedMasa = null;
-    }
-
-    // Masaya Tıklama
     document.querySelectorAll('#salonKrokiWrap .masa-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('#salonKrokiWrap .masa-btn').forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-        selectedMasa = btn.getAttribute('data-masa');
-        salonConfirmBtn.classList.add('active');
+        btn.classList.add('selected'); selectedMasa = btn.getAttribute('data-masa'); salonConfirmBtn.classList.add('active');
       });
     });
-
     document.querySelectorAll('#terasKrokiWrap .masa-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('#terasKrokiWrap .masa-btn').forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-        selectedMasa = btn.getAttribute('data-masa');
-        terasConfirmBtn.classList.add('active');
+        btn.classList.add('selected'); selectedMasa = btn.getAttribute('data-masa'); terasConfirmBtn.classList.add('active');
       });
     });
 
-    // Devam Et Butonları
     salonConfirmBtn.addEventListener('click', () => openMenu('Salon'));
     terasConfirmBtn.addEventListener('click', () => openMenu('Teras'));
 
     function openMenu(mekanAdi) {
       if (!selectedMasa) return;
-      
-      // Masayı kaydet (Örn: "Salon 11" veya "Teras T3")
-      const masaString = mekanAdi + ' ' + selectedMasa;
-      localStorage.setItem('ramiz_masa', masaString);
-      
-      // Ekranı değiştir
+      localStorage.setItem('ramiz_masa', mekanAdi + ' ' + selectedMasa);
       secimScreen.style.display = 'none';
       mainMenuWrap.classList.add('active');
       
-      // Menüyü yükle
+      loadCampaigns(); // Kampanyaları yükle
       renderCategories();
       loadMenuData();
     }
-
-    // Sayfa yenilendiğinde her zaman mekan seçme ekranı gelsin
     localStorage.removeItem('ramiz_masa');
 
-    /* =========================================
-       2. MENÜ YÜKLEME
-       ========================================= */
+    /* KAMPANYALARI YÜKLE VE GÖSTER */
+    async function loadCampaigns() {
+      allCampaigns = await getCampaigns();
+      const campSection = document.getElementById('campaignsSection');
+      const campList = document.getElementById('campaignsList');
+
+      if (allCampaigns.length > 0) {
+        campSection.style.display = 'block';
+        campList.innerHTML = allCampaigns.map(camp => {
+          let badgeText = '';
+          if (camp.type === 'percent') badgeText = `%${camp.value} İNDİRİM`;
+          else if (camp.type === 'fixed') badgeText = `${camp.value} ₺ İNDİRİM`;
+          else if (camp.type === 'bogo') badgeText = `1 ALANA 1 BEDAVA`;
+
+          return `
+            <div class="campaign-card">
+              <div class="campaign-badge">${badgeText}</div>
+              <div class="campaign-name">${escapeHtml(camp.name)}</div>
+              <div class="campaign-desc">${camp.products.length} üründe geçerli</div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        campSection.style.display = 'none';
+      }
+    }
+
+    /* MENÜ YÜKLE */
     async function loadMenuData() {
       try {
         allItems = await getMenuItems();
         renderMenu();
       } catch (e) {
-        document.getElementById('menuGrid').innerHTML = `<div class="empty-box">Bağlantı hatası. Lütfen sayfayı yenileyin.</div>`;
+        document.getElementById('menuGrid').innerHTML = `<div class="empty-box">Bağlantı hatası.</div>`;
       }
       updateCartCount();
     }
@@ -492,9 +389,7 @@
     function renderCategories() {
       const tabs = document.getElementById('catTabs');
       tabs.innerHTML = Object.keys(CATEGORIES).map(key => `
-        <button class="cat-tab ${key === currentCat ? 'active' : ''}" data-cat="${key}">
-          ${CATEGORIES[key].name}
-        </button>
+        <button class="cat-tab ${key === currentCat ? 'active' : ''}" data-cat="${key}">${CATEGORIES[key].name}</button>
       `).join('');
     }
 
@@ -510,11 +405,24 @@
 
       grid.innerHTML = items.map(item => {
         const priceStr = Number(item.price).toLocaleString('tr-TR', { minimumFractionDigits: 2 });
-        const photo = item.photo ? `<img src="${escapeHtml(item.photo)}" onerror="this.style.display='none';this.parentNode.textContent='🍽️';">` : '🍽️';
+        const photo = item.photo ? `<img src="${escapeHtml(item.photo)}">` : '🍽️';
         const desc = item.desc ? escapeHtml(item.desc) : 'Lezzetli bir seçim';
+
+        // BU ÜRÜN BİR KAMPANYAYA DAHİL Mİ?
+        let campaignHtml = '';
+        const itemCampaign = allCampaigns.find(c => c.products.includes(item.id));
+        if (itemCampaign) {
+          let badgeText = '';
+          if (itemCampaign.type === 'percent') badgeText = `%${itemCampaign.value} İndirim`;
+          else if (itemCampaign.type === 'fixed') badgeText = `${itemCampaign.value}₺ İndirim`;
+          else if (itemCampaign.type === 'bogo') badgeText = `1 Alana 1 Bedava`;
+          
+          campaignHtml = `<div class="food-campaign-badge">🎁 ${badgeText}</div>`;
+        }
 
         return `
           <div class="food-card">
+            ${campaignHtml}
             <div class="food-image">${photo}</div>
             <div class="food-body">
               <div class="food-name">${escapeHtml(item.name)}</div>
