@@ -20,18 +20,18 @@
     --bg: #ffffff; --bg-alt: #f5f5f5; --text: #1a1a1a; --text-muted: #666666;
     --border: #f0f0f0; --border-input: #ddd; --btn-bg: #1a1a1a; --btn-text: #ffffff;
     --btn-hover: #333; --nav-bg: #ffffff; --success: #2a5040; --success-bg: rgba(42,80,64,0.08);
-    --danger: #c0392b; --danger-bg: rgba(192,57,43,0.08); --transition: 0.4s ease;
+    --danger: #c0392b; --danger-bg: rgba(192,57,43,0.08); --warning: #b8860b;
   }
   [data-theme="dark"] {
     --bg: #0f0f0f; --bg-alt: #1a1a1a; --text: #f5f5f5; --text-muted: #aaaaaa;
     --border: #2a2a2a; --border-input: #333; --btn-bg: #f5f5f5; --btn-text: #0f0f0f;
     --btn-hover: #d4d4d4; --nav-bg: #0f0f0f; --success: #7aa589; --success-bg: rgba(122,165,137,0.1);
-    --danger: #e74c3c; --danger-bg: rgba(231,76,60,0.1);
+    --danger: #e74c3c; --danger-bg: rgba(231,76,60,0.1); --warning: #d4a017;
   }
   body { font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; color: var(--text); background: var(--bg); min-height: 100vh; display: flex; flex-direction: column; }
   .navbar { position: fixed; top: 0; left: 0; right: 0; height: 60px; background: var(--nav-bg); display: flex; align-items: center; justify-content: center; z-index: 9999; border-bottom: 1px solid var(--border); }
   .nav-inner { display: flex; align-items: center; gap: 20px; max-width: 1400px; width: 100%; padding: 0 20px; justify-content: space-between; }
-  .nav-logo { display: flex; flex-direction: row; align-items: center; gap: 10px; text-decoration: none; }
+  .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
   .nav-logo-img { width: 44px; height: 44px; object-fit: contain; }
   .nav-logo-main { font-size: 20px; font-weight: 700; font-family: Georgia, serif; color: var(--text); }
   .theme-toggle { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border-input); background: transparent; color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; position: relative; overflow: hidden; }
@@ -58,6 +58,7 @@
 
   .cart-summary { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
   .summary-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; font-size: 14px; color: var(--text-muted); }
+  .summary-row.discount { color: var(--success); font-weight: 700; background: var(--success-bg); padding: 8px; border-radius: 8px; margin: 4px 0; }
   .summary-row.total { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 16px; font-size: 18px; font-weight: 700; color: var(--text); }
   .summary-row.total .val { font-size: 22px; }
   
@@ -114,6 +115,10 @@
 
       <div class="cart-summary">
         <div class="summary-row"><span>Ara Toplam</span><span id="subTotal">0,00 ₺</span></div>
+        
+        <!-- KAMPANYA İNDİRİM SATIRLARI BURAYA GELECEK -->
+        <div id="discountsContainer"></div>
+
         <div class="summary-row total"><span>TOPLAM</span><span class="val" id="grandTotal">0,00 ₺</span></div>
         <button class="checkout-btn" id="checkoutBtn">Sipariş Ver</button>
       </div>
@@ -140,9 +145,10 @@
   <div class="toast" id="toast"></div>
 
   <script type="module">
-    import { addOrder } from './firebase-config.js';
+    import { addOrder, getCampaigns } from './firebase-config.js';
 
     const CATEGORIES = { kofte:{emoji:'🍖'}, tavuk:{emoji:'🍗'}, sucuk:{emoji:'🌭'}, ekmek:{emoji:'🥙'}, yan:{emoji:'🍟'}, icecek:{emoji:'🥤'} };
+    let allCampaigns = [];
 
     function getCart() { try { return JSON.parse(localStorage.getItem('ramiz_cart')) || []; } catch (e) { return []; } }
     function saveCart(cart) { localStorage.setItem('ramiz_cart', JSON.stringify(cart)); }
@@ -157,7 +163,7 @@
       toastTimer = setTimeout(() => { t.className = 'toast' + (type ? ' ' + type : ''); }, 2200);
     }
 
-    function renderCart() {
+    async function renderCart() {
       const cart = getCart();
       const listEl = document.getElementById('cartList');
       const checkoutArea = document.getElementById('checkoutArea');
@@ -182,9 +188,72 @@
           </div>`;
       }).join('');
 
-      const subTotal = cart.reduce((s, i) => s + Number(i.price) * (i.qty || 1), 0);
+      // KAMPANYALARI ÇEK
+      allCampaigns = await getCampaigns();
+
+      // İNDİRİM HESAPLAMA MANTIĞI
+      let subTotal = 0;
+      let totalDiscount = 0;
+      let discountsHtml = '';
+      
+      // Her ürünün ara toplamını hesapla
+      cart.forEach(item => {
+        subTotal += Number(item.price) * (item.qty || 1);
+      });
+
+      // Kampanyaları kontrol et
+      allCampaigns.forEach(camp => {
+        let campDiscount = 0;
+        let campItemTotal = 0;
+        let campItemCount = 0;
+        
+        // Bu kampanyaya dahil olan ürünler sepette var mı?
+        cart.forEach(cartItem => {
+          if (camp.products.includes(cartItem.id)) {
+            campItemTotal += Number(cartItem.price) * (cartItem.qty || 1);
+            campItemCount += (cartItem.qty || 1);
+          }
+        });
+
+        if (campItemTotal > 0) {
+          if (camp.type === 'percent') {
+            campDiscount = campItemTotal * (camp.value / 100);
+          } else if (camp.type === 'fixed') {
+            campDiscount = camp.value; // Sabit tutar (sepet toplamından düşülür, eksiye düşmemesi için kontrol)
+            if (campDiscount > campItemTotal) campDiscount = campItemTotal;
+          } else if (camp.type === 'bogo') {
+            // 1 Alana 1 Bedava mantığı: Aynı üründen en az 2 tane varsa 1 tanesi bedava
+            // Basitleştirilmiş: Kampanyadaki ürünlerin toplam fiyatından, en ucuz ürün kadar indirim yap
+            // Tam mantık için sepeti gruplamak gerekir ama şimdilik basit tutuyoruz:
+            if (campItemCount >= 2) {
+               // Kampanyadaki ürünlerin en ucuzunu bul
+               let cheapest = Infinity;
+               cart.forEach(ci => {
+                 if (camp.products.includes(ci.id)) {
+                   if (ci.price < cheapest) cheapest = ci.price;
+                 }
+               });
+               campDiscount = cheapest; // 1 tane bedava
+            }
+          }
+
+          if (campDiscount > 0) {
+            totalDiscount += campDiscount;
+            discountsHtml += `
+              <div class="summary-row discount">
+                <span>🎁 ${escapeHtml(camp.name)}</span>
+                <span>-${fmt(campDiscount)}</span>
+              </div>
+            `;
+          }
+        }
+      });
+
+      const grandTotal = subTotal - totalDiscount;
+
       document.getElementById('subTotal').textContent = fmt(subTotal);
-      document.getElementById('grandTotal').textContent = fmt(subTotal);
+      document.getElementById('discountsContainer').innerHTML = discountsHtml;
+      document.getElementById('grandTotal').textContent = fmt(grandTotal);
 
       checkoutArea.style.display = 'block';
       checkMasa();
@@ -198,7 +267,7 @@
 
       if (masa) {
         box.classList.remove('masa-error');
-        val.textContent = 'Masa ' + masa;
+        val.textContent = masa;
         btn.disabled = false;
         btn.textContent = 'Sipariş Ver';
       } else {
@@ -234,22 +303,40 @@
       if (cart.length === 0) return;
 
       const masa = localStorage.getItem('ramiz_masa');
-      if (!masa) {
-        showToast('⚠️ Lütfen masadaki QR kodu okutun', 'danger');
-        return;
-      }
+      if (!masa) { showToast('⚠️ Lütfen masadaki QR kodu okutun', 'danger'); return; }
 
       this.disabled = true;
       this.textContent = '⏳ Gönderiliyor...';
 
-      const subTotal = cart.reduce((s, i) => s + Number(i.price) * (i.qty || 1), 0);
+      // İndirimleri tekrar hesapla (final tutar için)
+      let subTotal = cart.reduce((s, i) => s + Number(i.price) * (i.qty || 1), 0);
+      let totalDiscount = 0;
+      allCampaigns.forEach(camp => {
+        let campDiscount = 0;
+        let campItemTotal = 0;
+        let campItemCount = 0;
+        cart.forEach(ci => {
+          if (camp.products.includes(ci.id)) { campItemTotal += Number(ci.price) * (ci.qty || 1); campItemCount += (ci.qty || 1); }
+        });
+        if (campItemTotal > 0) {
+          if (camp.type === 'percent') campDiscount = campItemTotal * (camp.value / 100);
+          else if (camp.type === 'fixed') { campDiscount = camp.value; if (campDiscount > campItemTotal) campDiscount = campItemTotal; }
+          else if (camp.type === 'bogo' && campItemCount >= 2) {
+            let cheapest = Infinity;
+            cart.forEach(ci => { if (camp.products.includes(ci.id) && ci.price < cheapest) cheapest = ci.price; });
+            if (cheapest !== Infinity) campDiscount = cheapest;
+          }
+          totalDiscount += campDiscount;
+        }
+      });
+      const finalTotal = subTotal - totalDiscount;
 
       const newOrder = {
         masaNo: masa,
-        items: cart.map(i => ({
-          id: i.id, name: i.name, price: i.price, photo: i.photo || '', category: i.category, qty: i.qty || 1
-        })),
+        items: cart.map(i => ({ id: i.id, name: i.name, price: i.price, photo: i.photo || '', category: i.category, qty: i.qty || 1 })),
         total: subTotal, 
+        discountAmount: totalDiscount,
+        discountedTotal: finalTotal,
         status: 'pending', 
         lastUpdated: Date.now()
       };
@@ -259,9 +346,7 @@
         if (!docId) throw new Error('Sipariş kaydedilemedi');
 
         localStorage.removeItem('ramiz_cart');
-        // Başarılı olursa Hakkımızda sayfasına yönlendir
         window.location.href = 'hakkimizda.html?siparis=basarili';
-
       } catch (err) {
         showToast('❌ Gönderilemedi, tekrar deneyin.', 'danger');
         this.disabled = false;
