@@ -95,12 +95,15 @@
   /* Ürün Seçim Modalı (Kampanya İçin) */
   .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 100000; }
   .modal-overlay.show { display: flex; }
-  .modal-box { background: var(--bg); border-radius: 20px; padding: 32px; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto; }
+  .modal-box { background: var(--bg); border-radius: 20px; padding: 32px; max-width: 600px; width: 90%; max-height: 80vh; display: flex; flex-direction: column; }
   .modal-box h3 { font-size: 22px; font-weight: 700; margin-bottom: 16px; }
-  .select-product-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
-  .select-product-item { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
-  .select-product-item input { width: 20px; height: 20px; accent-color: var(--btn-bg); cursor: pointer; }
-  .modal-actions { display: flex; gap: 12px; justify-content: flex-end; }
+  
+  .select-product-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; overflow-y: auto; padding-right: 10px; max-height: 50vh; }
+  .select-product-item { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; background: var(--bg-alt); }
+  .select-product-item input { width: 20px; height: 20px; accent-color: var(--btn-bg); cursor: pointer; flex-shrink: 0; }
+  .select-product-item span { font-size: 14px; font-weight: 500; color: var(--text); }
+  
+  .modal-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); }
 </style>
 </head>
 <body>
@@ -229,7 +232,9 @@
   <div class="modal-overlay" id="productSelectModal">
     <div class="modal-box">
       <h3>Kampanyaya Ürün Ekle</h3>
-      <div class="select-product-list" id="selectProductList"></div>
+      <div class="select-product-list" id="selectProductList">
+        <!-- Ürünler buraya JS ile gelecek -->
+      </div>
       <div class="modal-actions">
         <button class="admin-btn" onclick="closeProductSelectModal()">İptal</button>
         <button class="admin-btn admin-btn-primary" onclick="saveSelectedProducts()">Seçimi Onayla</button>
@@ -240,10 +245,11 @@
   <audio id="notificationSound" src="bildirim.mp3" preload="auto"></audio>
 
   <script type="module">
+    // TÜM FONKSİYONLAR BURADA EKSİKSİZ ÇAĞRILIYOR
     import { 
       getOrders, updateOrder, deleteOrder, 
       getMenuItems, addMenuItem, updateMenuItem, deleteMenuItem,
-      getCampaigns, addCampaign, updateCampaign, deleteCampaign // firebase-config.js'e eklenecek
+      getCampaigns, addCampaign, updateCampaign, deleteCampaign 
     } from './firebase-config.js';
 
     let allOrders = [];
@@ -253,14 +259,11 @@
     let audioUnlocked = false;
     let orderToDelete = null;
     let itemToDelete = null;
+    let campaignToDelete = null;
     let currentPhoto = '';
     
     // Kampanya İçin Geçici Değişkenler
     let tempSelectedProducts = [];
-    let editingCampaignId = null;
-
-    // Firebase config'e kampanya fonksiyonlarını eklemeyi unutma!
-    // Eğer henüz firebase-config.js'e eklemediysen, bu fonksiyonlar hata verir.
 
     /* --- SES VE BİLDİRİM --- */
     document.getElementById('enableNotificationsBtn').addEventListener('click', async function() {
@@ -523,12 +526,17 @@
 
     window.openProductSelectModal = function() {
       const list = document.getElementById('selectProductList');
-      list.innerHTML = allItems.map(item => `
-        <label class="select-product-item">
-          <input type="checkbox" value="${item.id}" ${tempSelectedProducts.includes(item.id) ? 'checked' : ''}>
-          <span>${escapeHtml(item.name)}</span>
-        </label>
-      `).join('');
+      // Ürünleri listele (Kampanyada seçili olanları işaretle)
+      if (allItems.length === 0) {
+        list.innerHTML = '<div style="padding:20px; text-align:center;">Önce menüye ürün eklemelisiniz.</div>';
+      } else {
+        list.innerHTML = allItems.map(item => `
+          <label class="select-product-item">
+            <input type="checkbox" value="${item.id}" ${tempSelectedProducts.includes(item.id) ? 'checked' : ''}>
+            <span>${escapeHtml(item.name)} (${fmtPrice(item.price)})</span>
+          </label>
+        `).join('');
+      }
       document.getElementById('productSelectModal').classList.add('show');
     };
 
@@ -549,6 +557,12 @@
 
     document.getElementById('campaignForm').addEventListener('submit', async function(e) {
       e.preventDefault();
+      
+      if (tempSelectedProducts.length === 0) {
+        alert("Lütfen kampanyaya en az 1 ürün ekleyin.");
+        return;
+      }
+
       const id = document.getElementById('editCampaignId').value;
       const payload = {
         name: document.getElementById('campName').value.trim(),
@@ -606,8 +620,7 @@
         
       document.getElementById('deleteModal').classList.add('show');
     };
-    
-    let campaignToDelete = null;
+
     document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
       document.getElementById('deleteModal').classList.remove('show');
       orderToDelete = null; itemToDelete = null; campaignToDelete = null;
