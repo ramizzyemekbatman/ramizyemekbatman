@@ -75,15 +75,12 @@
   .main-menu-wrap { display: none; flex: 1; flex-direction: column; }
   .main-menu-wrap.active { display: flex; }
 
-  .hero-banner { height: 300px; background-image: url('hero.jpeg'); background-size: cover; background-position: center; position: relative; display: flex; align-items: center; justify-content: center; text-align: center; }
-  .hero-banner::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5); }
-  .hero-content { position: relative; z-index: 2; color: #fff; padding: 20px; }
-  .hero-title { font-size: 48px; font-weight: 700; font-style: italic; font-family: Georgia, serif; text-shadow: 0 4px 20px rgba(0,0,0,0.5); margin-bottom: 12px; }
-  .hero-slogan { font-size: 14px; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; opacity: 0.9; }
+  /* Eski Hero Banner (İsteğe bağlı kaldırılabilir) */
+  .hero-banner { display: none; /* Artık kampanya varken buna gerek yok, kampanya yoksa açılabilir */ }
 
   .main-content { flex: 1; max-width: 1400px; margin: 0 auto; width: 100%; padding: 30px 24px 80px; }
 
-  /* TAM EKRAN KAMPANYALAR (REKLAM GİBİ) */
+  /* TAM EKRAN REKLAM KAMPANYALARI */
   .campaigns-section { 
     display: flex; 
     gap: 0; 
@@ -94,12 +91,13 @@
     margin-bottom: 40px; 
     border-radius: 16px;
     background: var(--bg-alt);
+    height: 400px; /* Ekranın yarısı kadar devasa bir alan */
   }
   .campaigns-section::-webkit-scrollbar { display: none; }
   
   .campaign-ad-card { 
-    min-width: 100%; /* Ekranın tamamını kaplar */
-    height: 400px; /* Büyük boyut */
+    min-width: 100%; 
+    height: 100%; 
     scroll-snap-align: start; 
     position: relative;
     display: flex;
@@ -108,20 +106,23 @@
     overflow: hidden;
   }
   
-  /* Reklam Arka Plan Resmi */
   .campaign-ad-bg { 
     position: absolute; top: 0; left: 0; width: 100%; height: 100%;
     background-size: cover; background-position: center;
-    filter: brightness(0.7); /* Resmi biraz karart ki yazılar okunsun */
     z-index: 1;
   }
   
-  /* Reklam İçeriği (Ortada Büyük Yazılar) */
-  .campaign-ad-content {
-    position: relative; z-index: 2; text-align: center; color: white; padding: 20px;
+  /* Karartma Efekti (Resmin üstüne) */
+  .campaign-ad-overlay {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.2) 100%);
+    z-index: 2;
   }
   
-  /* İndirim Etiketi (Büyük) */
+  .campaign-ad-content {
+    position: relative; z-index: 3; text-align: center; color: white; padding: 20px; margin-top: 50px;
+  }
+  
   .campaign-ad-badge { 
     display: inline-block;
     background: var(--danger); color: white; 
@@ -132,7 +133,6 @@
     letter-spacing: 1px;
   }
   
-  /* Kapatma Butonu */
   .campaign-ad-close { 
     position: absolute; top: 20px; right: 20px; 
     width: 44px; height: 44px; border-radius: 50%; 
@@ -209,12 +209,11 @@
     .food-price { font-size: 16px; }
     .add-to-cart-btn { padding: 8px 12px; font-size: 11px; }
     .floating-cart { bottom: 20px; right: 20px; left: 20px; justify-content: center; }
-    .hero-title { font-size: 32px; }
     
     /* Mobilde reklam boyutu */
-    .campaign-ad-card { height: 350px; }
+    .campaigns-section { height: 350px; }
     .campaign-ad-badge { font-size: 20px; padding: 8px 18px; }
-    .campaign-ad-title { font-size: 24px; }
+    .campaign-ad-title { font-size: 28px; }
   }
 </style>
 </head>
@@ -289,13 +288,6 @@
 
   <!-- ANA MENÜ -->
   <div class="main-menu-wrap" id="mainMenuWrap">
-    <header class="hero-banner">
-      <div class="hero-content">
-        <h1 class="hero-title">Ramiz Köfte Batman</h1>
-        <p class="hero-slogan">1928'den Beridir Gelen Lezzet</p>
-      </div>
-    </header>
-
     <div class="main-content">
       <!-- TAM EKRAN KAMPANYALAR -->
       <div class="campaigns-section" id="campaignsSection" style="display: none;">
@@ -399,8 +391,7 @@
       secimScreen.style.display = 'none';
       mainMenuWrap.classList.add('active');
       
-      // Menüyü ve kampanyaları yükle
-      loadMenuData();
+      loadMenuData(); // Menü ve Kampanyaları yükle
     }
 
     localStorage.removeItem('ramiz_masa');
@@ -430,7 +421,7 @@
           else if (camp.type === 'fixed') badgeText = `${camp.value} ₺ İNDİRİM`;
           else if (camp.type === 'bogo') badgeText = `1 ALANA 1 BEDAVA`;
 
-          let bgImage = 'hero.jpeg'; // Varsayılan arka plan
+          let bgImage = 'hero.jpeg'; 
           if (camp.products && camp.products.length > 0) {
              const firstProduct = allItems.find(i => i.id === camp.products[0]);
              if (firstProduct && firstProduct.photo) {
@@ -441,6 +432,7 @@
           return `
             <div class="campaign-ad-card" id="camp-${camp.id}">
               <div class="campaign-ad-bg" style="background-image: url('${bgImage}');"></div>
+              <div class="campaign-ad-overlay"></div>
               <button class="campaign-ad-close" onclick="closeCampaign('${camp.id}')" title="Kapat">✕</button>
               <div class="campaign-ad-content">
                 <div class="campaign-ad-badge">${badgeText}</div>
