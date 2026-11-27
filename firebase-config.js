@@ -1,6 +1,6 @@
 // ============================================================
-// FIREBASE BAĞLANTI DOSYASI
-// Ramiz Köfte Batman
+// FIREBASE BAĞLANTI DOSYASI — Ramiz Köfte Batman
+// Tüm Fonksiyonlar (Menü, Kampanya, Sipariş, Kullanıcı vb.)
 // ============================================================
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -17,13 +17,6 @@ import {
   query,
   where
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import {
-  getStorage,
-  ref,
-  uploadString,
-  deleteObject,
-  getDownloadURL
-} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDv5jWpxAdeZ-MLWnOgJ-TkFbDQP4hn9Qs",
@@ -36,52 +29,21 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
-const storage = getStorage(app);
 
 const COLLECTIONS = {
   MENU: 'menu_items',
   ORDERS: 'orders',
   USERS: 'users',
   DISCOUNTS: 'discounts',
-  SETTINGS: 'settings'
+  SETTINGS: 'settings',
+  CAMPAIGNS: 'campaigns'
 };
 
 const DEFAULT_ADMIN_PASSWORD = 'ramiz2026';
 
 // ============================================================
-// STORAGE — FOTOĞRAF YÜKLEME
+// MENÜ FONKSİYONLARI
 // ============================================================
-
-async function uploadImage(dataUrl, path = 'menu') {
-  try {
-    const filename = `${path}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
-    const storageRef = ref(storage, filename);
-    // dataUrl: "data:image/jpeg;base64,...."
-    const base64 = dataUrl.split(',')[1];
-    await uploadString(storageRef, base64, 'base64', { contentType: 'image/jpeg' });
-    const url = await getDownloadURL(storageRef);
-    return { url, path: filename };
-  } catch (e) {
-    console.error('Fotoğraf yüklenemedi:', e);
-    return null;
-  }
-}
-
-async function deleteImage(path) {
-  if (!path) return false;
-  try {
-    await deleteObject(ref(storage, path));
-    return true;
-  } catch (e) {
-    console.error('Fotoğraf silinemedi:', e);
-    return false;
-  }
-}
-
-// ============================================================
-// MENÜ
-// ============================================================
-
 async function getMenuItems() {
   try {
     const snapshot = await getDocs(collection(db, COLLECTIONS.MENU));
@@ -90,6 +52,19 @@ async function getMenuItems() {
     return items;
   } catch (e) {
     console.error('Menü alınamadı:', e);
+    return [];
+  }
+}
+
+async function getMenuItemsByCategory(cat) {
+  try {
+    const q = query(collection(db, COLLECTIONS.MENU), where('category', '==', cat));
+    const snapshot = await getDocs(q);
+    const items = [];
+    snapshot.forEach(d => items.push({ id: d.id, ...d.data() }));
+    return items;
+  } catch (e) {
+    console.error('Kategori alınamadı:', e);
     return [];
   }
 }
@@ -131,9 +106,59 @@ async function deleteMenuItem(id) {
 }
 
 // ============================================================
-// SİPARİŞLER
+// KAMPANYA FONKSİYONLARI (YENİ)
 // ============================================================
+async function getCampaigns() {
+  try {
+    const snapshot = await getDocs(collection(db, COLLECTIONS.CAMPAIGNS));
+    const campaigns = [];
+    snapshot.forEach(d => campaigns.push({ id: d.id, ...d.data() }));
+    return campaigns;
+  } catch (e) {
+    console.error('Kampanyalar alınamadı:', e);
+    return [];
+  }
+}
 
+async function addCampaign(campaign) {
+  try {
+    const docRef = await addDoc(collection(db, COLLECTIONS.CAMPAIGNS), {
+      ...campaign,
+      createdAt: Date.now()
+    });
+    return docRef.id;
+  } catch (e) {
+    console.error('Kampanya eklenemedi:', e);
+    return null;
+  }
+}
+
+async function updateCampaign(id, updates) {
+  try {
+    await updateDoc(doc(db, COLLECTIONS.CAMPAIGNS, id), {
+      ...updates,
+      updatedAt: Date.now()
+    });
+    return true;
+  } catch (e) {
+    console.error('Kampanya güncellenemedi:', e);
+    return false;
+  }
+}
+
+async function deleteCampaign(id) {
+  try {
+    await deleteDoc(doc(db, COLLECTIONS.CAMPAIGNS, id));
+    return true;
+  } catch (e) {
+    console.error('Kampanya silinemedi:', e);
+    return false;
+  }
+}
+
+// ============================================================
+// SİPARİŞ FONKSİYONLARI
+// ============================================================
 async function getOrders() {
   try {
     const snapshot = await getDocs(collection(db, COLLECTIONS.ORDERS));
@@ -183,9 +208,8 @@ async function deleteOrder(id) {
 }
 
 // ============================================================
-// KULLANICILAR — phone = document ID
+// KULLANICI FONKSİYONLARI
 // ============================================================
-
 async function getUsers() {
   try {
     const snapshot = await getDocs(collection(db, COLLECTIONS.USERS));
@@ -233,9 +257,8 @@ async function deleteUser(phone) {
 }
 
 // ============================================================
-// İNDİRİMLER — phone = document ID
+// İNDİRİM FONKSİYONLARI
 // ============================================================
-
 async function getDiscounts() {
   try {
     const snapshot = await getDocs(collection(db, COLLECTIONS.DISCOUNTS));
@@ -271,7 +294,6 @@ async function setDiscount(phone, minAmount, percent) {
 // ============================================================
 // ADMIN ŞİFRESİ
 // ============================================================
-
 async function getAdminPassword() {
   try {
     const docSnap = await getDoc(doc(db, COLLECTIONS.SETTINGS, 'admin'));
@@ -304,9 +326,9 @@ async function setAdminPassword(newPassword) {
 // EXPORT
 // ============================================================
 export {
-  db, storage, COLLECTIONS, DEFAULT_ADMIN_PASSWORD,
-  uploadImage, deleteImage,
-  getMenuItems, addMenuItem, updateMenuItem, deleteMenuItem,
+  db, COLLECTIONS, DEFAULT_ADMIN_PASSWORD,
+  getMenuItems, getMenuItemsByCategory, addMenuItem, updateMenuItem, deleteMenuItem,
+  getCampaigns, addCampaign, updateCampaign, deleteCampaign,
   getOrders, addOrder, updateOrder, deleteOrder,
   getUsers, getUserByPhone, addUser, deleteUser,
   getDiscounts, setDiscount,
