@@ -83,27 +83,44 @@
 
   .main-content { flex: 1; max-width: 1400px; margin: 0 auto; width: 100%; padding: 30px 24px 80px; }
 
-  /* KAMPANYALAR (ÜSTTE BÜYÜK) */
-  .campaigns-section { margin-bottom: 40px; display: flex; flex-direction: column; gap: 16px; }
-  .campaign-banner { background: var(--bg-alt); border: 1px solid var(--border); border-radius: 16px; padding: 24px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; }
-  .campaign-banner::before { content: '🎁'; position: absolute; right: -10px; bottom: -10px; font-size: 100px; opacity: 0.1; transform: rotate(-20deg); }
-  .campaign-info { z-index: 2; }
-  .campaign-badge { display: inline-block; background: var(--success); color: white; padding: 6px 14px; border-radius: 100px; font-size: 13px; font-weight: 800; margin-bottom: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
-  .campaign-name { font-size: 24px; font-weight: 800; color: var(--text); margin-bottom: 6px; }
-  .campaign-desc { font-size: 14px; color: var(--text-muted); }
-  .campaign-close-btn { background: var(--bg); border: 1px solid var(--border-input); width: 36px; height: 36px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; color: var(--text); z-index: 10; position: relative; transition: all 0.2s; }
-  .campaign-close-btn:hover { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); transform: scale(1.1); }
+  /* YENİ REKLAM KAMPANYA KARTLARI */
+  .campaigns-section { margin-bottom: 40px; display: flex; gap: 20px; overflow-x: auto; padding-bottom: 15px; scrollbar-width: none; }
+  .campaigns-section::-webkit-scrollbar { display: none; }
+  
+  .campaign-ad-card { 
+    min-width: 300px; max-width: 350px; 
+    background: var(--bg); border-radius: 16px; overflow: hidden; 
+    position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.1); 
+    flex-shrink: 0; cursor: pointer; transition: transform 0.3s;
+  }
+  .campaign-ad-card:hover { transform: translateY(-5px); }
+  
+  /* Kampanya Fotoğrafı (Arka plan) */
+  .campaign-ad-image { width: 100%; height: 180px; background-size: cover; background-position: center; background-color: #333; }
+  
+  /* Kampanya Bilgi Alanı (Alt Kısım) */
+  .campaign-ad-info { padding: 16px; background: var(--bg); position: relative; }
+  
+  /* İndirim Etiketi */
+  .campaign-ad-badge { position: absolute; top: 12px; left: 12px; background: var(--danger); color: white; padding: 6px 12px; border-radius: 8px; font-size: 14px; font-weight: 800; z-index: 2; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+  
+  /* Kapatma Butonu */
+  .campaign-ad-close { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%; background: rgba(0,0,0,0.5); color: white; border: none; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10; transition: background 0.2s; backdrop-filter: blur(4px); }
+  .campaign-ad-close:hover { background: var(--danger); }
+  
+  .campaign-ad-title { font-size: 18px; font-weight: 800; color: var(--text); margin-bottom: 6px; }
+  .campaign-ad-desc { font-size: 13px; color: var(--text-muted); }
 
   .cat-tabs { display: flex; gap: 10px; margin-bottom: 30px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
   .cat-tabs::-webkit-scrollbar { display: none; }
   .cat-tab { padding: 12px 24px; background: var(--bg-alt); border: 1px solid var(--border); border-radius: 100px; font-size: 14px; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: all 0.2s ease; white-space: nowrap; flex-shrink: 0; }
   .cat-tab.active { background: var(--btn-bg); color: var(--btn-text); border-color: var(--btn-bg); }
 
+  /* ÜRÜN KARTLARI */
   .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
   .food-card { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; transition: all 0.25s ease; display: flex; flex-direction: column; position: relative; }
   .food-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,0.1); }
   
-  /* KAMPANYALI ÜRÜN ROZETİ */
   .food-campaign-badge { position: absolute; top: 12px; right: 12px; background: var(--danger); color: white; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 800; z-index: 10; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
 
   .food-image { width: 100%; aspect-ratio: 4/3; background: var(--bg-alt); display: flex; align-items: center; justify-content: center; font-size: 64px; overflow: hidden; }
@@ -150,7 +167,7 @@
     .t-5 { top: 15%; right: 30%; } .t-4 { top: 35%; right: 30%; } .t-3 { top: 55%; right: 30%; } .t-2 { top: 75%; right: 30%; } .t-1 { top: 90%; right: 30%; }
     .kapi-teras { left: 0%; width: 70px; height: 25px; font-size: 9px; }
 
-    /* MOBİLDE 2'Lİ GRID (Senin istediğin) */
+    /* Mobilde 2'li Grid */
     .menu-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
     .food-body { padding: 10px 10px 12px; gap: 4px; }
     .food-name { font-size: 14px; }
@@ -160,10 +177,10 @@
     .floating-cart { bottom: 20px; right: 20px; left: 20px; justify-content: center; }
     .hero-title { font-size: 32px; }
     
-    /* Mobil Kampanya */
-    .campaign-banner { flex-direction: column; align-items: flex-start; padding: 18px; gap: 10px; }
-    .campaign-name { font-size: 20px; }
-    .campaign-close-btn { position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; font-size: 14px; }
+    /* Mobilde Reklam Kartı */
+    .campaign-ad-card { min-width: 260px; }
+    .campaign-ad-image { height: 140px; }
+    .campaign-ad-title { font-size: 16px; }
   }
 </style>
 </head>
@@ -246,9 +263,9 @@
     </header>
 
     <div class="main-content">
-      <!-- KAMPANYALAR (En üstte büyük ve sıra sıra) -->
+      <!-- YENİ REKLAM TARZI KAMPANYALAR (En üstte yatay kaydırmalı) -->
       <div class="campaigns-section" id="campaignsSection" style="display: none;">
-        <div id="campaignsList"></div>
+        <div id="campaignsList" style="display: contents;"></div>
       </div>
 
       <!-- KATEGORİLER -->
@@ -348,15 +365,14 @@
       secimScreen.style.display = 'none';
       mainMenuWrap.classList.add('active');
       
-      loadCampaigns(); // Kampanyaları yükle
+      loadCampaigns(); 
       renderCategories();
       loadMenuData();
     }
 
-    // Hafızada masa varsa direkt menüye atla (isteğe bağlı, şu an QR okutulunca baştan başlıyor)
     localStorage.removeItem('ramiz_masa');
 
-    /* KAMPANYALARI YÜKLE VE GÖSTER (Büyük kutular) */
+    /* REKLAM TARZI KAMPANYALARI YÜKLE */
     async function loadCampaigns() {
       allCampaigns = await getCampaigns();
       const campSection = document.getElementById('campaignsSection');
@@ -365,7 +381,6 @@
       if (allCampaigns.length > 0) {
         campSection.style.display = 'flex';
         
-        // Kapatılan kampanyaları localStorage'dan kontrol et (Sayfa yenilenince tekrar çıkmasın diye)
         let closedCampaigns = [];
         try { closedCampaigns = JSON.parse(localStorage.getItem('ramiz_closed_campaigns')) || []; } catch(e) {}
 
@@ -382,14 +397,24 @@
           else if (camp.type === 'fixed') badgeText = `${camp.value} ₺ İNDİRİM`;
           else if (camp.type === 'bogo') badgeText = `1 ALANA 1 BEDAVA`;
 
+          // Kampanyaya dahil ilk ürünün fotoğrafını arka plan yap
+          let bgImage = '';
+          if (camp.products && camp.products.length > 0) {
+             const firstProduct = allItems.find(i => i.id === camp.products[0]);
+             if (firstProduct && firstProduct.photo) {
+                 bgImage = firstProduct.photo;
+             }
+          }
+
           return `
-            <div class="campaign-banner" id="camp-${camp.id}">
-              <div class="campaign-info">
-                <div class="campaign-badge">${badgeText}</div>
-                <div class="campaign-name">${escapeHtml(camp.name)}</div>
-                <div class="campaign-desc">${camp.products.length} üründe geçerlidir.</div>
+            <div class="campaign-ad-card" id="camp-${camp.id}">
+              <button class="campaign-ad-close" onclick="closeCampaign('${camp.id}')" title="Kapat">✕</button>
+              <div class="campaign-ad-badge">${badgeText}</div>
+              <div class="campaign-ad-image" style="background-image: url('${bgImage || 'hero.jpeg'}');"></div>
+              <div class="campaign-ad-info">
+                <div class="campaign-ad-title">${escapeHtml(camp.name)}</div>
+                <div class="campaign-ad-desc">${camp.products.length} üründe geçerlidir.</div>
               </div>
-              <button class="campaign-close-btn" onclick="closeCampaign('${camp.id}')" title="Kapat">✕</button>
             </div>
           `;
         }).join('');
@@ -408,8 +433,7 @@
       const el = document.getElementById('camp-' + id);
       if (el) {
         el.style.display = 'none';
-        // Eğer tüm kampanyalar kapandıysa alanı tamamen gizle
-        const activeCount = document.querySelectorAll('.campaign-banner:not([style*="display: none"])').length;
+        const activeCount = document.querySelectorAll('.campaign-ad-card:not([style*="display: none"])').length;
         if (activeCount === 0) document.getElementById('campaignsSection').style.display = 'none';
       }
     };
@@ -419,6 +443,7 @@
       try {
         allItems = await getMenuItems();
         renderMenu();
+        loadCampaigns(); // Fotoğraflar yüklendikten sonra kampanyaları tekrar çiz
       } catch (e) {
         document.getElementById('menuGrid').innerHTML = `<div class="empty-box">Bağlantı hatası.</div>`;
       }
@@ -447,7 +472,6 @@
         const photo = item.photo ? `<img src="${escapeHtml(item.photo)}" onerror="this.style.display='none';this.parentNode.textContent='🍽️';">` : '🍽️';
         const desc = item.desc ? escapeHtml(item.desc) : 'Lezzetli bir seçim';
 
-        // ÜRÜN KAMPANYALI MI?
         let campaignHtml = '';
         const itemCampaign = allCampaigns.find(c => c.products.includes(item.id));
         if (itemCampaign) {
