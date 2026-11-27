@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ramiz Köfte Batman | Kampanyalar & Menü</title>
+<title>Ramiz Köfte Batman | Menü</title>
 <link rel="shortcut icon" href="favicon-source.png">
 <script>
   (function() {
@@ -40,6 +40,7 @@
   [data-theme="dark"] .theme-toggle .icon-sun { opacity: 1; transform: rotate(180deg) scale(1); }
   [data-theme="dark"] .theme-toggle .icon-moon { opacity: 0; transform: rotate(-180deg) scale(0); }
 
+  /* MASA SEÇİM EKRANI */
   .secim-screen { display: flex; flex-direction: column; align-items: center; padding: 100px 20px 40px; flex: 1; width: 100%; }
   .secim-title { font-size: 28px; font-weight: 700; font-family: Georgia, serif; margin-bottom: 8px; text-align: center; }
   .secim-desc { font-size: 15px; color: var(--text-muted); margin-bottom: 30px; text-align: center; }
@@ -70,6 +71,7 @@
   .secim-devam-btn.active { opacity: 1; pointer-events: auto; }
   .secim-devam-btn.active:hover { background: var(--btn-hover); transform: translateY(-2px); }
 
+  /* ANA MENÜ */
   .main-menu-wrap { display: none; flex: 1; flex-direction: column; }
   .main-menu-wrap.active { display: flex; }
 
@@ -81,16 +83,16 @@
 
   .main-content { flex: 1; max-width: 1400px; margin: 0 auto; width: 100%; padding: 30px 24px 80px; }
 
-  /* KAMPANYALAR */
-  .campaigns-section { margin-bottom: 40px; }
-  .campaigns-title { font-size: 22px; font-weight: 700; font-family: Georgia, serif; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
-  .campaigns-list { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
-  .campaigns-list::-webkit-scrollbar { display: none; }
-  .campaign-card { min-width: 280px; background: var(--bg-alt); border: 1px solid var(--border); border-radius: 16px; padding: 20px; flex-shrink: 0; position: relative; overflow: hidden; }
-  .campaign-card::before { content: '🎁'; position: absolute; right: -10px; bottom: -10px; font-size: 80px; opacity: 0.1; transform: rotate(-20deg); }
-  .campaign-badge { display: inline-block; background: var(--success); color: white; padding: 4px 10px; border-radius: 100px; font-size: 11px; font-weight: 700; margin-bottom: 12px; }
-  .campaign-name { font-size: 18px; font-weight: 800; color: var(--text); margin-bottom: 6px; z-index: 2; position: relative; }
-  .campaign-desc { font-size: 13px; color: var(--text-muted); z-index: 2; position: relative; }
+  /* KAMPANYALAR (ÜSTTE BÜYÜK) */
+  .campaigns-section { margin-bottom: 40px; display: flex; flex-direction: column; gap: 16px; }
+  .campaign-banner { background: var(--bg-alt); border: 1px solid var(--border); border-radius: 16px; padding: 24px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; }
+  .campaign-banner::before { content: '🎁'; position: absolute; right: -10px; bottom: -10px; font-size: 100px; opacity: 0.1; transform: rotate(-20deg); }
+  .campaign-info { z-index: 2; }
+  .campaign-badge { display: inline-block; background: var(--success); color: white; padding: 6px 14px; border-radius: 100px; font-size: 13px; font-weight: 800; margin-bottom: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+  .campaign-name { font-size: 24px; font-weight: 800; color: var(--text); margin-bottom: 6px; }
+  .campaign-desc { font-size: 14px; color: var(--text-muted); }
+  .campaign-close-btn { background: var(--bg); border: 1px solid var(--border-input); width: 36px; height: 36px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; color: var(--text); z-index: 10; position: relative; transition: all 0.2s; }
+  .campaign-close-btn:hover { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); transform: scale(1.1); }
 
   .cat-tabs { display: flex; gap: 10px; margin-bottom: 30px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
   .cat-tabs::-webkit-scrollbar { display: none; }
@@ -102,7 +104,7 @@
   .food-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,0.1); }
   
   /* KAMPANYALI ÜRÜN ROZETİ */
-  .food-campaign-badge { position: absolute; top: 12px; right: 12px; background: var(--danger); color: white; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 800; z-index: 10; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+  .food-campaign-badge { position: absolute; top: 12px; right: 12px; background: var(--danger); color: white; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 800; z-index: 10; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
 
   .food-image { width: 100%; aspect-ratio: 4/3; background: var(--bg-alt); display: flex; align-items: center; justify-content: center; font-size: 64px; overflow: hidden; }
   .food-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -126,7 +128,7 @@
   .footer-col p, .footer-col a { font-size: 14px; color: #fff; opacity: 0.6; text-decoration: none; display: block; margin-bottom: 8px; }
   .footer-copyright { max-width: 1200px; margin: 30px auto 0; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1); text-align: center; font-size: 12px; color: #666; }
 
-  /* MOBİL */
+  /* MOBİL UYUM */
   @media (max-width: 768px) {
     .mekan-grid { flex-direction: column; gap: 12px; }
     .mekan-btn { padding: 24px; font-size: 20px; flex-direction: row; justify-content: center; }
@@ -148,16 +150,21 @@
     .t-5 { top: 15%; right: 30%; } .t-4 { top: 35%; right: 30%; } .t-3 { top: 55%; right: 30%; } .t-2 { top: 75%; right: 30%; } .t-1 { top: 90%; right: 30%; }
     .kapi-teras { left: 0%; width: 70px; height: 25px; font-size: 9px; }
 
+    /* MOBİLDE 2'Lİ GRID (Senin istediğin) */
     .menu-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    .food-body { padding: 12px 12px 14px; gap: 6px; }
+    .food-body { padding: 10px 10px 12px; gap: 4px; }
     .food-name { font-size: 14px; }
     .food-desc { font-size: 11px; min-height: 32px; }
     .food-price { font-size: 16px; }
     .add-to-cart-btn { padding: 8px 12px; font-size: 11px; }
     .floating-cart { bottom: 20px; right: 20px; left: 20px; justify-content: center; }
     .hero-title { font-size: 32px; }
+    
+    /* Mobil Kampanya */
+    .campaign-banner { flex-direction: column; align-items: flex-start; padding: 18px; gap: 10px; }
+    .campaign-name { font-size: 20px; }
+    .campaign-close-btn { position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; font-size: 14px; }
   }
-  @media (max-width: 480px) { .menu-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -239,10 +246,9 @@
     </header>
 
     <div class="main-content">
-      <!-- KAMPANYALAR ALANI -->
+      <!-- KAMPANYALAR (En üstte büyük ve sıra sıra) -->
       <div class="campaigns-section" id="campaignsSection" style="display: none;">
-        <h2 class="campaigns-title">🎁 Günün Fırsatları</h2>
-        <div class="campaigns-list" id="campaignsList"></div>
+        <div id="campaignsList"></div>
       </div>
 
       <!-- KATEGORİLER -->
@@ -346,27 +352,44 @@
       renderCategories();
       loadMenuData();
     }
+
+    // Hafızada masa varsa direkt menüye atla (isteğe bağlı, şu an QR okutulunca baştan başlıyor)
     localStorage.removeItem('ramiz_masa');
 
-    /* KAMPANYALARI YÜKLE VE GÖSTER */
+    /* KAMPANYALARI YÜKLE VE GÖSTER (Büyük kutular) */
     async function loadCampaigns() {
       allCampaigns = await getCampaigns();
       const campSection = document.getElementById('campaignsSection');
       const campList = document.getElementById('campaignsList');
 
       if (allCampaigns.length > 0) {
-        campSection.style.display = 'block';
-        campList.innerHTML = allCampaigns.map(camp => {
+        campSection.style.display = 'flex';
+        
+        // Kapatılan kampanyaları localStorage'dan kontrol et (Sayfa yenilenince tekrar çıkmasın diye)
+        let closedCampaigns = [];
+        try { closedCampaigns = JSON.parse(localStorage.getItem('ramiz_closed_campaigns')) || []; } catch(e) {}
+
+        const activeCampaigns = allCampaigns.filter(c => !closedCampaigns.includes(c.id));
+
+        if (activeCampaigns.length === 0) {
+          campSection.style.display = 'none';
+          return;
+        }
+
+        campList.innerHTML = activeCampaigns.map(camp => {
           let badgeText = '';
           if (camp.type === 'percent') badgeText = `%${camp.value} İNDİRİM`;
           else if (camp.type === 'fixed') badgeText = `${camp.value} ₺ İNDİRİM`;
           else if (camp.type === 'bogo') badgeText = `1 ALANA 1 BEDAVA`;
 
           return `
-            <div class="campaign-card">
-              <div class="campaign-badge">${badgeText}</div>
-              <div class="campaign-name">${escapeHtml(camp.name)}</div>
-              <div class="campaign-desc">${camp.products.length} üründe geçerli</div>
+            <div class="campaign-banner" id="camp-${camp.id}">
+              <div class="campaign-info">
+                <div class="campaign-badge">${badgeText}</div>
+                <div class="campaign-name">${escapeHtml(camp.name)}</div>
+                <div class="campaign-desc">${camp.products.length} üründe geçerlidir.</div>
+              </div>
+              <button class="campaign-close-btn" onclick="closeCampaign('${camp.id}')" title="Kapat">✕</button>
             </div>
           `;
         }).join('');
@@ -374,6 +397,22 @@
         campSection.style.display = 'none';
       }
     }
+
+    // Kampanya Kapatma Fonksiyonu
+    window.closeCampaign = function(id) {
+      let closed = [];
+      try { closed = JSON.parse(localStorage.getItem('ramiz_closed_campaigns')) || []; } catch(e) {}
+      if (!closed.includes(id)) closed.push(id);
+      localStorage.setItem('ramiz_closed_campaigns', JSON.stringify(closed));
+      
+      const el = document.getElementById('camp-' + id);
+      if (el) {
+        el.style.display = 'none';
+        // Eğer tüm kampanyalar kapandıysa alanı tamamen gizle
+        const activeCount = document.querySelectorAll('.campaign-banner:not([style*="display: none"])').length;
+        if (activeCount === 0) document.getElementById('campaignsSection').style.display = 'none';
+      }
+    };
 
     /* MENÜ YÜKLE */
     async function loadMenuData() {
@@ -405,10 +444,10 @@
 
       grid.innerHTML = items.map(item => {
         const priceStr = Number(item.price).toLocaleString('tr-TR', { minimumFractionDigits: 2 });
-        const photo = item.photo ? `<img src="${escapeHtml(item.photo)}">` : '🍽️';
+        const photo = item.photo ? `<img src="${escapeHtml(item.photo)}" onerror="this.style.display='none';this.parentNode.textContent='🍽️';">` : '🍽️';
         const desc = item.desc ? escapeHtml(item.desc) : 'Lezzetli bir seçim';
 
-        // BU ÜRÜN BİR KAMPANYAYA DAHİL Mİ?
+        // ÜRÜN KAMPANYALI MI?
         let campaignHtml = '';
         const itemCampaign = allCampaigns.find(c => c.products.includes(item.id));
         if (itemCampaign) {
