@@ -54,7 +54,7 @@
   .status-badge.pending { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning); }
   .status-badge.approved { background: var(--success-bg); color: var(--success); border: 1px solid var(--success); }
 
-  /* Menü ve Kampanya Formları */
+  /* Formlar */
   .form-card { background: var(--bg-alt); border: 1px solid var(--border); border-radius: 16px; padding: 28px 32px; margin-bottom: 32px; }
   .form-card-title { font-size: 18px; font-weight: 600; color: var(--text); margin-bottom: 22px; }
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
@@ -92,7 +92,7 @@
   .icon-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border-input); background: transparent; color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; }
   .icon-btn.danger:hover { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
 
-  /* Ürün Seçim Modalı & Silme Modalı */
+  /* Modallar */
   .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 100000; }
   .modal-overlay.show { display: flex; }
   .modal-box { background: var(--bg); border-radius: 20px; padding: 32px; max-width: 600px; width: 90%; max-height: 80vh; display: flex; flex-direction: column; }
@@ -184,9 +184,7 @@
           </form>
         </div>
         <input type="text" class="admin-search" id="adminSearch" placeholder="🔍 Ürün adı ara...">
-        <div id="adminList">
-          <div style="text-align:center; padding: 40px; color: var(--text-muted);">Ürünler yükleniyor...</div>
-        </div>
+        <div id="adminList"></div>
       </div>
 
       <!-- KAMPANYALAR -->
@@ -245,7 +243,7 @@
     </div>
   </div>
 
-  <!-- SİLME ONAY MODALI (Bunu eklemeyi unutmuşum, hata buradan kaynaklanıyordu) -->
+  <!-- SİLME ONAY MODALI -->
   <div class="modal-overlay" id="deleteModal">
     <div class="modal-box">
       <h3>Emin misiniz?</h3>
@@ -572,8 +570,16 @@
 
     document.getElementById('campaignForm').addEventListener('submit', async function(e) {
       e.preventDefault();
-      if (tempSelectedProducts.length === 0) { alert("Lütfen kampanyaya en az 1 ürün ekleyin."); return; }
       
+      if (tempSelectedProducts.length === 0) { 
+        alert("Lütfen kampanyaya en az 1 ürün ekleyin."); 
+        return; 
+      }
+      
+      const btn = document.getElementById('campaignSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Kaydediliyor...';
+
       const id = document.getElementById('editCampaignId').value;
       const payload = {
         name: document.getElementById('campName').value.trim(),
@@ -582,10 +588,26 @@
         products: tempSelectedProducts
       };
       
-      if (id) await updateCampaign(id, payload);
-      else await addCampaign(payload);
-      
-      resetCampaignForm(); await loadCampaigns();
+      try {
+        if (id) {
+          const ok = await updateCampaign(id, payload);
+          if (!ok) throw new Error('Güncellenemedi');
+        } else {
+          const newId = await addCampaign(payload);
+          if (!newId) throw new Error('Eklenemedi');
+        }
+        
+        // Başarılıysa
+        alert('✅ Kampanya başarıyla kaydedildi!');
+        resetCampaignForm(); 
+        await loadCampaigns();
+      } catch (err) {
+        console.error(err);
+        alert('❌ HATA: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = id ? 'Kaydet' : '➕ Kampanyayı Ekle';
+      }
     });
 
     window.editCampaign = function(id) {
@@ -653,7 +675,7 @@
       try { await updateOrder(id, { status: 'approved' }); await loadOrders(); } catch (e) {}
     };
 
-    /* --- BAŞLAT (TÜM VERİLERİ YÜKLE) --- */
+    /* --- BAŞLAT --- */
     loadOrders();
     loadMenuItems();
     loadCampaigns();
