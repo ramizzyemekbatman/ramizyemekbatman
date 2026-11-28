@@ -45,7 +45,6 @@
   .order-card.status-approved { border-left-color: var(--success); }
   .order-header { padding: 18px 24px; background: var(--bg-alt); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
   .masa-info { font-size: 20px; font-weight: 800; color: var(--text); }
-  .order-meta { font-size: 12px; color: var(--text-muted); }
   .order-body { padding: 18px 24px; display: flex; flex-direction: column; gap: 10px; }
   .order-item { display: flex; justify-content: space-between; font-size: 14px; border-bottom: 1px dashed var(--border); padding-bottom: 6px; }
   .order-footer { padding: 18px 24px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
@@ -55,7 +54,7 @@
   .status-badge.pending { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning); }
   .status-badge.approved { background: var(--success-bg); color: var(--success); border: 1px solid var(--success); }
 
-  /* Formlar */
+  /* Form ve Menü */
   .form-card { background: var(--bg-alt); border: 1px solid var(--border); border-radius: 16px; padding: 28px 32px; margin-bottom: 32px; }
   .form-card-title { font-size: 18px; font-weight: 600; color: var(--text); margin-bottom: 22px; }
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
@@ -93,7 +92,7 @@
   .icon-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border-input); background: transparent; color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; }
   .icon-btn.danger:hover { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
 
-  /* Kampanya Önizleme */
+  /* Kampanya Görsel Önizleme */
   .campaign-preview-box {
     display: flex; gap: 10px; flex-wrap: wrap; margin-top: 15px; padding: 15px;
     background: linear-gradient(135deg, var(--brand-navy) 0%, var(--brand-green) 100%);
@@ -147,7 +146,6 @@
         <button class="main-tab" data-tab="campaigns">🎁 Kampanyalar</button>
       </div>
 
-      <!-- SİPARİŞLER -->
       <div class="tab-content active" id="tab-orders">
         <div id="ordersList"></div>
         <div id="ordersEmpty" style="display:none; text-align:center; padding:60px; color:var(--text-muted);">
@@ -155,7 +153,6 @@
         </div>
       </div>
 
-      <!-- MENÜ YÖNETİMİ -->
       <div class="tab-content" id="tab-menu">
         <div class="form-card">
           <div class="form-card-title" id="formTitle">➕ Yeni Ürün Ekle</div>
@@ -198,7 +195,6 @@
         <div id="adminList"></div>
       </div>
 
-      <!-- KAMPANYALAR -->
       <div class="tab-content" id="tab-campaigns">
         <div class="form-card">
           <div class="form-card-title" id="campaignFormTitle">➕ Yeni Kampanya Ekle</div>
@@ -226,7 +222,6 @@
                 <button type="button" class="admin-btn" onclick="openProductSelectModal()">🛒 Ürün Seç</button>
                 <div id="selectedProductsText" style="margin-top:10px; font-size:13px; color:var(--text-muted); margin-bottom: 5px;">Henüz ürün seçilmedi.</div>
                 
-                <!-- Görsel Önizleme -->
                 <div class="campaign-preview-box" id="campaignPreviewBox">
                   <span class="campaign-preview-placeholder">Seçtiğiniz ürünler burada yan yana (afiş gibi) görünecektir.</span>
                 </div>
@@ -245,7 +240,6 @@
     </div>
   </div>
 
-  <!-- ÜRÜN SEÇİM MODALI -->
   <div class="modal-overlay" id="productSelectModal">
     <div class="modal-box">
       <h3>Kampanyaya Ürün Ekle</h3>
@@ -257,7 +251,6 @@
     </div>
   </div>
 
-  <!-- SİLME ONAY MODALI -->
   <div class="modal-overlay" id="deleteModal">
     <div class="modal-box">
       <h3>Emin misiniz?</h3>
@@ -289,7 +282,6 @@
     let currentPhoto = '';
     let tempSelectedProducts = [];
 
-    /* --- SES --- */
     document.getElementById('enableNotificationsBtn').addEventListener('click', async function() {
       if (!audioUnlocked) {
         document.getElementById('notificationSound').volume = 0;
@@ -302,14 +294,10 @@
       if ('Notification' in window) await Notification.requestPermission();
       this.textContent = '✅ Bildirimler Açık';
     });
-    function playSound() {
-      const audio = document.getElementById('notificationSound');
-      audio.currentTime = 0; audio.play().catch(e => {});
-    }
+
     function escapeHtml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
     function fmtPrice(n) { return Number(n).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + ' ₺'; }
 
-    /* --- SEKMELER --- */
     document.querySelectorAll('.main-tab').forEach(tab => {
       tab.addEventListener('click', function () {
         document.querySelectorAll('.main-tab').forEach(t => t.classList.remove('active'));
@@ -319,24 +307,12 @@
       });
     });
 
-    /* --- SİPARİŞLER --- */
     async function loadOrders() {
       try {
         const freshOrders = await getOrders();
         freshOrders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); 
-        let newOrdersFound = [];
-        freshOrders.forEach(o => {
-          if (!knownOrderIds.has(o.id) && knownOrderIds.size > 0) newOrdersFound.push(o);
-          knownOrderIds.add(o.id); 
-        });
         allOrders = freshOrders;
         renderOrders();
-        if (newOrdersFound.length > 0) {
-          playSound();
-          if ('Notification' in window && Notification.permission === 'granted') {
-            new Notification("🍽️ Yeni Sipariş!", { body: `Masa: ${newOrdersFound[0].masaNo}` });
-          }
-        }
       } catch (e) { console.error(e); }
     }
 
@@ -371,7 +347,6 @@
       }).join('');
     }
 
-    /* --- MENÜ --- */
     async function loadMenuItems() {
       try {
         allItems = await getMenuItems();
@@ -405,6 +380,7 @@
           </div>`;
       }).join('');
     }
+
     document.getElementById('adminSearch').addEventListener('input', renderMenu);
 
     /* --- ÜRÜN FORMU --- */
