@@ -12,6 +12,8 @@
     --border: #f0f0f0; --border-input: #ddd; --btn-bg: #1a1a1a; --btn-text: #ffffff;
     --btn-hover: #333; --nav-bg: #ffffff; --success: #2a5040; --success-bg: rgba(42,80,64,0.08);
     --warning: #b8860b; --warning-bg: rgba(184,134,11,0.1); --danger: #c0392b; --danger-bg: rgba(192,57,43,0.08);
+    --brand-green: #2a5040; /* Ramiz Köfte Kurumsal Yeşil */
+    --brand-navy: #1c1a5e;  /* Ramiz Köfte Kurumsal Lacivert */
   }
   body { font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; color: var(--text); background: var(--bg); min-height: 100vh; display: flex; flex-direction: column; }
   
@@ -91,6 +93,19 @@
   .product-actions { display: flex; gap: 6px; justify-content: flex-end; }
   .icon-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border-input); background: transparent; color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; }
   .icon-btn.danger:hover { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
+
+  /* YENİ: Kampanya Görsel Önizleme Alanı */
+  .campaign-preview-box {
+    display: flex; gap: 10px; flex-wrap: wrap; margin-top: 15px; padding: 15px;
+    background: var(--brand-green); border-radius: 12px; border: 2px solid var(--brand-navy);
+    justify-content: center; align-items: center; min-height: 100px;
+  }
+  .campaign-preview-item {
+    width: 70px; height: 70px; border-radius: 8px; overflow: hidden;
+    border: 2px solid rgba(255,255,255,0.5); position: relative;
+  }
+  .campaign-preview-item img { width: 100%; height: 100%; object-fit: cover; }
+  .campaign-preview-placeholder { color: rgba(255,255,255,0.7); font-size: 14px; text-align: center; font-style: italic; }
 
   /* Modallar */
   .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 100000; }
@@ -213,7 +228,12 @@
               <div class="form-group form-grid-full">
                 <label>Kampanyaya Dahil Ürünler</label>
                 <button type="button" class="admin-btn" onclick="openProductSelectModal()">🛒 Ürün Seç</button>
-                <div id="selectedProductsText" style="margin-top:10px; font-size:13px; color:var(--text-muted);">Henüz ürün seçilmedi.</div>
+                <div id="selectedProductsText" style="margin-top:10px; font-size:13px; color:var(--text-muted); margin-bottom: 5px;">Henüz ürün seçilmedi.</div>
+                
+                <!-- YENİ EKLENEN: Seçilen Ürünlerin Görsel Önizlemesi (Afiş Nasıl Görünecek?) -->
+                <div class="campaign-preview-box" id="campaignPreviewBox">
+                  <span class="campaign-preview-placeholder">Seçtiğiniz ürünler burada yan yana (afiş gibi) görünecektir.</span>
+                </div>
               </div>
             </div>
             <div style="display:flex; gap:12px; margin-top:10px;">
@@ -467,221 +487,4 @@
       setPhoto(item.photo || '');
       document.getElementById('formTitle').textContent = '✏️ Ürünü Düzenle';
       document.getElementById('submitBtn').textContent = 'Kaydet';
-      document.getElementById('cancelEditBtn').style.display = 'inline-flex';
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    document.getElementById('cancelEditBtn').addEventListener('click', resetForm);
-    function resetForm() {
-      document.getElementById('productForm').reset();
-      document.getElementById('editId').value = '';
-      document.getElementById('cat-kofte').checked = true;
-      setPhoto(''); document.getElementById('photoInput').value = '';
-      document.getElementById('formTitle').textContent = '➕ Yeni Ürün Ekle';
-      document.getElementById('submitBtn').textContent = '➕ Ekle';
-      document.getElementById('cancelEditBtn').style.display = 'none';
-    }
-
-    document.getElementById('productForm').addEventListener('submit', async function(e) {
-      e.preventDefault();
-      const id = document.getElementById('editId').value;
-      const payload = {
-        name: document.getElementById('productName').value.trim(),
-        price: parseFloat(document.getElementById('productPrice').value),
-        desc: document.getElementById('productDesc').value.trim(),
-        category: document.querySelector('input[name="category"]:checked').value,
-        photo: currentPhoto
-      };
-      if (id) await updateMenuItem(id, payload); else await addMenuItem(payload);
-      resetForm(); await loadMenuItems();
-    });
-
-    /* --- KAMPANYALAR --- */
-    async function loadCampaigns() {
-      try {
-        allCampaigns = await getCampaigns();
-        renderCampaigns();
-      } catch (e) { console.error(e); }
-    }
-
-    function renderCampaigns() {
-      const list = document.getElementById('campaignsList');
-      if (allCampaigns.length === 0) { list.innerHTML = '<div style="text-align:center; padding:40px; color:var(--text-muted);">Henüz kampanya yok.</div>'; return; }
-
-      list.innerHTML = allCampaigns.map(camp => {
-        let typeText = '';
-        if (camp.type === 'percent') typeText = `%${camp.value} İndirim`;
-        else if (camp.type === 'fixed') typeText = `${camp.value} ₺ İndirim`;
-        else if (camp.type === 'bogo') typeText = `1 Alana 1 Bedava`;
-
-        return `
-          <div class="product-card" style="grid-template-columns: 1fr 150px 100px 90px;">
-            <div class="product-info">
-              <div class="product-name">${escapeHtml(camp.name)}</div>
-              <div class="product-desc">${camp.products.length} ürün dahil</div>
-            </div>
-            <div class="product-category" style="background:var(--success-bg); color:var(--success); border:1px solid var(--success);">${typeText}</div>
-            <div class="product-price" style="font-size:14px;">Aktif</div>
-            <div class="product-actions">
-              <button class="icon-btn" onclick="editCampaign('${camp.id}')">✏️</button>
-              <button class="icon-btn danger" onclick="openDeleteModal('${camp.id}', 'campaign')">🗑️</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    window.toggleCampValue = function() {
-      const type = document.getElementById('campType').value;
-      const wrap = document.getElementById('campValueWrap');
-      if (type === 'bogo') { wrap.style.display = 'none'; document.getElementById('campValue').value = 0; }
-      else { wrap.style.display = 'block'; }
-    };
-
-    window.openProductSelectModal = function() {
-      const list = document.getElementById('selectProductList');
-      if (allItems.length === 0) {
-        list.innerHTML = '<div style="padding:20px; text-align:center;">Önce menüye ürün eklemelisiniz.</div>';
-      } else {
-        list.innerHTML = allItems.map(item => `
-          <label class="select-product-item">
-            <input type="checkbox" value="${item.id}" ${tempSelectedProducts.includes(item.id) ? 'checked' : ''}>
-            <span>${escapeHtml(item.name)} (${fmtPrice(item.price)})</span>
-          </label>
-        `).join('');
-      }
-      document.getElementById('productSelectModal').classList.add('show');
-    };
-
-    window.closeProductSelectModal = function() {
-      document.getElementById('productSelectModal').classList.remove('show');
-    };
-
-    window.saveSelectedProducts = function() {
-      const checked = document.querySelectorAll('#selectProductList input:checked');
-      tempSelectedProducts = Array.from(checked).map(cb => cb.value);
-      
-      const text = document.getElementById('selectedProductsText');
-      if (tempSelectedProducts.length === 0) text.textContent = 'Henüz ürün seçilmedi.';
-      else text.textContent = `${tempSelectedProducts.length} ürün seçildi.`;
-      
-      closeProductSelectModal();
-    };
-
-    document.getElementById('campaignForm').addEventListener('submit', async function(e) {
-      e.preventDefault();
-      
-      if (tempSelectedProducts.length === 0) { 
-        alert("Lütfen kampanyaya en az 1 ürün ekleyin."); 
-        return; 
-      }
-      
-      const btn = document.getElementById('campaignSubmitBtn');
-      btn.disabled = true;
-      btn.textContent = '⏳ Kaydediliyor...';
-
-      const id = document.getElementById('editCampaignId').value;
-      const payload = {
-        name: document.getElementById('campName').value.trim(),
-        type: document.getElementById('campType').value,
-        value: parseFloat(document.getElementById('campValue').value) || 0,
-        products: tempSelectedProducts
-      };
-      
-      try {
-        if (id) {
-          const ok = await updateCampaign(id, payload);
-          if (!ok) throw new Error('Güncellenemedi');
-        } else {
-          const newId = await addCampaign(payload);
-          if (!newId) throw new Error('Eklenemedi');
-        }
-        
-        // Başarılıysa
-        alert('✅ Kampanya başarıyla kaydedildi!');
-        resetCampaignForm(); 
-        await loadCampaigns();
-      } catch (err) {
-        console.error(err);
-        alert('❌ HATA: ' + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = id ? 'Kaydet' : '➕ Kampanyayı Ekle';
-      }
-    });
-
-    window.editCampaign = function(id) {
-      const camp = allCampaigns.find(c => c.id === id);
-      if (!camp) return;
-      document.getElementById('editCampaignId').value = id;
-      document.getElementById('campName').value = camp.name;
-      document.getElementById('campType').value = camp.type;
-      document.getElementById('campValue').value = camp.value;
-      tempSelectedProducts = [...camp.products];
-      
-      document.getElementById('selectedProductsText').textContent = `${tempSelectedProducts.length} ürün seçildi.`;
-      toggleCampValue();
-      
-      document.getElementById('campaignFormTitle').textContent = '✏️ Kampanyayı Düzenle';
-      document.getElementById('campaignSubmitBtn').textContent = 'Kaydet';
-      document.getElementById('cancelCampaignEditBtn').style.display = 'inline-flex';
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    document.getElementById('cancelCampaignEditBtn').addEventListener('click', resetCampaignForm);
-    function resetCampaignForm() {
-      document.getElementById('campaignForm').reset();
-      document.getElementById('editCampaignId').value = '';
-      tempSelectedProducts = [];
-      document.getElementById('selectedProductsText').textContent = 'Henüz ürün seçilmedi.';
-      toggleCampValue();
-      document.getElementById('campaignFormTitle').textContent = '➕ Yeni Kampanya Ekle';
-      document.getElementById('campaignSubmitBtn').textContent = '➕ Kampanyayı Ekle';
-      document.getElementById('cancelCampaignEditBtn').style.display = 'none';
-    }
-
-    /* --- SİLME İŞLEMLERİ --- */
-    window.openDeleteModal = function(id, type) {
-      orderToDelete = type === 'order' ? id : null;
-      itemToDelete = type === 'item' ? id : null;
-      campaignToDelete = type === 'campaign' ? id : null;
-      
-      document.getElementById('deleteModalText').textContent = 
-        type === 'order' ? 'Siparişi silmek istediğinize emin misiniz?' :
-        type === 'item' ? 'Ürünü silmek istediğinize emin misiniz?' : 
-        'Kampanyayı silmek istediğinize emin misiniz?';
-        
-      document.getElementById('deleteModal').classList.add('show');
-    };
-
-    document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
-      document.getElementById('deleteModal').classList.remove('show');
-      orderToDelete = null; itemToDelete = null; campaignToDelete = null;
-    });
-
-    document.getElementById('confirmDeleteBtn').addEventListener('click', async function() {
-      this.disabled = true;
-      try {
-        if (orderToDelete) { await deleteOrder(orderToDelete); await loadOrders(); }
-        else if (itemToDelete) { await deleteMenuItem(itemToDelete); await loadMenuItems(); }
-        else if (campaignToDelete) { await deleteCampaign(campaignToDelete); await loadCampaigns(); }
-      } catch (e) { alert('Silinemedi.'); }
-      document.getElementById('deleteModal').classList.remove('show');
-      this.disabled = false;
-      orderToDelete = null; itemToDelete = null; campaignToDelete = null;
-    });
-
-    window.approveOrder = async function(id) {
-      try { await updateOrder(id, { status: 'approved' }); await loadOrders(); } catch (e) {}
-    };
-
-    /* --- BAŞLAT --- */
-    loadOrders();
-    loadMenuItems();
-    loadCampaigns();
-    setInterval(loadOrders, 10000);
-    toggleCampValue();
-
-  </script>
-</body>
-</html>
+      document.getElementById('cancel
