@@ -46,7 +46,9 @@ async function deleteMenuItem(id) {
   try { await deleteDoc(doc(db, COLLECTIONS.MENU, id)); return true; } catch (e) { return false; }
 }
 
-// KAMPANYALAR (BURASI ÖNEMLİ)
+// KAMPANYALAR
+// Kampanya alanları: name, price, status ('draft'|'active'|'paused'), startDate, endDate,
+// days[0-6], timeStart, timeEnd, products[], photo (afiş), posterAuto
 async function getCampaigns() {
   try {
     const snapshot = await getDocs(collection(db, COLLECTIONS.CAMPAIGNS));
@@ -62,10 +64,25 @@ async function addCampaign(campaign) {
   } catch (e) { console.error('Kampanya ekleme hatası:', e); return null; }
 }
 async function updateCampaign(id, updates) {
-  try { await updateDoc(doc(db, COLLECTIONS.CAMPAIGNS, id), { ...updates, updatedAt: Date.now() }); return true; } catch (e) { return false; }
+  try { await updateDoc(doc(db, COLLECTIONS.CAMPAIGNS, id), { ...updates, updatedAt: Date.now() }); return true; }
+  catch (e) { console.error('Kampanya güncelleme hatası:', e); return false; }
 }
 async function deleteCampaign(id) {
   try { await deleteDoc(doc(db, COLLECTIONS.CAMPAIGNS, id)); return true; } catch (e) { return false; }
+}
+
+// KAMPANYA TASARIM STANDARDI + VARSAYILAN YAYIN AYARLARI (settings/campaign_design)
+async function getCampaignSettings() {
+  try {
+    const snap = await getDoc(doc(db, COLLECTIONS.SETTINGS, 'campaign_design'));
+    return snap.exists() ? snap.data() : null;
+  } catch (e) { console.error('Kampanya ayarları okunamadı:', e); return null; }
+}
+async function saveCampaignSettings(settings) {
+  try {
+    await setDoc(doc(db, COLLECTIONS.SETTINGS, 'campaign_design'), { ...settings, updatedAt: Date.now() }, { merge: true });
+    return true;
+  } catch (e) { console.error('Kampanya ayarları kaydedilemedi:', e); return false; }
 }
 
 // SİPARİŞLER
@@ -101,6 +118,7 @@ export {
   db, COLLECTIONS,
   getMenuItems, addMenuItem, updateMenuItem, deleteMenuItem,
   getCampaigns, addCampaign, updateCampaign, deleteCampaign,
+  getCampaignSettings, saveCampaignSettings,
   getOrders, addOrder, updateOrder, deleteOrder,
   getUsers, getUserByPhone, addUser, deleteUser,
   getDiscounts, setDiscount, getAdminPassword, setAdminPassword
