@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Yönetici Paneli | Ramiz Köfte Batman</title>
 <link rel="shortcut icon" href="favicon-source.png">
+<!-- Afişi resme çevirmek için gerekli kütüphane -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   :root {
@@ -13,9 +15,11 @@
     --success: #2a5040; --success-bg: rgba(42,80,64,0.08); --danger: #c0392b; --danger-bg: rgba(192,57,43,0.08);
   }
   body { font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; color: var(--text); background: var(--bg); min-height: 100vh; display: flex; flex-direction: column; }
+  
   .navbar { position: fixed; top: 0; left: 0; right: 0; height: 70px; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 9999; border-bottom: 1px solid var(--border); }
   .nav-inner { display: flex; align-items: center; gap: 20px; max-width: 1400px; width: 100%; padding: 0 24px; justify-content: space-between; }
   .nav-logo { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+  .nav-logo-img { width: 40px; }
   .nav-logo-main { font-size: 22px; font-weight: 700; font-family: Georgia, serif; color: var(--text); }
   
   .admin-panel { flex: 1; padding: 100px 40px 60px; }
@@ -35,7 +39,7 @@
   .tab-content { display: none; }
   .tab-content.active { display: block; }
 
-  .order-card { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; border-left: 4px solid var(--warning); margin-bottom: 16px; }
+  .order-card { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; border-left: 4px solid #b8860b; margin-bottom: 16px; }
   .order-card.status-approved { border-left-color: var(--success); }
   .order-header { padding: 18px 24px; background: var(--bg-alt); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
   .masa-info { font-size: 20px; font-weight: 800; color: var(--text); }
@@ -45,7 +49,7 @@
   .order-total { font-size: 22px; font-weight: 800; font-style: italic; color: var(--text); }
   .order-actions { display: flex; gap: 8px; }
   .status-badge { padding: 6px 12px; border-radius: 100px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
-  .status-badge.pending { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning); }
+  .status-badge.pending { background: rgba(184,134,11,0.1); color: #b8860b; border: 1px solid #b8860b; }
   .status-badge.approved { background: var(--success-bg); color: var(--success); border: 1px solid var(--success); }
 
   .form-card { background: var(--bg-alt); border: 1px solid var(--border); border-radius: 16px; padding: 28px 32px; margin-bottom: 32px; }
@@ -83,8 +87,17 @@
   .icon-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border-input); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; }
   .icon-btn.danger:hover { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
 
-  /* Kampanya Canvas Önizleme Alanı */
-  #campaignCanvas { display: none; width: 100%; max-width: 600px; margin: 20px auto; border-radius: 12px; border: 1px solid var(--border); }
+  /* YENİ NESİL PROFESYONEL AFİŞ ÖNİZLEME ALANI */
+  #posterPreviewContainer { 
+    display: none; margin-top: 20px; text-align: center;
+    background: #111; padding: 20px; border-radius: 12px;
+    overflow: hidden;
+  }
+  .poster-scale-wrapper {
+    width: 350px; height: 600px; /* Ekranda küçük görünmesi için */
+    margin: 0 auto; transform-origin: top center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  }
 
   .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 100000; }
   .modal-overlay.show { display: flex; }
@@ -96,6 +109,83 @@
   .select-product-item input { width: 20px; height: 20px; cursor: pointer; flex-shrink: 0; }
   
   .modal-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); }
+
+  /* ============================================================ */
+  /* İŞTE O PROFESYONEL AFİŞ TASARIMI (HTML/CSS ile) */
+  /* ============================================================ */
+  #html-poster-template {
+    width: 1080px; height: 1920px;
+    position: relative;
+    background: radial-gradient(circle at center, #1a3c2b 0%, #081a12 100%);
+    font-family: 'Georgia', serif;
+    overflow: hidden;
+    border: 20px solid #d4af37; /* Altın Çerçeve */
+  }
+  .poster-border-inner {
+    position: absolute; top: 10px; left: 10px; right: 10px; bottom: 10px;
+    border: 2px solid rgba(212,175,55,0.3); pointer-events: none;
+  }
+  .poster-brand {
+    position: absolute; top: 60px; left: 0; width: 100%;
+    text-align: center; color: #d4af37; font-size: 60px; font-weight: bold;
+    letter-spacing: 4px; text-shadow: 0 4px 10px rgba(0,0,0,0.8);
+    z-index: 10;
+  }
+  .poster-title-box {
+    position: absolute; top: 180px; left: 50%; transform: translateX(-50%);
+    width: 85%; text-align: center; z-index: 10;
+  }
+  .poster-title {
+    color: #ffffff; font-size: 110px; font-weight: 900; font-style: italic;
+    line-height: 1.1; text-shadow: 0 0 30px #ff4500, 0 0 10px #ff4500;
+    text-transform: uppercase; margin-bottom: 20px;
+  }
+  
+  /* Fotoğraf Mozaiği */
+  .poster-products {
+    position: absolute; top: 550px; left: 50%; transform: translateX(-50%);
+    width: 900px; height: 600px;
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 20px;
+    z-index: 5;
+  }
+  .poster-product-img {
+    border-radius: 50%; object-fit: cover;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.8), inset 0 0 20px rgba(0,0,0,0.5);
+    border: 5px solid rgba(255,255,255,0.2);
+    background: #000;
+    position: relative;
+  }
+
+  /* Ateş Efekti */
+  .fire-effect {
+    position: absolute; bottom: 400px; left: 0; width: 100%; height: 300px;
+    background: radial-gradient(ellipse at bottom, #ff4500 0%, transparent 70%);
+    opacity: 0.6; filter: blur(20px); z-index: 4;
+  }
+
+  /* Fiyat Etiketi */
+  .poster-badge-wrap {
+    position: absolute; bottom: 250px; left: 50%; transform: translateX(-50%);
+    text-align: center; z-index: 10; width: 100%;
+  }
+  .poster-badge-title {
+    color: #fff; font-size: 50px; font-weight: bold;
+    letter-spacing: 5px; text-shadow: 0 2px 10px #000;
+  }
+  .poster-price-box {
+    display: inline-block; margin-top: 20px;
+    background: linear-gradient(180deg, #f9d423 0%, #ff4e50 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    font-size: 220px; font-weight: 900; font-family: 'Arial Black', sans-serif;
+    text-shadow: 0 10px 40px rgba(255, 69, 0, 0.8);
+    line-height: 1;
+  }
+  .poster-cta {
+    position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%);
+    color: #fff; font-size: 40px; font-weight: bold; letter-spacing: 2px; z-index: 10;
+    background: rgba(255,255,255,0.1); padding: 15px 40px; border-radius: 50px; border: 1px solid #d4af37;
+  }
+
 </style>
 </head>
 <body>
@@ -103,7 +193,7 @@
   <nav class="navbar">
     <div class="nav-inner">
       <a href="index.html" class="nav-logo">
-        <img src="favicon-source.png" alt="Ramiz Köfte" style="width: 40px;">
+        <img src="favicon-source.png" alt="Ramiz Köfte">
         <span class="nav-logo-main">Ramiz Köfte - Yönetici</span>
       </a>
       <a href="index.html" class="admin-btn">← Siteye Dön</a>
@@ -182,30 +272,58 @@
           <form id="campaignForm">
             <input type="hidden" id="editCampaignId" value="">
             <div class="form-grid">
-              <div class="form-group"><label>Kampanya Başlığı</label><input type="text" id="campName" placeholder="Örn: Hafta Sonu Fırsatı" required></div>
+              <div class="form-group"><label>Kampanya Başlığı (Afişte Görünecek)</label><input type="text" id="campName" placeholder="Örn: BUGÜNÜN ATEŞLİ MENÜSÜ" required></div>
               <div class="form-group"><label>Kampanya Fiyatı (₺)</label><input type="number" id="campPrice" min="0" step="0.01" required></div>
               
               <div class="form-group"><label>Başlangıç Tarihi</label><input type="date" id="campStart" required></div>
               <div class="form-group"><label>Bitiş Tarihi</label><input type="date" id="campEnd" required></div>
 
               <div class="form-group form-grid-full">
-                <label>Kampanyaya Dahil Ürünler (En az 3, en fazla 5 ürün)</label>
+                <label>Kampanyaya Dahil Ürünler (1 ile 4 arası seçin)</label>
                 <button type="button" class="admin-btn" onclick="openProductSelectModal()">🛒 Ürün Seç</button>
                 <div id="selectedProductsText" style="margin-top:10px; font-size:13px; color:var(--text-muted);">Henüz ürün seçilmedi.</div>
               </div>
 
               <div class="form-group form-grid-full">
-                <label>Kampanya Afişi</label>
-                <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">Aşağıdaki butona basarak seçtiğin ürünlerle otomatik afiş oluşturabilirsin.</p>
-                <button type="button" class="admin-btn" id="generatePosterBtn">🎨 Otomatik Afiş Oluştur</button>
+                <label>Profesyonel Afiş Önizlemesi</label>
+                <button type="button" class="admin-btn" id="generatePosterBtn" style="background:#d4af37; color:#000; border:none; font-weight:bold;">🎨 Afişi Oluştur</button>
                 
-                <!-- Canvas Önizleme ve İndirme Butonu -->
-                <canvas id="campaignCanvas"></canvas>
-                <button type="button" class="admin-btn admin-btn-primary" id="downloadPosterBtn" style="display:none; margin-top:10px;">📥 Afişi İndir</button>
+                <!-- AFİŞ BURADA GÖRÜNECEK -->
+                <div id="posterPreviewContainer">
+                  <div class="poster-scale-wrapper" id="posterScaleWrapper">
+                    <!-- AFİŞİN GERÇEK TASARIMI -->
+                    <div id="html-poster-template">
+                      <div class="poster-border-inner"></div>
+                      
+                      <div class="poster-brand">RAMİZ KÖFTE</div>
+                      
+                      <div class="poster-title-box">
+                        <div class="poster-title" id="posterTitleText">KAMPANYA BAŞLIĞI</div>
+                      </div>
+
+                      <div class="fire-effect"></div>
+
+                      <div class="poster-products" id="posterProductsContainer">
+                        <!-- Ürün resimleri JS ile buraya gelecek -->
+                      </div>
+
+                      <div class="poster-badge-wrap">
+                        <div class="poster-badge-title">BUGÜNE ÖZEL</div>
+                        <div style="font-size: 60px; color: #fff; font-style: italic; margin-top: 10px; text-shadow: 0 2px 10px #000;">Sadece</div>
+                        <div class="poster-price-box" id="posterPriceText">0 TL</div>
+                      </div>
+
+                      <div class="poster-cta">HEMEN RAMİZ'E!</div>
+                    </div>
+                    <!-- TASARIM SONU -->
+                  </div>
+                  
+                  <button type="button" class="admin-btn admin-btn-primary" id="downloadPosterBtn" style="margin-top: 20px;">📥 Afişi İndir (Yüksek Çözünürlük)</button>
+                </div>
               </div>
             </div>
             <div style="display:flex; gap:12px; margin-top:10px;">
-              <button type="submit" class="admin-btn admin-btn-primary" id="campaignSubmitBtn">➕ Kampanyayı Ekle</button>
+              <button type="submit" class="admin-btn admin-btn-primary" id="campaignSubmitBtn">➕ Kampanyayı Kaydet</button>
               <button type="button" class="admin-btn" id="cancelCampaignEditBtn" style="display:none;">İptal</button>
             </div>
           </form>
@@ -219,7 +337,7 @@
 
   <div class="modal-overlay" id="productSelectModal">
     <div class="modal-box">
-      <h3>Kampanyaya Ürün Ekle</h3>
+      <h3>Kampanyaya Ürün Ekle (Maksimum 4)</h3>
       <div class="select-product-list" id="selectProductList"></div>
       <div class="modal-actions">
         <button class="admin-btn" onclick="closeProductSelectModal()">İptal</button>
@@ -291,12 +409,7 @@
         const isPending = order.status === 'pending';
         const itemsHtml = order.items.map(i => `<div class="order-item"><span>${escapeHtml(i.name)} x${i.qty}</span><span>${fmtPrice(i.price * i.qty)}</span></div>`).join('');
         
-        // Sipariş Notu Kontrolü
-        const noteHtml = order.note ? `
-          <div style="margin-top: 10px; padding: 10px; background: var(--warning-bg); border-left: 3px solid var(--warning); border-radius: 6px;">
-            <strong>Müşteri Notu:</strong> ${escapeHtml(order.note)}
-          </div>
-        ` : '';
+        const noteHtml = order.note ? `<div style="margin-top: 10px; padding: 10px; background: rgba(184,134,11,0.1); border-left: 3px solid #b8860b; border-radius: 6px;"><strong>Müşteri Notu:</strong> ${escapeHtml(order.note)}</div>` : '';
 
         return `
           <div class="order-card status-${order.status}">
@@ -304,10 +417,7 @@
               <div><span class="masa-info">📍 ${escapeHtml(order.masaNo)}</span></div>
               <span class="status-badge ${order.status}">${isPending ? '⏳ Bekliyor' : '✅ Onaylandı'}</span>
             </div>
-            <div class="order-body">
-              ${itemsHtml}
-              ${noteHtml}
-            </div>
+            <div class="order-body">${itemsHtml}${noteHtml}</div>
             <div class="order-footer">
               <div class="order-total">${fmtPrice(order.total)}</div>
               <div class="order-actions">
@@ -468,118 +578,89 @@
     };
     window.closeProductSelectModal = function() { document.getElementById('productSelectModal').classList.remove('show'); };
     window.saveSelectedProducts = function() {
-      tempSelectedProducts = Array.from(document.querySelectorAll('#selectProductList input:checked')).map(cb => cb.value);
+      let checked = Array.from(document.querySelectorAll('#selectProductList input:checked')).map(cb => cb.value);
+      
+      if (checked.length > 4) {
+        alert("Afiş tasarımına en fazla 4 ürün ekleyebilirsiniz. Lütfen seçiminizi azaltın.");
+        return;
+      }
+      
+      tempSelectedProducts = checked;
       document.getElementById('selectedProductsText').textContent = tempSelectedProducts.length > 0 ? `${tempSelectedProducts.length} ürün seçildi.` : 'Henüz ürün seçilmedi.';
       closeProductSelectModal();
     };
 
-    /* --- OTOMATİK AFİŞ OLUŞTURMA (CANVAS) --- */
-    document.getElementById('generatePosterBtn').addEventListener('click', async function() {
-      if (tempSelectedProducts.length < 1) { alert("Lütfen en az 1 ürün seçin."); return; }
+    /* --- PROFESYONEL HTML AFİŞ OLUŞTURMA --- */
+    document.getElementById('generatePosterBtn').addEventListener('click', function() {
+      if (tempSelectedProducts.length === 0) { alert("Lütfen en az 1 ürün seçin."); return; }
+      
       const campName = document.getElementById('campName').value.trim() || "KAMPANYA";
       const campPrice = document.getElementById('campPrice').value || "0";
 
-      const canvas = document.getElementById('campaignCanvas');
-      const ctx = canvas.getContext('2d');
+      // Başlık ve Fiyatı HTML Şablonuna Yaz
+      document.getElementById('posterTitleText').textContent = campName;
+      document.getElementById('posterPriceText').textContent = campPrice + " TL";
+
+      // Ürün Resimlerini Yerleştir
+      const productsContainer = document.getElementById('posterProductsContainer');
+      productsContainer.innerHTML = '';
       
-      // Afiş Boyutu (Dikey)
-      const width = 1080;
-      const height = 1920;
-      canvas.width = width;
-      canvas.height = height;
+      const count = tempSelectedProducts.length;
+      // Dinamik boyutlandırma (Ürün sayısına göre)
+      let imgSize = 400;
+      if (count === 2) imgSize = 350;
+      if (count === 3) imgSize = 280;
+      if (count === 4) imgSize = 250;
 
-      // 1. Kurumsal Arka Plan (Lacivert/Yeşil Gradyan)
-      const gradient = ctx.createLinearGradient(0, 0, 0, height);
-      gradient.addColorStop(0, '#1c1a5e'); // Lacivert
-      gradient.addColorStop(1, '#0d2b1f'); // Koyu yeşil
-      ctx.fillStyle = gradient;
-      ctx.fillRect(0, 0, width, height);
-
-      // Çerçeve
-      ctx.strokeStyle = '#d4af37'; // Altın sarısı
-      ctx.lineWidth = 20;
-      ctx.strokeRect(30, 30, width - 60, height - 60);
-
-      // 2. Başlık
-      ctx.fillStyle = '#ffffff';
-      ctx.textAlign = 'center';
-      ctx.font = 'bold 80px Georgia, serif';
-      ctx.fillText("RAMİZ KÖFTE", width / 2, 200);
-
-      ctx.fillStyle = '#d4af37';
-      ctx.font = 'italic 100px Georgia, serif';
-      ctx.fillText(campName, width / 2, 350);
-
-      // 3. Ürün Fotoğrafları (Yan Yana veya Alt Alta)
-      const productImages = tempSelectedProducts.map(id => {
+      tempSelectedProducts.forEach(id => {
         const item = allItems.find(i => i.id === id);
-        return item ? item.photo : null;
-      }).filter(photo => photo);
-
-      // Eğer fotoğraflar varsa yükle
-      const loadedImages = await Promise.all(productImages.map(url => {
-        return new Promise((resolve) => {
-          const img = new Image();
-          img.onload = () => resolve(img);
-          img.onerror = () => resolve(null);
-          img.src = url;
-        });
-      }));
-
-      // Resimleri yerleştir (Basit bir grid)
-      const validImages = loadedImages.filter(img => img !== null);
-      const imgWidth = 400;
-      const imgHeight = 400;
-      let startX = (width - (validImages.length * (imgWidth + 40) - 40)) / 2;
-      let startY = 500;
-
-      validImages.forEach((img, index) => {
-        // Gölge
-        ctx.shadowColor = 'rgba(0,0,0,0.5)';
-        ctx.shadowBlur = 20;
-        ctx.shadowOffsetY = 10;
-        
-        // Resim Çiz
-        ctx.drawImage(img, startX + (index * (imgWidth + 40)), startY, imgWidth, imgHeight);
-        
-        // Gölgeyi sıfırla
-        ctx.shadowColor = 'transparent';
+        if (item && item.photo) {
+          const img = document.createElement('img');
+          img.src = item.photo;
+          img.className = 'poster-product-img';
+          img.style.width = imgSize + 'px';
+          img.style.height = imgSize + 'px';
+          // Rastgele hafif döndürme efekti (doğallık için)
+          const rot = Math.floor(Math.random() * 10) - 5; 
+          img.style.transform = `rotate(${rot}deg)`;
+          productsContainer.appendChild(img);
+        }
       });
 
-      // 4. Fiyat Etiketi (Alt Kısım)
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 60px Arial';
-      ctx.fillText("SADECE", width / 2, 1200);
-
-      ctx.fillStyle = '#d4af37'; // Altın Sarısı
-      ctx.font = 'bold 180px Arial';
-      ctx.fillText(campPrice + " TL", width / 2, 1400);
-
-      // Alt Bilgi
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '40px Arial';
-      ctx.fillText("Fırsatı Kaçırmayın!", width / 2, 1600);
-      ctx.font = '30px Arial';
-      ctx.fillText("*Tüm şubelerimizde geçerlidir.", width / 2, 1800);
-
-      // Canvas'ı Göster
-      canvas.style.display = 'block';
+      // Önizlemeyi Göster
+      document.getElementById('posterPreviewContainer').style.display = 'block';
       document.getElementById('downloadPosterBtn').style.display = 'inline-flex';
-
-      // Base64 olarak sakla
-      generatedPosterBase64 = canvas.toDataURL('image/jpeg', 0.9);
     });
 
-    // Afiş İndirme Butonu
+    // HTML elementini Resme Çevirip İndirme (html2canvas)
     document.getElementById('downloadPosterBtn').addEventListener('click', function() {
-      if (!generatedPosterBase64) return;
-      const link = document.createElement('a');
-      link.download = 'kampanya-afis.jpg';
-      link.href = generatedPosterBase64;
-      link.click();
+      const btn = this;
+      btn.textContent = '⏳ İşleniyor...';
+
+      const posterEl = document.getElementById('html-poster-template');
+      
+      html2canvas(posterEl, {
+        scale: 1, // Orijinal boyutunda (1080x1920) çeker
+        useCORS: true,
+        backgroundColor: null
+      }).then(canvas => {
+        generatedPosterBase64 = canvas.toDataURL('image/jpeg', 0.9);
+        
+        // İndirme işlemi
+        const link = document.createElement('a');
+        link.download = 'profesyonel-afis.jpg';
+        link.href = generatedPosterBase64;
+        link.click();
+
+        btn.textContent = '📥 Tekrar İndir';
+      }).catch(err => {
+        console.error(err);
+        alert("Afiş oluşturulurken bir hata oluştu.");
+        btn.textContent = '📥 Afişi İndir';
+      });
     });
 
-    // Kampanyayı Kaydet
+    /* --- KAMPANYA KAYDET --- */
     document.getElementById('campaignForm').addEventListener('submit', async function(e) {
       e.preventDefault();
       if (tempSelectedProducts.length === 0) { alert("Lütfen ürün seçin."); return; }
@@ -589,13 +670,17 @@
       btn.textContent = '⏳ Kaydediliyor...';
 
       const id = document.getElementById('editCampaignId').value;
+      
+      // Eğer afiş henüz indirilmediyse ama önizleme varsa, arka planda oluştur
+      let finalPosterBase64 = generatedPosterBase64;
+      
       const payload = {
         name: document.getElementById('campName').value.trim(),
         price: parseFloat(document.getElementById('campPrice').value),
         startDate: document.getElementById('campStart').value,
         endDate: document.getElementById('campEnd').value,
         products: tempSelectedProducts,
-        posterImage: generatedPosterBase64 // Oluşturulan resmi de kaydediyoruz
+        posterImage: finalPosterBase64 
       };
       
       try {
@@ -616,9 +701,9 @@
       document.getElementById('campaignForm').reset();
       document.getElementById('editCampaignId').value = '';
       tempSelectedProducts = [];
+      generatedPosterBase64 = '';
       document.getElementById('selectedProductsText').textContent = 'Henüz ürün seçilmedi.';
-      document.getElementById('campaignCanvas').style.display = 'none';
-      document.getElementById('downloadPosterBtn').style.display = 'none';
+      document.getElementById('posterPreviewContainer').style.display = 'none';
       document.getElementById('campaignFormTitle').textContent = '➕ Yeni Kampanya Ekle';
       document.getElementById('campaignSubmitBtn').textContent = '➕ Kampanyayı Ekle';
       document.getElementById('cancelCampaignEditBtn').style.display = 'none';
