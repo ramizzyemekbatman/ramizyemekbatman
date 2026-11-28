@@ -10,15 +10,12 @@
   :root {
     --bg: #ffffff; --bg-alt: #f5f5f5; --text: #1a1a1a; --text-muted: #888;
     --border: #f0f0f0; --border-input: #ddd; --btn-bg: #1a1a1a; --btn-text: #ffffff;
-    --success: #2a5040; --success-bg: rgba(42,80,64,0.08);
-    --warning: #b8860b; --warning-bg: rgba(184,134,11,0.1); --danger: #c0392b; --danger-bg: rgba(192,57,43,0.08);
+    --success: #2a5040; --success-bg: rgba(42,80,64,0.08); --danger: #c0392b; --danger-bg: rgba(192,57,43,0.08);
   }
   body { font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; color: var(--text); background: var(--bg); min-height: 100vh; display: flex; flex-direction: column; }
-  
   .navbar { position: fixed; top: 0; left: 0; right: 0; height: 70px; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 9999; border-bottom: 1px solid var(--border); }
   .nav-inner { display: flex; align-items: center; gap: 20px; max-width: 1400px; width: 100%; padding: 0 24px; justify-content: space-between; }
   .nav-logo { display: flex; align-items: center; gap: 12px; text-decoration: none; }
-  .nav-logo-img { width: 48px; height: 48px; object-fit: contain; }
   .nav-logo-main { font-size: 22px; font-weight: 700; font-family: Georgia, serif; color: var(--text); }
   
   .admin-panel { flex: 1; padding: 100px 40px 60px; }
@@ -86,6 +83,9 @@
   .icon-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border-input); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; }
   .icon-btn.danger:hover { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
 
+  /* Kampanya Canvas Önizleme Alanı */
+  #campaignCanvas { display: none; width: 100%; max-width: 600px; margin: 20px auto; border-radius: 12px; border: 1px solid var(--border); }
+
   .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 100000; }
   .modal-overlay.show { display: flex; }
   .modal-box { background: var(--bg); border-radius: 20px; padding: 32px; max-width: 600px; width: 90%; max-height: 80vh; display: flex; flex-direction: column; }
@@ -103,7 +103,7 @@
   <nav class="navbar">
     <div class="nav-inner">
       <a href="index.html" class="nav-logo">
-        <img src="favicon-source.png" alt="Ramiz Köfte" class="nav-logo-img">
+        <img src="favicon-source.png" alt="Ramiz Köfte" style="width: 40px;">
         <span class="nav-logo-main">Ramiz Köfte - Yönetici</span>
       </a>
       <a href="index.html" class="admin-btn">← Siteye Dön</a>
@@ -182,38 +182,26 @@
           <form id="campaignForm">
             <input type="hidden" id="editCampaignId" value="">
             <div class="form-grid">
-              <div class="form-group"><label>Kampanya Başlığı</label><input type="text" id="campName" required></div>
+              <div class="form-group"><label>Kampanya Başlığı</label><input type="text" id="campName" placeholder="Örn: Hafta Sonu Fırsatı" required></div>
+              <div class="form-group"><label>Kampanya Fiyatı (₺)</label><input type="number" id="campPrice" min="0" step="0.01" required></div>
               
-              <div class="form-group">
-                <label>İndirim Tipi</label>
-                <select id="campType">
-                  <option value="percent">Yüzde İndirim (%)</option>
-                  <option value="fixed">Tutar İndirimi (₺)</option>
-                  <option value="bogo">1 Alana 1 Bedava</option>
-                </select>
-              </div>
-
-              <div class="form-group" id="campValueWrap">
-                <label>İndirim Değeri</label>
-                <input type="number" id="campValue" min="1" step="1" required>
-              </div>
+              <div class="form-group"><label>Başlangıç Tarihi</label><input type="date" id="campStart" required></div>
+              <div class="form-group"><label>Bitiş Tarihi</label><input type="date" id="campEnd" required></div>
 
               <div class="form-group form-grid-full">
-                <label>Kampanya Afiş Görseli</label>
-                <div class="photo-upload-zone">
-                  <input type="file" id="campPhotoInput" accept="image/*">
-                  <label for="campPhotoInput" class="photo-file-btn">📁 Afiş Görseli Seç</label>
-                </div>
-                <div class="photo-preview-wrap" id="campPhotoPreviewWrap">
-                  <img class="photo-preview-img" id="campPhotoPreviewImg">
-                  <button type="button" class="photo-remove-btn" id="campPhotoRemoveBtn">Kaldır</button>
-                </div>
-              </div>
-
-              <div class="form-group form-grid-full">
-                <label>Kampanyaya Dahil Ürünler</label>
+                <label>Kampanyaya Dahil Ürünler (En az 3, en fazla 5 ürün)</label>
                 <button type="button" class="admin-btn" onclick="openProductSelectModal()">🛒 Ürün Seç</button>
                 <div id="selectedProductsText" style="margin-top:10px; font-size:13px; color:var(--text-muted);">Henüz ürün seçilmedi.</div>
+              </div>
+
+              <div class="form-group form-grid-full">
+                <label>Kampanya Afişi</label>
+                <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">Aşağıdaki butona basarak seçtiğin ürünlerle otomatik afiş oluşturabilirsin.</p>
+                <button type="button" class="admin-btn" id="generatePosterBtn">🎨 Otomatik Afiş Oluştur</button>
+                
+                <!-- Canvas Önizleme ve İndirme Butonu -->
+                <canvas id="campaignCanvas"></canvas>
+                <button type="button" class="admin-btn admin-btn-primary" id="downloadPosterBtn" style="display:none; margin-top:10px;">📥 Afişi İndir</button>
               </div>
             </div>
             <div style="display:flex; gap:12px; margin-top:10px;">
@@ -265,8 +253,8 @@
     let itemToDelete = null;
     let campaignToDelete = null;
     let currentPhoto = '';
-    let currentCampPhoto = '';
     let tempSelectedProducts = [];
+    let generatedPosterBase64 = ''; 
 
     function escapeHtml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
     function fmtPrice(n) { return Number(n).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + ' ₺'; }
@@ -280,6 +268,7 @@
       });
     });
 
+    /* --- SİPARİŞLER --- */
     async function loadOrders() {
       try {
         const freshOrders = await getOrders();
@@ -301,13 +290,24 @@
       list.innerHTML = allOrders.map(order => {
         const isPending = order.status === 'pending';
         const itemsHtml = order.items.map(i => `<div class="order-item"><span>${escapeHtml(i.name)} x${i.qty}</span><span>${fmtPrice(i.price * i.qty)}</span></div>`).join('');
+        
+        // Sipariş Notu Kontrolü
+        const noteHtml = order.note ? `
+          <div style="margin-top: 10px; padding: 10px; background: var(--warning-bg); border-left: 3px solid var(--warning); border-radius: 6px;">
+            <strong>Müşteri Notu:</strong> ${escapeHtml(order.note)}
+          </div>
+        ` : '';
+
         return `
           <div class="order-card status-${order.status}">
             <div class="order-header">
               <div><span class="masa-info">📍 ${escapeHtml(order.masaNo)}</span></div>
               <span class="status-badge ${order.status}">${isPending ? '⏳ Bekliyor' : '✅ Onaylandı'}</span>
             </div>
-            <div class="order-body">${itemsHtml}</div>
+            <div class="order-body">
+              ${itemsHtml}
+              ${noteHtml}
+            </div>
             <div class="order-footer">
               <div class="order-total">${fmtPrice(order.total)}</div>
               <div class="order-actions">
@@ -319,6 +319,7 @@
       }).join('');
     }
 
+    /* --- MENÜ --- */
     async function loadMenuItems() {
       try {
         allItems = await getMenuItems();
@@ -356,6 +357,7 @@
 
     document.getElementById('adminSearch').addEventListener('input', renderMenu);
 
+    /* --- ÜRÜN FOTOĞRAFI --- */
     function setPhoto(dataUrl) {
       currentPhoto = dataUrl || '';
       const wrap = document.getElementById('photoPreviewWrap');
@@ -383,34 +385,6 @@
       reader.readAsDataURL(file);
     });
     document.getElementById('photoRemoveBtn').addEventListener('click', () => { setPhoto(''); document.getElementById('photoInput').value = ''; });
-
-    function setCampPhoto(dataUrl) {
-      currentCampPhoto = dataUrl || '';
-      const wrap = document.getElementById('campPhotoPreviewWrap');
-      const img = document.getElementById('campPhotoPreviewImg');
-      if (!currentCampPhoto) { wrap.classList.remove('show'); img.src = ''; return; }
-      img.src = currentCampPhoto; wrap.classList.add('show');
-    }
-    document.getElementById('campPhotoInput').addEventListener('change', function(e) {
-      const file = e.target.files[0]; if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(ev) {
-        const img = new Image();
-        img.onload = function() {
-          const canvas = document.createElement('canvas');
-          let width = img.width, height = img.height;
-          const maxSize = 800;
-          if (width > height && width > maxSize) { height *= maxSize / width; width = maxSize; }
-          else if (height > maxSize) { width *= maxSize / height; height = maxSize; }
-          canvas.width = width; canvas.height = height;
-          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-          setCampPhoto(canvas.toDataURL('image/jpeg', 0.8));
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
-    document.getElementById('campPhotoRemoveBtn').addEventListener('click', () => { setCampPhoto(''); document.getElementById('campPhotoInput').value = ''; });
 
     window.editItem = function(id) {
       const item = allItems.find(i => i.id === id); if (!item) return;
@@ -452,6 +426,7 @@
       await loadMenuItems();
     });
 
+    /* --- KAMPANYALAR --- */
     async function loadCampaigns() {
       try {
         allCampaigns = await getCampaigns();
@@ -463,17 +438,15 @@
       const list = document.getElementById('campaignsList');
       if (allCampaigns.length === 0) { list.innerHTML = '<div style="text-align:center; padding:40px;">Kampanya yok.</div>'; return; }
       list.innerHTML = allCampaigns.map(camp => {
-        let typeText = camp.type === 'percent' ? `%${camp.value} İnd.` : camp.type === 'fixed' ? `${camp.value}₺ İnd.` : `1 Al 1 Öde`;
         return `
           <div class="product-card" style="grid-template-columns: 1fr 150px 100px 90px;">
             <div class="product-info">
               <div class="product-name">${escapeHtml(camp.name)}</div>
-              <div class="product-desc">${camp.products.length} ürün</div>
+              <div class="product-desc">${camp.products.length} ürün · ${camp.startDate} - ${camp.endDate}</div>
             </div>
-            <div class="product-category" style="background:var(--success-bg); color:var(--success); border:1px solid var(--success);">${typeText}</div>
+            <div class="product-category" style="background:var(--success-bg); color:var(--success); border:1px solid var(--success);">${fmtPrice(camp.price)}</div>
             <div class="product-price">Aktif</div>
             <div class="product-actions">
-              <button class="icon-btn" onclick="editCampaign('${camp.id}')">✏️</button>
               <button class="icon-btn danger" onclick="openDeleteModal('${camp.id}', 'campaign')">🗑️</button>
             </div>
           </div>`;
@@ -500,8 +473,117 @@
       closeProductSelectModal();
     };
 
+    /* --- OTOMATİK AFİŞ OLUŞTURMA (CANVAS) --- */
+    document.getElementById('generatePosterBtn').addEventListener('click', async function() {
+      if (tempSelectedProducts.length < 1) { alert("Lütfen en az 1 ürün seçin."); return; }
+      const campName = document.getElementById('campName').value.trim() || "KAMPANYA";
+      const campPrice = document.getElementById('campPrice').value || "0";
+
+      const canvas = document.getElementById('campaignCanvas');
+      const ctx = canvas.getContext('2d');
+      
+      // Afiş Boyutu (Dikey)
+      const width = 1080;
+      const height = 1920;
+      canvas.width = width;
+      canvas.height = height;
+
+      // 1. Kurumsal Arka Plan (Lacivert/Yeşil Gradyan)
+      const gradient = ctx.createLinearGradient(0, 0, 0, height);
+      gradient.addColorStop(0, '#1c1a5e'); // Lacivert
+      gradient.addColorStop(1, '#0d2b1f'); // Koyu yeşil
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, width, height);
+
+      // Çerçeve
+      ctx.strokeStyle = '#d4af37'; // Altın sarısı
+      ctx.lineWidth = 20;
+      ctx.strokeRect(30, 30, width - 60, height - 60);
+
+      // 2. Başlık
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 80px Georgia, serif';
+      ctx.fillText("RAMİZ KÖFTE", width / 2, 200);
+
+      ctx.fillStyle = '#d4af37';
+      ctx.font = 'italic 100px Georgia, serif';
+      ctx.fillText(campName, width / 2, 350);
+
+      // 3. Ürün Fotoğrafları (Yan Yana veya Alt Alta)
+      const productImages = tempSelectedProducts.map(id => {
+        const item = allItems.find(i => i.id === id);
+        return item ? item.photo : null;
+      }).filter(photo => photo);
+
+      // Eğer fotoğraflar varsa yükle
+      const loadedImages = await Promise.all(productImages.map(url => {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => resolve(null);
+          img.src = url;
+        });
+      }));
+
+      // Resimleri yerleştir (Basit bir grid)
+      const validImages = loadedImages.filter(img => img !== null);
+      const imgWidth = 400;
+      const imgHeight = 400;
+      let startX = (width - (validImages.length * (imgWidth + 40) - 40)) / 2;
+      let startY = 500;
+
+      validImages.forEach((img, index) => {
+        // Gölge
+        ctx.shadowColor = 'rgba(0,0,0,0.5)';
+        ctx.shadowBlur = 20;
+        ctx.shadowOffsetY = 10;
+        
+        // Resim Çiz
+        ctx.drawImage(img, startX + (index * (imgWidth + 40)), startY, imgWidth, imgHeight);
+        
+        // Gölgeyi sıfırla
+        ctx.shadowColor = 'transparent';
+      });
+
+      // 4. Fiyat Etiketi (Alt Kısım)
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 60px Arial';
+      ctx.fillText("SADECE", width / 2, 1200);
+
+      ctx.fillStyle = '#d4af37'; // Altın Sarısı
+      ctx.font = 'bold 180px Arial';
+      ctx.fillText(campPrice + " TL", width / 2, 1400);
+
+      // Alt Bilgi
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '40px Arial';
+      ctx.fillText("Fırsatı Kaçırmayın!", width / 2, 1600);
+      ctx.font = '30px Arial';
+      ctx.fillText("*Tüm şubelerimizde geçerlidir.", width / 2, 1800);
+
+      // Canvas'ı Göster
+      canvas.style.display = 'block';
+      document.getElementById('downloadPosterBtn').style.display = 'inline-flex';
+
+      // Base64 olarak sakla
+      generatedPosterBase64 = canvas.toDataURL('image/jpeg', 0.9);
+    });
+
+    // Afiş İndirme Butonu
+    document.getElementById('downloadPosterBtn').addEventListener('click', function() {
+      if (!generatedPosterBase64) return;
+      const link = document.createElement('a');
+      link.download = 'kampanya-afis.jpg';
+      link.href = generatedPosterBase64;
+      link.click();
+    });
+
+    // Kampanyayı Kaydet
     document.getElementById('campaignForm').addEventListener('submit', async function(e) {
       e.preventDefault();
+      if (tempSelectedProducts.length === 0) { alert("Lütfen ürün seçin."); return; }
+      
       const btn = document.getElementById('campaignSubmitBtn');
       btn.disabled = true;
       btn.textContent = '⏳ Kaydediliyor...';
@@ -509,10 +591,11 @@
       const id = document.getElementById('editCampaignId').value;
       const payload = {
         name: document.getElementById('campName').value.trim(),
-        type: document.getElementById('campType').value,
-        value: parseFloat(document.getElementById('campValue').value) || 0,
-        photo: currentCampPhoto,
-        products: tempSelectedProducts
+        price: parseFloat(document.getElementById('campPrice').value),
+        startDate: document.getElementById('campStart').value,
+        endDate: document.getElementById('campEnd').value,
+        products: tempSelectedProducts,
+        posterImage: generatedPosterBase64 // Oluşturulan resmi de kaydediyoruz
       };
       
       try {
@@ -528,32 +611,20 @@
       }
     });
 
-    window.editCampaign = function(id) {
-      const camp = allCampaigns.find(c => c.id === id); if (!camp) return;
-      document.getElementById('editCampaignId').value = id;
-      document.getElementById('campName').value = camp.name;
-      document.getElementById('campType').value = camp.type;
-      document.getElementById('campValue').value = camp.value;
-      tempSelectedProducts = [...camp.products];
-      document.getElementById('selectedProductsText').textContent = tempSelectedProducts.length > 0 ? `${tempSelectedProducts.length} ürün seçildi.` : 'Henüz ürün seçilmedi.';
-      setCampPhoto(camp.photo || '');
-      document.getElementById('campaignFormTitle').textContent = '✏️ Kampanyayı Düzenle';
-      document.getElementById('campaignSubmitBtn').textContent = 'Kaydet';
-      document.getElementById('cancelCampaignEditBtn').style.display = 'inline-flex';
-    };
-
     document.getElementById('cancelCampaignEditBtn').addEventListener('click', resetCampaignForm);
     function resetCampaignForm() {
       document.getElementById('campaignForm').reset();
       document.getElementById('editCampaignId').value = '';
       tempSelectedProducts = [];
-      setCampPhoto('');
       document.getElementById('selectedProductsText').textContent = 'Henüz ürün seçilmedi.';
+      document.getElementById('campaignCanvas').style.display = 'none';
+      document.getElementById('downloadPosterBtn').style.display = 'none';
       document.getElementById('campaignFormTitle').textContent = '➕ Yeni Kampanya Ekle';
       document.getElementById('campaignSubmitBtn').textContent = '➕ Kampanyayı Ekle';
       document.getElementById('cancelCampaignEditBtn').style.display = 'none';
     }
 
+    /* --- SİLME --- */
     window.openDeleteModal = function(id, type) {
       orderToDelete = type === 'order' ? id : null;
       itemToDelete = type === 'item' ? id : null;
