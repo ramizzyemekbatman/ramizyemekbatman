@@ -5,15 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ramiz Köfte Batman | Menü</title>
 <link rel="shortcut icon" href="favicon-source.png">
-<script>
-  (function() {
-    try {
-      var saved = localStorage.getItem('theme');
-      if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-      else if (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.setAttribute('data-theme', 'dark');
-    } catch (e) {}
-  })();
-</script>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   :root {
@@ -21,22 +12,14 @@
     --border: #eaeaea; --border-input: #ddd; --btn-bg: #1a1a1a; --btn-text: #ffffff;
     --success: #2a5040; --danger: #c0392b;
   }
-  [data-theme="dark"] {
-    --bg: #0f0f0f; --bg-alt: #1a1a1a; --text: #f5f5f5; --text-muted: #999;
-    --border: #2a2a2a; --border-input: #333; --btn-bg: #f5f5f5; --btn-text: #0f0f0f;
-    --success: #7aa589; --danger: #e74c3c;
-  }
   body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; color: var(--text); background: var(--bg); min-height: 100vh; display: flex; flex-direction: column; }
   
-  /* NAVBAR ve MASA SEÇİM EKRANI ÖNCEKİYLE AYNI (Kısaltıldı) */
-  /* ... (masa seçim ekranı aynı, değişmedi) ... */
   .navbar { position: fixed; top: 0; left: 0; right: 0; height: 70px; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 9999; border-bottom: 1px solid var(--border); }
   .nav-inner { display: flex; align-items: center; gap: 20px; max-width: 1400px; width: 100%; padding: 0 24px; justify-content: space-between; }
   .nav-logo { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); font-weight: 700; font-family: Georgia, serif; font-size: 22px; }
   .nav-logo img { width: 48px; }
-  .theme-toggle { font-size: 24px; background: none; border: none; cursor: pointer; }
-
-  .secim-screen { display: none; flex-direction: column; align-items: center; padding: 100px 20px 40px; flex: 1; width: 100%; }
+  
+  .secim-screen { display: flex; flex-direction: column; align-items: center; padding: 100px 20px 40px; flex: 1; width: 100%; }
   .secim-title { font-size: 28px; font-weight: 700; font-family: Georgia, serif; margin-bottom: 8px; }
   .secim-desc { font-size: 15px; color: var(--text-muted); margin-bottom: 30px; }
   
@@ -44,7 +27,6 @@
   .mekan-btn { flex: 1; padding: 40px 20px; background: var(--bg-alt); border: 2px solid var(--border); border-radius: 20px; font-size: 24px; font-weight: 700; color: var(--text); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 12px; }
   .mekan-btn .icon { font-size: 48px; }
   
-  /* Afiş için */
   .main-menu-wrap { display: none; flex: 1; flex-direction: column; }
   .main-menu-wrap.active { display: flex; }
   .main-content { flex: 1; max-width: 1400px; margin: 0 auto; width: 100%; padding: 90px 24px 80px; }
@@ -55,13 +37,12 @@
   .campaign-hero-close { position: absolute; top: 15px; right: 15px; width: 40px; height: 40px; border-radius: 50%; background: rgba(0,0,0,0.5); color: white; border: 1px solid rgba(255,255,255,0.5); font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10; }
   .campaign-hero-close:hover { background: var(--danger); }
 
-  /* KATEGORİ ve MENÜ (Aynı) */
   .cat-tabs { display: flex; gap: 10px; margin-bottom: 30px; overflow-x: auto; scrollbar-width: none; }
   .cat-tab { padding: 12px 24px; background: var(--bg-alt); border: 1px solid var(--border); border-radius: 100px; font-size: 14px; font-weight: 600; color: var(--text-muted); cursor: pointer; white-space: nowrap; flex-shrink: 0; }
   .cat-tab.active { background: var(--btn-bg); color: var(--btn-text); border-color: var(--btn-bg); }
+  
   .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
-  .food-card { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; position: relative; }
-  .food-campaign-badge { position: absolute; top: 12px; right: 12px; background: var(--danger); color: white; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 800; z-index: 10; }
+  .food-card { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
   .food-image { width: 100%; aspect-ratio: 4/3; background: var(--bg-alt); display: flex; align-items: center; justify-content: center; font-size: 64px; overflow: hidden; }
   .food-image img { width: 100%; height: 100%; object-fit: cover; }
   .food-body { padding: 16px; display: flex; flex-direction: column; flex: 1; gap: 8px; }
@@ -91,7 +72,6 @@
   <nav class="navbar">
     <div class="nav-inner">
       <a href="index.html" class="nav-logo"><img src="favicon-source.png">Ramiz Köfte</a>
-      <button class="theme-toggle" id="themeToggle">🌙</button>
     </div>
   </nav>
 
@@ -107,7 +87,7 @@
   <div class="main-menu-wrap" id="mainMenuWrap">
     <div class="main-content">
       
-      <!-- KAMPANYA AFİŞİ BURADA GÖRÜNECEK -->
+      <!-- KAMPANYA AFİŞİ -->
       <div class="campaign-hero-banner" id="campaignHeroBanner" style="display: none;">
         <button class="campaign-hero-close" onclick="closeHeroBanner()">✕</button>
         <img class="campaign-hero-img" id="heroCampImg" src="" alt="Kampanya">
@@ -135,9 +115,9 @@
       const btn = document.getElementById('floatingCart');
       if (total > 0) { el.textContent = total; btn.classList.add('show'); } else { btn.classList.remove('show'); }
     }
-    function escapeHtml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    const esc = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
-    function openMenu(mekan) {
+    window.openMenu = function(mekan) {
       localStorage.setItem('ramiz_masa', mekan + ' Masa');
       document.getElementById('secimScreen').style.display = 'none';
       document.getElementById('mainMenuWrap').classList.add('active');
@@ -150,9 +130,9 @@
       if (isClosed) { heroBanner.style.display = 'none'; return; }
 
       allCampaigns = await getCampaigns();
+      const now = new Date().toISOString().split('T')[0];
       
       // Tarihi geçerli olan ve resmi olan ilk kampanyayı bul
-      const now = new Date().toISOString().split('T')[0];
       const activeCamp = allCampaigns.find(c => c.posterImage && (!c.startDate || c.startDate <= now) && (!c.endDate || c.endDate >= now));
       
       if (activeCamp) {
@@ -161,9 +141,8 @@
         heroBanner.onclick = (e) => {
           if (!e.target.closest('.campaign-hero-close')) {
             currentCat = 'campaign';
-            filterMenu(campaignProducts = activeCamp.products);
             document.querySelectorAll('.cat-tab').forEach(b => b.classList.remove('active'));
-            window.scrollTo({ top: 300, behavior: 'smooth' });
+            filterMenu(activeCamp.products);
           }
         };
       }
@@ -192,30 +171,30 @@
     window.changeCat = function(cat) {
       currentCat = cat;
       document.querySelectorAll('.cat-tab').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.cat-tab').forEach(b => { if(b.textContent === CATEGORIES[cat] || (cat==='all' && b.textContent==='Tümü')) b.classList.add('active'); });
+      event.target.classList.add('active');
       filterMenu();
     };
 
     function filterMenu(campaignProducts = null) {
       let items = allItems;
       if (campaignProducts) { items = items.filter(i => campaignProducts.includes(i.id)); }
-      else if (currentCat !== 'all') { items = items.filter(i => i.category === currentCat); }
+      else if (currentCat !== 'all' && currentCat !== 'campaign') { items = items.filter(i => i.category === currentCat); }
 
       const grid = document.getElementById('menuGrid');
       if (items.length === 0) { grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:40px;">Ürün yok.</div>'; return; }
 
       grid.innerHTML = items.map(item => {
         const priceStr = Number(item.price).toLocaleString('tr-TR', { minimumFractionDigits: 2 });
-        const photo = item.photo ? `<img src="${escapeHtml(item.photo)}">` : '🍽️';
+        const photo = item.photo ? `<img src="${esc(item.photo)}">` : '🍽️';
         return `
           <div class="food-card">
             <div class="food-image">${photo}</div>
             <div class="food-body">
-              <div class="food-name">${escapeHtml(item.name)}</div>
-              <div class="food-desc">${escapeHtml(item.desc || '')}</div>
+              <div class="food-name">${esc(item.name)}</div>
+              <div class="food-desc">${esc(item.desc || '')}</div>
               <div class="food-footer">
                 <div class="food-price">${priceStr} ₺</div>
-                <button class="add-to-cart-btn" onclick="addToCart('${item.id}')">Ekle</button>
+                <button class="add-to-cart-btn" onclick="addToCart('${item.id}', this)">Ekle</button>
               </div>
             </div>
           </div>
@@ -223,7 +202,7 @@
       }).join('');
     }
 
-    window.addToCart = function(itemId) {
+    window.addToCart = function(itemId, btn) {
       const item = allItems.find(i => i.id === itemId);
       const cart = getCart();
       const existing = cart.find(c => c.id === itemId);
@@ -231,18 +210,11 @@
       else { cart.push({ id: item.id, name: item.name, price: item.price, photo: item.photo || '', category: item.category, qty: 1 }); }
       localStorage.setItem('ramiz_cart', JSON.stringify(cart));
       updateCartCount();
-      event.target.textContent = 'Eklendi ✓';
-      setTimeout(() => event.target.textContent = 'Ekle', 1000);
+      btn.textContent = 'Eklendi ✓';
+      setTimeout(() => btn.textContent = 'Ekle', 1000);
     };
 
-    (function () {
-      document.getElementById('themeToggle').addEventListener('click', function () {
-        const current = document.documentElement.getAttribute('data-theme');
-        if (current === 'dark') { document.documentElement.removeAttribute('data-theme'); localStorage.setItem('theme', 'light'); }
-        else { document.documentElement.setAttribute('data-theme', 'dark'); localStorage.setItem('theme', 'dark'); }
-      });
-    })();
-
+    updateCartCount();
   </script>
 </body>
 </html>
