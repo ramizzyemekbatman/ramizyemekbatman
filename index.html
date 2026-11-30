@@ -34,7 +34,6 @@
   .masa-btn:hover { border-color: var(--text); transform: translate(-50%, -50%) scale(1.05); }
   .masa-btn.selected { background: var(--btn-bg); color: var(--btn-text); border-color: var(--btn-bg); transform: translate(-50%, -50%) scale(1.05); box-shadow: 0 8px 20px rgba(0,0,0,0.2); }
 
-  /* Masa Konumları */
   .s-11 { top: 30%; left: 15%; } .s-12 { top: 70%; left: 15%; }
   .s-2 { top: 30%; right: 15%; } .s-1 { top: 70%; right: 15%; }
   .s-6 { top: 35%; left: 37%; } .s-5 { top: 35%; left: 45.5%; } .s-4 { top: 35%; left: 54.5%; } .s-3 { top: 35%; left: 63%; }
@@ -66,24 +65,26 @@
   .cat-tab { padding: 12px 24px; background: var(--bg-alt); border: 1px solid var(--border); border-radius: 100px; font-size: 14px; font-weight: 600; color: var(--text-muted); cursor: pointer; white-space: nowrap; flex-shrink: 0; }
   .cat-tab.active { background: var(--btn-bg); color: var(--btn-text); border-color: var(--btn-bg); }
   
-  /* ÜRÜN KARTLARI (SİYAH ZEMİNLİ) */
+  /* ÜRÜN KARTLARI (SİYAH ZEMİNLİ VE DERİNLİKLİ) */
   .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
   .food-card { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
   
-  /* Siyah zemin standardı */
   .food-image { 
     width: 100%; aspect-ratio: 1/1; 
-    background: #000000; /* İşte o derin siyah arka plan */
+    background: #000000;
     display: flex; align-items: center; justify-content: center; 
     overflow: hidden; position: relative;
-    padding: 10px; /* Ürünlerin kenarlara yapışmaması için */
+    padding: 15px;
   }
+  /* Ürünün orijinalliğini koruyan, sadece siyah zeminde parlatan gölge efekti */
   .food-image img { 
     max-width: 100%; max-height: 100%; 
-    object-fit: contain; /* Oranını bozmadan sığdırır */
+    object-fit: contain; 
     display: block;
-    filter: drop-shadow(0 10px 15px rgba(0,0,0,0.5)); /* Ürüne derinlik katar */
+    filter: drop-shadow(0 15px 25px rgba(0,0,0,0.8));
+    transition: transform 0.3s ease;
   }
+  .food-card:hover .food-image img { transform: scale(1.05); }
   
   .food-body { padding: 16px; display: flex; flex-direction: column; flex: 1; gap: 8px; }
   .food-name { font-size: 17px; font-weight: 700; }
@@ -145,7 +146,6 @@
       </div>
     </div>
 
-    <!-- SALON KROKİSİ -->
     <div id="salonKrokiWrap" style="display: none; width: 100%; flex-direction: column; align-items: center;">
       <button class="admin-btn" id="backToMekanBtn" style="margin-bottom: 20px; align-self: flex-start; margin-left: 15%;">← Mekan Değiştir</button>
       <h1 class="secim-title">Salon Masa Seçimi</h1>
@@ -169,7 +169,6 @@
       <button class="secim-devam-btn" id="salonConfirmBtn">Devam Et →</button>
     </div>
 
-    <!-- TERAS KROKİSİ -->
     <div id="terasKrokiWrap" style="display: none; width: 100%; flex-direction: column; align-items: center;">
       <button class="admin-btn" id="backToMekanBtn2" style="margin-bottom: 20px; align-self: flex-start; margin-left: 15%;">← Mekan Değiştir</button>
       <h1 class="secim-title">Teras Masa Seçimi</h1>
