@@ -31,10 +31,18 @@
   .main-menu-wrap.active { display: flex; }
   .main-content { flex: 1; max-width: 1400px; margin: 0 auto; width: 100%; padding: 90px 24px 80px; }
 
-  /* KAMPANYA AFİŞ ALANI */
-  .campaign-hero-banner { position: relative; width: 100%; border-radius: 20px; overflow: hidden; margin-bottom: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); cursor: pointer; }
-  .campaign-hero-img { width: 100%; height: auto; display: block; object-fit: cover; }
-  .campaign-hero-close { position: absolute; top: 15px; right: 15px; width: 40px; height: 40px; border-radius: 50%; background: rgba(0,0,0,0.5); color: white; border: 1px solid rgba(255,255,255,0.5); font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10; }
+  /* MÜŞTERİ TARAFI AFİŞ */
+  .campaign-hero-banner { 
+    position: relative; width: 100%; max-width: 800px; margin: 0 auto 30px auto; 
+    border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.15); 
+    cursor: pointer; background: #000;
+  }
+  .campaign-hero-img { width: 100%; height: auto; display: block; object-fit: contain; }
+  .campaign-hero-close { 
+    position: absolute; top: 15px; right: 15px; width: 40px; height: 40px; border-radius: 50%; 
+    background: rgba(0,0,0,0.5); color: white; border: 1px solid rgba(255,255,255,0.5); font-size: 20px; 
+    cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10; 
+  }
   .campaign-hero-close:hover { background: var(--danger); }
 
   .cat-tabs { display: flex; gap: 10px; margin-bottom: 30px; overflow-x: auto; scrollbar-width: none; }
@@ -104,9 +112,7 @@
     import { getMenuItems, getCampaigns } from './firebase-config.js';
 
     const CATEGORIES = { all: 'Tümü', kofte: 'Köfte', tavuk: 'Tavuk', sucuk: 'Sucuk', ekmek: 'Ekmek Arası', yan: 'Yan Ürünler', icecek: 'İçecekler' };
-    let allItems = [];
-    let allCampaigns = [];
-    let currentCat = 'all';
+    let allItems = [], allCampaigns = [], currentCat = 'all';
 
     function getCart() { try { return JSON.parse(localStorage.getItem('ramiz_cart')) || []; } catch (e) { return []; } }
     function updateCartCount() {
@@ -132,7 +138,6 @@
       allCampaigns = await getCampaigns();
       const now = new Date().toISOString().split('T')[0];
       
-      // Tarihi geçerli olan ve resmi olan ilk kampanyayı bul
       const activeCamp = allCampaigns.find(c => c.posterImage && (!c.startDate || c.startDate <= now) && (!c.endDate || c.endDate >= now));
       
       if (activeCamp) {
@@ -143,6 +148,7 @@
             currentCat = 'campaign';
             document.querySelectorAll('.cat-tab').forEach(b => b.classList.remove('active'));
             filterMenu(activeCamp.products);
+            window.scrollTo({ top: 300, behavior: 'smooth' });
           }
         };
       }
