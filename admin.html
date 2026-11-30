@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Yönetici Paneli | Ramiz Köfte Batman</title>
 <link rel="shortcut icon" href="favicon-source.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   :root {
@@ -12,11 +13,12 @@
     --border: #f0f0f0; --border-input: #ddd; --btn-bg: #1a1a1a; --btn-text: #ffffff;
     --success: #2a5040; --danger: #c0392b;
   }
-  body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; color: var(--text); background: var(--bg); min-height: 100vh; display: flex; flex-direction: column; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; color: var(--text); background: var(--bg); min-height: 100vh; display: flex; flex-direction: column; }
+  
   .navbar { position: fixed; top: 0; left: 0; right: 0; height: 70px; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 9999; border-bottom: 1px solid var(--border); }
   .nav-inner { display: flex; align-items: center; gap: 20px; max-width: 1400px; width: 100%; padding: 0 24px; justify-content: space-between; }
   .nav-logo { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); font-weight: 700; font-family: Georgia, serif; font-size: 22px; }
-  .nav-logo img { width: 40px; }
+  .nav-logo img { width: 48px; }
   
   .admin-panel { flex: 1; padding: 100px 40px 60px; }
   .admin-container { max-width: 1400px; margin: 0 auto; }
@@ -36,6 +38,7 @@
   .tab-content.active { display: block; }
 
   .order-card { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; border-left: 4px solid #b8860b; margin-bottom: 16px; }
+  .order-card.status-approved { border-left-color: var(--success); }
   .order-header { padding: 18px 24px; background: var(--bg-alt); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
   .masa-info { font-size: 20px; font-weight: 800; }
   .order-body { padding: 18px 24px; }
@@ -85,6 +88,36 @@
   .select-product-list { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
   .select-product-item { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; background: var(--bg-alt); }
   .modal-actions { display: flex; gap: 12px; justify-content: flex-end; padding-top: 16px; border-top: 1px solid var(--border); }
+
+  /* AFİŞ ÖNİZLEME ALANI */
+  #posterPreviewContainer { display: none; margin-top: 20px; text-align: center; background: #111; padding: 20px; border-radius: 12px; overflow: hidden; }
+  .poster-scale-wrapper { width: 350px; height: 600px; margin: 0 auto; transform-origin: top center; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+
+  /* ============================================================ */
+  /* PROFESYONEL AFİŞ TASARIMI (HTML/CSS) */
+  /* ============================================================ */
+  #html-poster-template {
+    width: 1080px; height: 1920px;
+    position: relative;
+    background: radial-gradient(circle at center, #1a3c2b 0%, #081a12 100%);
+    font-family: 'Georgia', serif;
+    overflow: hidden;
+    border: 20px solid #d4af37;
+  }
+  .poster-border-inner { position: absolute; top: 10px; left: 10px; right: 10px; bottom: 10px; border: 2px solid rgba(212,175,55,0.3); pointer-events: none; }
+  .poster-brand { position: absolute; top: 60px; left: 0; width: 100%; text-align: center; color: #d4af37; font-size: 60px; font-weight: bold; letter-spacing: 4px; text-shadow: 0 4px 10px rgba(0,0,0,0.8); z-index: 10; }
+  .poster-title-box { position: absolute; top: 180px; left: 50%; transform: translateX(-50%); width: 85%; text-align: center; z-index: 10; }
+  .poster-title { color: #ffffff; font-size: 110px; font-weight: 900; font-style: italic; line-height: 1.1; text-shadow: 0 0 30px #ff4500, 0 0 10px #ff4500; text-transform: uppercase; margin-bottom: 20px; }
+  
+  .poster-products { position: absolute; top: 550px; left: 50%; transform: translateX(-50%); width: 900px; height: 600px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 20px; z-index: 5; }
+  .poster-product-img { border-radius: 50%; object-fit: cover; box-shadow: 0 15px 40px rgba(0,0,0,0.8), inset 0 0 20px rgba(0,0,0,0.5); border: 5px solid rgba(255,255,255,0.2); background: #000; position: relative; }
+
+  .fire-effect { position: absolute; bottom: 400px; left: 0; width: 100%; height: 300px; background: radial-gradient(ellipse at bottom, #ff4500 0%, transparent 70%); opacity: 0.6; filter: blur(20px); z-index: 4; }
+
+  .poster-badge-wrap { position: absolute; bottom: 250px; left: 50%; transform: translateX(-50%); text-align: center; z-index: 10; width: 100%; }
+  .poster-badge-title { color: #fff; font-size: 50px; font-weight: bold; letter-spacing: 5px; text-shadow: 0 2px 10px #000; }
+  .poster-price-box { display: inline-block; margin-top: 20px; background: linear-gradient(180deg, #f9d423 0%, #ff4e50 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-size: 220px; font-weight: 900; font-family: 'Arial Black', sans-serif; text-shadow: 0 10px 40px rgba(255, 69, 0, 0.8); line-height: 1; }
+  .poster-cta { position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%); color: #fff; font-size: 40px; font-weight: bold; letter-spacing: 2px; z-index: 10; background: rgba(255,255,255,0.1); padding: 15px 40px; border-radius: 50px; border: 1px solid #d4af37; }
 
   @media (max-width: 768px) {
     .form-grid { grid-template-columns: 1fr; }
@@ -178,15 +211,54 @@
           <form id="campaignForm">
             <input type="hidden" id="editCampaignId" value="">
             <div class="form-grid">
-              <div class="form-group"><label>Kampanya Başlığı</label><input type="text" id="campName" placeholder="Örn: Hafta Sonu Fırsatı" required></div>
+              <div class="form-group"><label>Kampanya Başlığı (Afişte Görünecek)</label><input type="text" id="campName" placeholder="Örn: BUGÜNÜN ATEŞLİ MENÜSÜ" required></div>
               <div class="form-group"><label>Kampanya Fiyatı (₺)</label><input type="number" id="campPrice" min="0" step="0.01" required></div>
+              
               <div class="form-group"><label>Başlangıç Tarihi</label><input type="date" id="campStart" required></div>
               <div class="form-group"><label>Bitiş Tarihi</label><input type="date" id="campEnd" required></div>
 
               <div class="form-group form-grid-full">
-                <label>Kampanyaya Dahil Ürünler</label>
+                <label>Kampanyaya Dahil Ürünler (En fazla 4 adet)</label>
                 <button type="button" class="admin-btn" onclick="openProductSelectModal()">🛒 Ürün Seç</button>
-                <div id="selectedProductsText" style="margin-top:10px; font-size:13px;">Henüz ürün seçilmedi.</div>
+                <div id="selectedProductsText" style="margin-top:10px; font-size:13px; color:var(--text-muted);">Henüz ürün seçilmedi.</div>
+              </div>
+
+              <div class="form-group form-grid-full">
+                <label>Profesyonel Afiş Önizlemesi</label>
+                <button type="button" class="admin-btn" id="generatePosterBtn" style="background:#d4af37; color:#000; border:none; font-weight:bold;">🎨 Afişi Oluştur</button>
+                
+                <!-- AFİŞ BURADA GÖRÜNECEK -->
+                <div id="posterPreviewContainer">
+                  <div class="poster-scale-wrapper" id="posterScaleWrapper">
+                    <!-- AFİŞİN GERÇEK TASARIMI -->
+                    <div id="html-poster-template">
+                      <div class="poster-border-inner"></div>
+                      
+                      <div class="poster-brand">RAMİZ KÖFTE</div>
+                      
+                      <div class="poster-title-box">
+                        <div class="poster-title" id="posterTitleText">KAMPANYA BAŞLIĞI</div>
+                      </div>
+
+                      <div class="fire-effect"></div>
+
+                      <div class="poster-products" id="posterProductsContainer">
+                        <!-- Ürün resimleri JS ile buraya gelecek -->
+                      </div>
+
+                      <div class="poster-badge-wrap">
+                        <div class="poster-badge-title">BUGÜNE ÖZEL</div>
+                        <div style="font-size: 60px; color: #fff; font-style: italic; margin-top: 10px; text-shadow: 0 2px 10px #000;">Sadece</div>
+                        <div class="poster-price-box" id="posterPriceText">0 TL</div>
+                      </div>
+
+                      <div class="poster-cta">HEMEN RAMİZ'E!</div>
+                    </div>
+                    <!-- TASARIM SONU -->
+                  </div>
+                  
+                  <button type="button" class="admin-btn admin-btn-primary" id="downloadPosterBtn" style="margin-top: 20px;">📥 Afişi İndir (Yüksek Çözünürlük)</button>
+                </div>
               </div>
             </div>
             <div style="display:flex; gap:12px; margin-top:10px;">
@@ -205,11 +277,11 @@
   <!-- ÜRÜN SEÇİM MODALI -->
   <div class="modal-overlay" id="productSelectModal">
     <div class="modal-box">
-      <h3>Kampanyaya Ürün Ekle</h3>
+      <h3>Kampanyaya Ürün Ekle (Maksimum 4)</h3>
       <div class="select-product-list" id="selectProductList"></div>
       <div class="modal-actions">
         <button class="admin-btn" onclick="closeProductSelectModal()">İptal</button>
-        <button class="admin-btn admin-btn-primary" onclick="saveSelectedProducts()">Onayla</button>
+        <button class="admin-btn admin-btn-primary" onclick="saveSelectedProducts()">Seçimi Onayla</button>
       </div>
     </div>
   </div>
@@ -233,52 +305,62 @@
       getCampaigns, addCampaign, updateCampaign, deleteCampaign 
     } from './firebase-config.js';
 
-    let allOrders = [], allItems = [], allCampaigns = [];
+    let allOrders = [];
+    let allItems = [];
+    let allCampaigns = [];
+    let orderToDelete = null;
+    let itemToDelete = null;
+    let campaignToDelete = null;
     let currentPhoto = '';
     let tempSelectedProducts = [];
-    let orderToDelete = null, itemToDelete = null, campaignToDelete = null;
+    let generatedPosterBase64 = ''; 
 
-    const esc = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-    const fmt = (n) => Number(n).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + ' ₺';
+    function escapeHtml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    function fmtPrice(n) { return Number(n).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + ' ₺'; }
 
     document.querySelectorAll('.main-tab').forEach(tab => {
-      tab.onclick = function () {
+      tab.addEventListener('click', function () {
         document.querySelectorAll('.main-tab').forEach(t => t.classList.remove('active'));
         document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
         this.classList.add('active');
         document.getElementById('tab-' + this.getAttribute('data-tab')).classList.add('active');
-      };
+      });
     });
 
-    /* SİPARİŞLER */
+    /* --- SİPARİŞLER --- */
     async function loadOrders() {
-      allOrders = await getOrders();
-      allOrders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); 
+      try {
+        const freshOrders = await getOrders();
+        freshOrders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); 
+        allOrders = freshOrders;
+        renderOrders();
+      } catch (e) { console.error(e); }
+    }
+
+    function renderOrders() {
       const list = document.getElementById('ordersList');
       const empty = document.getElementById('ordersEmpty');
       const badge = document.getElementById('tabBadge');
-      
       const pendingCount = allOrders.filter(o => o.status === 'pending').length;
-      badge.style.display = pendingCount > 0 ? 'inline-flex' : 'none';
-      if(pendingCount > 0) badge.textContent = pendingCount;
-
+      if (pendingCount > 0) { badge.textContent = pendingCount; badge.style.display = 'inline-flex'; } else { badge.style.display = 'none'; }
       if (allOrders.length === 0) { list.innerHTML = ''; empty.style.display = 'block'; return; }
       empty.style.display = 'none';
       
       list.innerHTML = allOrders.map(order => {
         const isPending = order.status === 'pending';
-        const itemsHtml = order.items.map(i => `<div class="order-item"><span>${esc(i.name)} x${i.qty}</span><span>${fmt(i.price * i.qty)}</span></div>`).join('');
-        const noteHtml = order.note ? `<div style="margin-top: 10px; padding: 10px; background: rgba(184,134,11,0.1); border-left: 3px solid #b8860b; border-radius: 6px;"><b>Not:</b> ${esc(order.note)}</div>` : '';
+        const itemsHtml = order.items.map(i => `<div class="order-item"><span>${escapeHtml(i.name)} x${i.qty}</span><span>${fmtPrice(i.price * i.qty)}</span></div>`).join('');
+        
+        const noteHtml = order.note ? `<div style="margin-top: 10px; padding: 10px; background: rgba(184,134,11,0.1); border-left: 3px solid #b8860b; border-radius: 6px;"><strong>Müşteri Notu:</strong> ${escapeHtml(order.note)}</div>` : '';
 
         return `
-          <div class="order-card">
+          <div class="order-card status-${order.status}">
             <div class="order-header">
-              <span class="masa-info">📍 ${esc(order.masaNo)}</span>
+              <div><span class="masa-info">📍 ${escapeHtml(order.masaNo)}</span></div>
               <span class="status-badge ${order.status}">${isPending ? '⏳ Bekliyor' : '✅ Onaylandı'}</span>
             </div>
             <div class="order-body">${itemsHtml}${noteHtml}</div>
             <div class="order-footer">
-              <span class="order-total">${fmt(order.total)}</span>
+              <div class="order-total">${fmtPrice(order.total)}</div>
               <div class="order-actions">
                 ${isPending ? `<button class="admin-btn admin-btn-primary" onclick="approveOrder('${order.id}')">Onayla</button>` : ''}
                 <button class="admin-btn admin-btn-danger" onclick="openDeleteModal('${order.id}', 'order')">Sil</button>
@@ -288,84 +370,94 @@
       }).join('');
     }
 
-    window.approveOrder = async (id) => { await updateOrder(id, { status: 'approved' }); loadOrders(); };
-
-    /* MENÜ */
+    /* --- MENÜ --- */
     async function loadMenuItems() {
-      allItems = await getMenuItems();
+      try {
+        allItems = await getMenuItems();
+        renderMenu();
+      } catch (e) { console.error(e); }
+    }
+
+    function renderMenu() {
       const list = document.getElementById('adminList');
       const search = document.getElementById('adminSearch').value.toLowerCase();
-      let filtered = search ? allItems.filter(i => i.name.toLowerCase().includes(search)) : allItems;
+      let filtered = allItems;
+      if (search) filtered = filtered.filter(i => i.name.toLowerCase().includes(search));
       filtered.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      
+      const catNames = { kofte: 'Köfte', tavuk: 'Tavuk', sucuk: 'Sucuk', ekmek: 'Ekmek Arası', yan: 'Yan Ürünler', icecek: 'İçecekler' };
       if (filtered.length === 0) { list.innerHTML = '<div style="text-align:center; padding:40px;">Ürün yok.</div>'; return; }
       
-      list.innerHTML = filtered.map(item => `
-        <div class="product-card">
-          <div class="product-thumb">${item.photo ? `<img src="${item.photo}">` : '🍽️'}</div>
-          <div class="product-info">
-            <div class="product-name">${esc(item.name)}</div>
-            <div class="product-desc">${esc(item.desc || '')}</div>
-          </div>
-          <div class="product-category">${item.category}</div>
-          <div class="product-price">${fmt(item.price)}</div>
-          <div class="product-actions">
-            <button class="icon-btn" onclick="editItem('${item.id}')">✏️</button>
-            <button class="icon-btn danger" onclick="openDeleteModal('${item.id}', 'item')">🗑️</button>
-          </div>
-        </div>`).join('');
+      list.innerHTML = filtered.map(item => {
+        const thumb = item.photo ? `<img src="${item.photo}">` : '🍽️';
+        return `
+          <div class="product-card">
+            <div class="product-thumb">${thumb}</div>
+            <div class="product-info">
+              <div class="product-name">${escapeHtml(item.name)}</div>
+              <div class="product-desc">${escapeHtml(item.desc || '')}</div>
+            </div>
+            <div class="product-category">${catNames[item.category] || '?'}</div>
+            <div class="product-price">${fmtPrice(item.price)}</div>
+            <div class="product-actions">
+              <button class="icon-btn" onclick="editItem('${item.id}')">✏️</button>
+              <button class="icon-btn danger" onclick="openDeleteModal('${item.id}', 'item')">🗑️</button>
+            </div>
+          </div>`;
+      }).join('');
     }
-    document.getElementById('adminSearch').oninput = loadMenuItems;
 
-    window.editItem = (id) => {
+    document.getElementById('adminSearch').addEventListener('input', renderMenu);
+
+    /* --- ÜRÜN FOTOĞRAFI --- */
+    function setPhoto(dataUrl) {
+      currentPhoto = dataUrl || '';
+      const wrap = document.getElementById('photoPreviewWrap');
+      const img = document.getElementById('photoPreviewImg');
+      if (!currentPhoto) { wrap.classList.remove('show'); img.src = ''; return; }
+      img.src = currentPhoto; wrap.classList.add('show');
+    }
+    document.getElementById('photoInput').addEventListener('change', function(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          let width = img.width, height = img.height;
+          const maxSize = 600;
+          if (width > height && width > maxSize) { height *= maxSize / width; width = maxSize; }
+          else if (height > maxSize) { width *= maxSize / height; height = maxSize; }
+          canvas.width = width; canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          setPhoto(canvas.toDataURL('image/jpeg', 0.75));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+    document.getElementById('photoRemoveBtn').addEventListener('click', () => { setPhoto(''); document.getElementById('photoInput').value = ''; });
+
+    window.editItem = function(id) {
       const item = allItems.find(i => i.id === id); if (!item) return;
       document.getElementById('editId').value = id;
       document.getElementById('productName').value = item.name;
       document.getElementById('productPrice').value = item.price;
       document.getElementById('productDesc').value = item.desc || '';
       document.getElementById('cat-' + item.category).checked = true;
-      document.getElementById('photoPreviewImg').src = item.photo || '';
-      document.getElementById('photoPreviewWrap').style.display = item.photo ? 'flex' : 'none';
-      currentPhoto = item.photo || '';
+      setPhoto(item.photo || '');
       document.getElementById('formTitle').textContent = '✏️ Ürünü Düzenle';
       document.getElementById('submitBtn').textContent = 'Kaydet';
       document.getElementById('cancelEditBtn').style.display = 'inline-flex';
     };
-
-    document.getElementById('cancelEditBtn').onclick = () => {
+    document.getElementById('cancelEditBtn').addEventListener('click', () => {
       document.getElementById('productForm').reset();
       document.getElementById('editId').value = '';
-      currentPhoto = '';
-      document.getElementById('photoPreviewWrap').style.display = 'none';
+      setPhoto('');
       document.getElementById('formTitle').textContent = '➕ Yeni Ürün Ekle';
       document.getElementById('submitBtn').textContent = '➕ Ekle';
       document.getElementById('cancelEditBtn').style.display = 'none';
-    };
-
-    document.getElementById('photoInput').onchange = (e) => {
-      const file = e.target.files[0]; if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          let w = img.width, h = img.height;
-          const max = 500;
-          if (w > h && w > max) { h *= max / w; w = max; }
-          else if (h > max) { w *= max / h; h = max; }
-          canvas.width = w; canvas.height = h;
-          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          currentPhoto = canvas.toDataURL('image/jpeg', 0.75);
-          document.getElementById('photoPreviewImg').src = currentPhoto;
-          document.getElementById('photoPreviewWrap').style.display = 'flex';
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    };
-    document.getElementById('photoRemoveBtn').onclick = () => { currentPhoto = ''; document.getElementById('photoPreviewWrap').style.display = 'none'; document.getElementById('photoInput').value = ''; };
-
-    document.getElementById('productForm').onsubmit = async (e) => {
+    });
+    document.getElementById('productForm').addEventListener('submit', async function(e) {
       e.preventDefault();
       const id = document.getElementById('editId').value;
       const payload = {
@@ -376,87 +468,189 @@
         photo: currentPhoto
       };
       if (id) await updateMenuItem(id, payload); else await addMenuItem(payload);
-      document.getElementById('cancelEditBtn').click(); // Formu sıfırla
+      document.getElementById('productForm').reset();
+      document.getElementById('editId').value = '';
+      setPhoto('');
+      document.getElementById('formTitle').textContent = '➕ Yeni Ürün Ekle';
+      document.getElementById('submitBtn').textContent = '➕ Ekle';
+      document.getElementById('cancelEditBtn').style.display = 'none';
       await loadMenuItems();
-    };
+    });
 
-    /* KAMPANYALAR */
+    /* --- KAMPANYALAR --- */
     async function loadCampaigns() {
-      allCampaigns = await getCampaigns();
-      const list = document.getElementById('campaignsList');
-      if (allCampaigns.length === 0) { list.innerHTML = '<div style="text-align:center; padding:40px;">Kampanya yok.</div>'; return; }
-      
-      list.innerHTML = allCampaigns.map(camp => `
-        <div class="product-card" style="grid-template-columns: 1fr 150px 100px 90px;">
-          <div class="product-info">
-            <div class="product-name">${esc(camp.name)}</div>
-            <div class="product-desc">${camp.products.length} ürün · ${camp.startDate} / ${camp.endDate}</div>
-          </div>
-          <div class="product-category" style="color:var(--success); font-weight:bold;">${fmt(camp.price)}</div>
-          <div class="product-price">Aktif</div>
-          <div class="product-actions">
-            <button class="icon-btn danger" onclick="openDeleteModal('${camp.id}', 'campaign')">🗑️</button>
-          </div>
-        </div>`).join('');
+      try {
+        allCampaigns = await getCampaigns();
+        renderCampaigns();
+      } catch (e) { console.error(e); }
     }
 
-    window.openProductSelectModal = () => {
-      document.getElementById('selectProductList').innerHTML = allItems.map(item => `
-        <label class="select-product-item">
-          <input type="checkbox" value="${item.id}" ${tempSelectedProducts.includes(item.id) ? 'checked' : ''}>
-          <span>${esc(item.name)} (${fmt(item.price)})</span>
-        </label>
-      `).join('');
+    function renderCampaigns() {
+      const list = document.getElementById('campaignsList');
+      if (allCampaigns.length === 0) { list.innerHTML = '<div style="text-align:center; padding:40px;">Kampanya yok.</div>'; return; }
+      list.innerHTML = allCampaigns.map(camp => {
+        return `
+          <div class="product-card" style="grid-template-columns: 1fr 150px 100px 90px;">
+            <div class="product-info">
+              <div class="product-name">${escapeHtml(camp.name)}</div>
+              <div class="product-desc">${camp.products.length} ürün · ${camp.startDate} - ${camp.endDate}</div>
+            </div>
+            <div class="product-category" style="background:var(--success-bg); color:var(--success); border:1px solid var(--success);">${fmtPrice(camp.price)}</div>
+            <div class="product-price">Aktif</div>
+            <div class="product-actions">
+              <button class="icon-btn danger" onclick="openDeleteModal('${camp.id}', 'campaign')">🗑️</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    window.openProductSelectModal = function() {
+      const list = document.getElementById('selectProductList');
+      if (allItems.length === 0) { list.innerHTML = '<div style="padding:20px;">Ürün yok.</div>'; }
+      else {
+        list.innerHTML = allItems.map(item => `
+          <label class="select-product-item">
+            <input type="checkbox" value="${item.id}" ${tempSelectedProducts.includes(item.id) ? 'checked' : ''}>
+            <span>${escapeHtml(item.name)} (${fmtPrice(item.price)})</span>
+          </label>
+        `).join('');
+      }
       document.getElementById('productSelectModal').classList.add('show');
     };
-    window.closeProductSelectModal = () => document.getElementById('productSelectModal').classList.remove('show');
-    window.saveSelectedProducts = () => {
-      tempSelectedProducts = Array.from(document.querySelectorAll('#selectProductList input:checked')).map(cb => cb.value);
+    window.closeProductSelectModal = function() { document.getElementById('productSelectModal').classList.remove('show'); };
+    window.saveSelectedProducts = function() {
+      let checked = Array.from(document.querySelectorAll('#selectProductList input:checked')).map(cb => cb.value);
+      
+      if (checked.length > 4) {
+        alert("Afiş tasarımına en fazla 4 ürün ekleyebilirsiniz. Lütfen seçiminizi azaltın.");
+        return;
+      }
+      
+      tempSelectedProducts = checked;
       document.getElementById('selectedProductsText').textContent = tempSelectedProducts.length > 0 ? `${tempSelectedProducts.length} ürün seçildi.` : 'Henüz ürün seçilmedi.';
       closeProductSelectModal();
     };
 
-    document.getElementById('campaignForm').onsubmit = async (e) => {
+    /* --- PROFESYONEL HTML AFİŞ OLUŞTURMA --- */
+    document.getElementById('generatePosterBtn').addEventListener('click', function() {
+      if (tempSelectedProducts.length === 0) { alert("Lütfen en az 1 ürün seçin."); return; }
+      
+      const campName = document.getElementById('campName').value.trim() || "KAMPANYA";
+      const campPrice = document.getElementById('campPrice').value || "0";
+
+      document.getElementById('posterTitleText').textContent = campName;
+      document.getElementById('posterPriceText').textContent = campPrice + " TL";
+
+      const productsContainer = document.getElementById('posterProductsContainer');
+      productsContainer.innerHTML = '';
+      
+      const count = tempSelectedProducts.length;
+      let imgSize = 400;
+      if (count === 2) imgSize = 350;
+      if (count === 3) imgSize = 280;
+      if (count === 4) imgSize = 250;
+
+      tempSelectedProducts.forEach(id => {
+        const item = allItems.find(i => i.id === id);
+        if (item && item.photo) {
+          const img = document.createElement('img');
+          img.src = item.photo;
+          img.className = 'poster-product-img';
+          img.style.width = imgSize + 'px';
+          img.style.height = imgSize + 'px';
+          const rot = Math.floor(Math.random() * 10) - 5; 
+          img.style.transform = `rotate(${rot}deg)`;
+          productsContainer.appendChild(img);
+        }
+      });
+
+      document.getElementById('posterPreviewContainer').style.display = 'block';
+      document.getElementById('downloadPosterBtn').style.display = 'inline-flex';
+    });
+
+    document.getElementById('downloadPosterBtn').addEventListener('click', function() {
+      const btn = this;
+      btn.textContent = '⏳ İşleniyor...';
+
+      const posterEl = document.getElementById('html-poster-template');
+      
+      html2canvas(posterEl, {
+        scale: 1, useCORS: true, backgroundColor: null
+      }).then(canvas => {
+        generatedPosterBase64 = canvas.toDataURL('image/jpeg', 0.9);
+        const link = document.createElement('a');
+        link.download = 'profesyonel-afis.jpg';
+        link.href = generatedPosterBase64;
+        link.click();
+        btn.textContent = '📥 Tekrar İndir';
+      }).catch(err => {
+        console.error(err);
+        alert("Afiş oluşturulurken bir hata oluştu.");
+        btn.textContent = '📥 Afişi İndir';
+      });
+    });
+
+    /* --- KAMPANYA KAYDET --- */
+    document.getElementById('campaignForm').addEventListener('submit', async function(e) {
       e.preventDefault();
       if (tempSelectedProducts.length === 0) { alert("Lütfen ürün seçin."); return; }
       
       const btn = document.getElementById('campaignSubmitBtn');
-      btn.disabled = true; btn.textContent = '⏳...';
+      btn.disabled = true;
+      btn.textContent = '⏳ Kaydediliyor...';
 
+      const id = document.getElementById('editCampaignId').value;
+      let finalPosterBase64 = generatedPosterBase64;
+      
       const payload = {
         name: document.getElementById('campName').value.trim(),
         price: parseFloat(document.getElementById('campPrice').value),
         startDate: document.getElementById('campStart').value,
         endDate: document.getElementById('campEnd').value,
-        products: tempSelectedProducts
+        products: tempSelectedProducts,
+        posterImage: finalPosterBase64 
       };
       
       try {
-        await addCampaign(payload);
+        if (id) await updateCampaign(id, payload); else await addCampaign(payload);
         resetCampaignForm();
         await loadCampaigns();
-        alert('✅ Kampanya kaydedildi!');
-      } catch (err) { alert('❌ Hata: ' + err.message); }
-      
-      btn.disabled = false; btn.textContent = '➕ Kampanyayı Ekle';
-    };
+        alert('✅ Kampanya başarıyla kaydedildi!');
+      } catch (err) {
+        alert('❌ Hata: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = id ? 'Kaydet' : '➕ Kampanyayı Ekle';
+      }
+    });
 
-    document.getElementById('cancelCampaignEditBtn').onclick = resetCampaignForm;
+    document.getElementById('cancelCampaignEditBtn').addEventListener('click', resetCampaignForm);
     function resetCampaignForm() {
       document.getElementById('campaignForm').reset();
+      document.getElementById('editCampaignId').value = '';
       tempSelectedProducts = [];
+      generatedPosterBase64 = '';
       document.getElementById('selectedProductsText').textContent = 'Henüz ürün seçilmedi.';
+      document.getElementById('posterPreviewContainer').style.display = 'none';
+      document.getElementById('campaignFormTitle').textContent = '➕ Yeni Kampanya Ekle';
+      document.getElementById('campaignSubmitBtn').textContent = '➕ Kampanyayı Ekle';
+      document.getElementById('cancelCampaignEditBtn').style.display = 'none';
     }
 
-    /* SİLME */
-    window.openDeleteModal = (id, type) => {
+    /* --- SİLME --- */
+    window.openDeleteModal = function(id, type) {
       orderToDelete = type === 'order' ? id : null;
       itemToDelete = type === 'item' ? id : null;
       campaignToDelete = type === 'campaign' ? id : null;
+      document.getElementById('deleteModalText').textContent = 
+        type === 'order' ? 'Siparişi silmek istiyor musunuz?' : type === 'item' ? 'Ürünü silmek istiyor musunuz?' : 'Kampanyayı silmek istiyor musunuz?';
       document.getElementById('deleteModal').classList.add('show');
     };
-    document.getElementById('cancelDeleteBtn').onclick = () => document.getElementById('deleteModal').classList.remove('show');
-    document.getElementById('confirmDeleteBtn').onclick = async function() {
+    document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
+      document.getElementById('deleteModal').classList.remove('show');
+      orderToDelete = null; itemToDelete = null; campaignToDelete = null;
+    });
+    document.getElementById('confirmDeleteBtn').addEventListener('click', async function() {
       this.disabled = true;
       try {
         if (orderToDelete) { await deleteOrder(orderToDelete); await loadOrders(); }
@@ -465,14 +659,24 @@
       } catch (e) { alert('Silinemedi.'); }
       document.getElementById('deleteModal').classList.remove('show');
       this.disabled = false;
+      orderToDelete = null; itemToDelete = null; campaignToDelete = null;
+    });
+
+    window.approveOrder = async function(id) {
+      try { await updateOrder(id, { status: 'approved' }); await loadOrders(); } catch (e) {}
     };
 
-    document.getElementById('refreshBtn').onclick = () => { loadOrders(); loadMenuItems(); loadCampaigns(); };
+    document.getElementById('refreshBtn').addEventListener('click', () => {
+      loadOrders();
+      loadMenuItems();
+      loadCampaigns();
+    });
 
     loadOrders();
     loadMenuItems();
     loadCampaigns();
     setInterval(loadOrders, 10000);
+
   </script>
 </body>
 </html>
