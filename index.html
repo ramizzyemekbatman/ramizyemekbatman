@@ -55,7 +55,7 @@
   .main-menu-wrap.active { display: flex; }
   .main-content { flex: 1; max-width: 1400px; margin: 0 auto; width: 100%; padding: 90px 24px 80px; }
 
-  /* MÜŞTERİ TARAFI AFİŞ */
+  /* KAMPANYA AFİŞ ALANI */
   .campaign-hero-banner { position: relative; width: 100%; max-width: 800px; margin: 0 auto 30px auto; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.15); cursor: pointer; background: #000; }
   .campaign-hero-img { width: 100%; height: auto; display: block; object-fit: contain; }
   .campaign-hero-close { position: absolute; top: 15px; right: 15px; width: 40px; height: 40px; border-radius: 50%; background: rgba(0,0,0,0.5); color: white; border: 1px solid rgba(255,255,255,0.5); font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10; }
@@ -65,7 +65,7 @@
   .cat-tab { padding: 12px 24px; background: var(--bg-alt); border: 1px solid var(--border); border-radius: 100px; font-size: 14px; font-weight: 600; color: var(--text-muted); cursor: pointer; white-space: nowrap; flex-shrink: 0; }
   .cat-tab.active { background: var(--btn-bg); color: var(--btn-text); border-color: var(--btn-bg); }
   
-  /* ÜRÜN KARTLARI (SİYAH ZEMİNLİ VE DERİNLİKLİ) */
+  /* ÜRÜN KARTLARI (SİYAH ZEMİNLİ) */
   .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
   .food-card { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
   
@@ -76,7 +76,6 @@
     overflow: hidden; position: relative;
     padding: 15px;
   }
-  /* Ürünün orijinalliğini koruyan, sadece siyah zeminde parlatan gölge efekti */
   .food-image img { 
     max-width: 100%; max-height: 100%; 
     object-fit: contain; 
@@ -92,6 +91,20 @@
   .food-footer { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 10px; }
   .food-price { font-size: 20px; font-weight: 800; font-style: italic; }
   .add-to-cart-btn { padding: 10px 18px; background: var(--btn-bg); color: var(--btn-text); border: none; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+  /* KAMPANYA SEKMESİ İÇİN ÖZEL STİLLER */
+  .campaign-card { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; margin-bottom: 24px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+  .campaign-card-banner { width: 100%; aspect-ratio: 9/16; max-height: 500px; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .campaign-card-banner img { width: 100%; height: 100%; object-fit: contain; }
+  .campaign-card-body { padding: 20px; }
+  .campaign-card-title { font-size: 24px; font-weight: 800; color: var(--text); margin-bottom: 8px; }
+  .campaign-card-desc { font-size: 15px; color: var(--text-muted); margin-bottom: 16px; }
+  .campaign-card-price { font-size: 32px; font-weight: 900; font-style: italic; color: var(--success); margin-bottom: 20px; }
+  .campaign-card-products { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+  .campaign-product-item { display: flex; align-items: center; gap: 8px; background: var(--bg-alt); padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); }
+  .campaign-product-item img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; }
+  .campaign-product-item span { font-size: 14px; font-weight: 600; }
+  .campaign-card-add-btn { width: 100%; padding: 16px; background: var(--btn-bg); color: var(--btn-text); border: none; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; }
 
   .floating-cart { position: fixed; bottom: 30px; right: 30px; display: none; align-items: center; gap: 10px; padding: 16px 28px; background: var(--btn-bg); color: var(--btn-text); border-radius: 100px; text-decoration: none; font-weight: 700; }
   .floating-cart.show { display: inline-flex; }
@@ -124,6 +137,10 @@
     .food-price { font-size: 16px; }
     .add-to-cart-btn { padding: 8px; font-size: 11px; }
     .floating-cart { bottom: 20px; right: 20px; left: 20px; justify-content: center; }
+
+    .campaign-card-banner { max-height: 300px; }
+    .campaign-card-title { font-size: 20px; }
+    .campaign-card-price { font-size: 24px; }
   }
 </style>
 </head>
@@ -198,7 +215,10 @@
         <img class="campaign-hero-img" id="heroCampImg" src="" alt="Kampanya">
       </div>
 
+      <!-- SEKMELER -->
       <div class="cat-tabs" id="catTabs"></div>
+      
+      <!-- TÜM MENÜ İÇERİĞİ -->
       <div class="menu-grid" id="menuGrid"></div>
     </div>
   </div>
@@ -221,7 +241,7 @@
     }
     const esc = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
-    /* MASA SEÇİMİ MANTIĞI */
+    /* MASA SEÇİMİ */
     document.querySelectorAll('.mekan-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const mekan = btn.getAttribute('data-mekan');
@@ -267,7 +287,6 @@
 
       allCampaigns = await getCampaigns();
       const now = new Date().toISOString().split('T')[0];
-      
       const activeCamp = allCampaigns.find(c => c.posterImage && (!c.startDate || c.startDate <= now) && (!c.endDate || c.endDate >= now));
       
       if (activeCamp) {
@@ -275,9 +294,8 @@
         heroBanner.style.display = 'block';
         heroBanner.onclick = (e) => {
           if (!e.target.closest('.campaign-hero-close')) {
-            currentCat = 'campaign';
-            document.querySelectorAll('.cat-tab').forEach(b => b.classList.remove('active'));
-            filterMenu(activeCamp.products);
+            currentCat = 'campaigns';
+            filterMenu();
             window.scrollTo({ top: 300, behavior: 'smooth' });
           }
         };
@@ -299,8 +317,11 @@
 
     function renderCategories() {
       const tabs = document.getElementById('catTabs');
-      tabs.innerHTML = Object.keys(CATEGORIES).map(key => `
-        <button class="cat-tab ${key === currentCat ? 'active' : ''}" onclick="changeCat('${key}')">${CATEGORIES[key]}</button>
+      // KAMPANYALAR SEKMESİ EKLENDİ
+      const categories = { ...CATEGORIES, campaigns: '🎁 Kampanyalar' };
+      
+      tabs.innerHTML = Object.keys(categories).map(key => `
+        <button class="cat-tab ${key === currentCat ? 'active' : ''}" onclick="changeCat('${key}')">${categories[key]}</button>
       `).join('');
     }
 
@@ -311,12 +332,52 @@
       filterMenu();
     };
 
-    function filterMenu(campaignProducts = null) {
-      let items = allItems;
-      if (campaignProducts) { items = items.filter(i => campaignProducts.includes(i.id)); }
-      else if (currentCat !== 'all' && currentCat !== 'campaign') { items = items.filter(i => i.category === currentCat); }
-
+    function filterMenu() {
       const grid = document.getElementById('menuGrid');
+      
+      // EĞER KAMPANYALAR SEKMESİNDEYSEK
+      if (currentCat === 'campaigns') {
+        const now = new Date().toISOString().split('T')[0];
+        const activeCampaigns = allCampaigns.filter(c => c.posterImage && (!c.startDate || c.startDate <= now) && (!c.endDate || c.endDate >= now));
+
+        if (activeCampaigns.length === 0) {
+          grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:40px;">Aktif kampanya yok.</div>';
+          return;
+        }
+
+        grid.innerHTML = activeCampaigns.map(camp => {
+          const productHtml = camp.products.map(pid => {
+            const item = allItems.find(i => i.id === pid);
+            return item ? `
+              <div class="campaign-product-item">
+                <img src="${esc(item.photo)}">
+                <span>${esc(item.name)}</span>
+              </div>
+            ` : '';
+          }).join('');
+
+          return `
+            <div class="campaign-card" style="grid-column: 1/-1;">
+              <div class="campaign-card-banner">
+                <img src="${esc(camp.posterImage)}">
+              </div>
+              <div class="campaign-card-body">
+                <div class="campaign-card-title">${esc(camp.name)}</div>
+                <div class="campaign-card-desc">${esc(camp.desc || '')}</div>
+                <div class="campaign-card-price">${Number(camp.price).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺</div>
+                <div class="campaign-card-products">${productHtml}</div>
+                <button class="campaign-card-add-btn" onclick="addCampaignToCart('${camp.id}')">🛒 Kampanyayı Sepete Ekle</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
+      // NORMAL MENÜ FİLTRELEMESİ
+      let items = allItems;
+      if (currentCat !== 'all') { items = items.filter(i => i.category === currentCat); }
+
       if (items.length === 0) { grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:40px;">Ürün yok.</div>'; return; }
 
       grid.innerHTML = items.map(item => {
@@ -348,6 +409,29 @@
       updateCartCount();
       btn.textContent = 'Eklendi ✓';
       setTimeout(() => btn.textContent = 'Ekle', 1000);
+    };
+
+    window.addCampaignToCart = function(campId) {
+      const camp = allCampaigns.find(c => c.id === campId);
+      if (!camp) return;
+      const cart = getCart();
+      
+      // Kampanyayı tek bir ürün olarak sepete ekle (özel fiyatıyla)
+      const campItem = {
+        id: 'camp_' + camp.id,
+        name: camp.name + ' (Kampanya)',
+        price: camp.price,
+        photo: camp.posterImage,
+        category: 'campaign',
+        qty: 1,
+        isCampaign: true,
+        campaignProducts: camp.products
+      };
+
+      cart.push(campItem);
+      localStorage.setItem('ramiz_cart', JSON.stringify(cart));
+      updateCartCount();
+      alert('✅ ' + camp.name + ' sepete eklendi!');
     };
 
     updateCartCount();
