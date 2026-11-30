@@ -19,39 +19,72 @@
   .nav-logo { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); font-weight: 700; font-family: Georgia, serif; font-size: 22px; }
   .nav-logo img { width: 48px; }
   
+  /* MASA SEÇİM EKRANI */
   .secim-screen { display: flex; flex-direction: column; align-items: center; padding: 100px 20px 40px; flex: 1; width: 100%; }
-  .secim-title { font-size: 28px; font-weight: 700; font-family: Georgia, serif; margin-bottom: 8px; }
-  .secim-desc { font-size: 15px; color: var(--text-muted); margin-bottom: 30px; }
-  
+  .secim-title { font-size: 28px; font-weight: 700; font-family: Georgia, serif; margin-bottom: 8px; text-align: center; }
+  .secim-desc { font-size: 15px; color: var(--text-muted); margin-bottom: 30px; text-align: center; }
+
   .mekan-grid { display: flex; gap: 20px; width: 100%; max-width: 600px; margin-bottom: 30px; }
-  .mekan-btn { flex: 1; padding: 40px 20px; background: var(--bg-alt); border: 2px solid var(--border); border-radius: 20px; font-size: 24px; font-weight: 700; color: var(--text); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .mekan-btn { flex: 1; padding: 40px 20px; background: var(--bg-alt); border: 2px solid var(--border); border-radius: 20px; font-size: 24px; font-weight: 700; color: var(--text); cursor: pointer; transition: all 0.3s; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .mekan-btn:hover { border-color: var(--text); transform: translateY(-4px); box-shadow: 0 10px 20px rgba(0,0,0,0.05); }
   .mekan-btn .icon { font-size: 48px; }
-  
+
+  .kroki-container { width: 100%; max-width: 850px; background: var(--bg-alt); border: 2px dashed var(--border); border-radius: 12px; position: relative; aspect-ratio: 16/10; margin: 0 auto; }
+  .masa-btn { position: absolute; width: 60px; height: 60px; border-radius: 12px; background: var(--bg); border: 2px solid var(--border-input); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; color: var(--text); cursor: pointer; transition: all 0.2s ease; box-shadow: 0 4px 10px rgba(0,0,0,0.05); transform: translate(-50%, -50%); }
+  .masa-btn:hover { border-color: var(--text); transform: translate(-50%, -50%) scale(1.05); }
+  .masa-btn.selected { background: var(--btn-bg); color: var(--btn-text); border-color: var(--btn-bg); transform: translate(-50%, -50%) scale(1.05); box-shadow: 0 8px 20px rgba(0,0,0,0.2); }
+
+  /* Masa Konumları */
+  .s-11 { top: 30%; left: 15%; } .s-12 { top: 70%; left: 15%; }
+  .s-2 { top: 30%; right: 15%; } .s-1 { top: 70%; right: 15%; }
+  .s-6 { top: 35%; left: 37%; } .s-5 { top: 35%; left: 45.5%; } .s-4 { top: 35%; left: 54.5%; } .s-3 { top: 35%; left: 63%; }
+  .s-10 { top: 65%; left: 37%; } .s-9  { top: 65%; left: 45.5%; } .s-8  { top: 65%; left: 54.5%; } .s-7  { top: 65%; left: 63%; }
+
+  .t-6 { top: 20%; left: 35%; } .t-7 { top: 40%; left: 35%; } .t-8 { top: 60%; left: 35%; }
+  .t-5 { top: 20%; right: 25%; } .t-4 { top: 40%; right: 25%; } .t-3 { top: 60%; right: 25%; } .t-2 { top: 80%; right: 25%; } .t-1 { top: 95%; right: 25%; }
+
+  .kapi-box { position: absolute; width: 70px; height: 32px; background: var(--bg); border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; border-radius: 8px; color: var(--text-muted); font-weight: 700; font-size: 11px; top: 50%; left: 2%; transform: translateY(-50%) rotate(90deg); letter-spacing: 2px; }
+  .kapi-teras { position: absolute; width: 70px; height: 32px; background: var(--bg); border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; border-radius: 8px; color: var(--text-muted); font-weight: 700; font-size: 10px; top: 40%; left: 5%; transform: translateY(-50%); letter-spacing: 1px; }
+  .kasa-box { position: absolute; width: 65px; height: 65px; background: var(--bg); border: 2px dashed #b8860b; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px; color: #b8860b; font-weight: 700; font-size: 13px; top: 82%; left: 24%; transform: rotate(-10deg); box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+
+  .secim-devam-btn { margin-top: 30px; padding: 16px 40px; border-radius: 100px; background: var(--btn-bg); color: var(--btn-text); font-size: 16px; font-weight: 700; border: none; cursor: pointer; opacity: 0.3; pointer-events: none; transition: all 0.3s; }
+  .secim-devam-btn.active { opacity: 1; pointer-events: auto; }
+  .secim-devam-btn.active:hover { background: #333; transform: translateY(-2px); }
+
+  /* ANA MENÜ */
   .main-menu-wrap { display: none; flex: 1; flex-direction: column; }
   .main-menu-wrap.active { display: flex; }
   .main-content { flex: 1; max-width: 1400px; margin: 0 auto; width: 100%; padding: 90px 24px 80px; }
 
-  .campaign-hero-banner { 
-    position: relative; width: 100%; max-width: 800px; margin: 0 auto 30px auto; 
-    border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.15); 
-    cursor: pointer; background: #000;
-  }
+  /* MÜŞTERİ TARAFI AFİŞ */
+  .campaign-hero-banner { position: relative; width: 100%; max-width: 800px; margin: 0 auto 30px auto; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.15); cursor: pointer; background: #000; }
   .campaign-hero-img { width: 100%; height: auto; display: block; object-fit: contain; }
-  .campaign-hero-close { 
-    position: absolute; top: 15px; right: 15px; width: 40px; height: 40px; border-radius: 50%; 
-    background: rgba(0,0,0,0.5); color: white; border: 1px solid rgba(255,255,255,0.5); font-size: 20px; 
-    cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10; 
-  }
+  .campaign-hero-close { position: absolute; top: 15px; right: 15px; width: 40px; height: 40px; border-radius: 50%; background: rgba(0,0,0,0.5); color: white; border: 1px solid rgba(255,255,255,0.5); font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10; }
   .campaign-hero-close:hover { background: var(--danger); }
 
   .cat-tabs { display: flex; gap: 10px; margin-bottom: 30px; overflow-x: auto; scrollbar-width: none; }
   .cat-tab { padding: 12px 24px; background: var(--bg-alt); border: 1px solid var(--border); border-radius: 100px; font-size: 14px; font-weight: 600; color: var(--text-muted); cursor: pointer; white-space: nowrap; flex-shrink: 0; }
   .cat-tab.active { background: var(--btn-bg); color: var(--btn-text); border-color: var(--btn-bg); }
   
+  /* ÜRÜN KARTLARI (SİYAH ZEMİNLİ) */
   .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
   .food-card { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
-  .food-image { width: 100%; aspect-ratio: 4/3; background: var(--bg-alt); display: flex; align-items: center; justify-content: center; font-size: 64px; overflow: hidden; }
-  .food-image img { width: 100%; height: 100%; object-fit: cover; }
+  
+  /* Siyah zemin standardı */
+  .food-image { 
+    width: 100%; aspect-ratio: 1/1; 
+    background: #000000; /* İşte o derin siyah arka plan */
+    display: flex; align-items: center; justify-content: center; 
+    overflow: hidden; position: relative;
+    padding: 10px; /* Ürünlerin kenarlara yapışmaması için */
+  }
+  .food-image img { 
+    max-width: 100%; max-height: 100%; 
+    object-fit: contain; /* Oranını bozmadan sığdırır */
+    display: block;
+    filter: drop-shadow(0 10px 15px rgba(0,0,0,0.5)); /* Ürüne derinlik katar */
+  }
+  
   .food-body { padding: 16px; display: flex; flex-direction: column; flex: 1; gap: 8px; }
   .food-name { font-size: 17px; font-weight: 700; }
   .food-desc { font-size: 13px; color: var(--text-muted); min-height: 38px; }
@@ -64,6 +97,25 @@
   .floating-cart-count { background: var(--danger); color: #fff; border-radius: 100px; padding: 2px 10px; font-size: 13px; }
 
   @media (max-width: 768px) {
+    .mekan-grid { flex-direction: column; gap: 12px; }
+    .mekan-btn { padding: 24px; font-size: 20px; flex-direction: row; justify-content: center; }
+    .mekan-btn .icon { font-size: 32px; }
+    .kroki-container { aspect-ratio: 1/1.1; padding: 10px; }
+    .masa-btn { width: 42px; height: 42px; font-size: 13px; }
+    .secim-title { font-size: 24px; }
+    .secim-desc { font-size: 13px; margin-bottom: 20px; }
+
+    .s-11 { top: 20%; left: 18%; } .s-12 { top: 80%; left: 18%; }
+    .s-2 { top: 20%; right: 18%; } .s-1 { top: 80%; right: 18%; }
+    .s-6 { top: 40%; left: 28%; } .s-5 { top: 40%; left: 43%; } .s-4 { top: 40%; left: 58%; } .s-3 { top: 40%; left: 73%; }
+    .s-10 { top: 60%; left: 28%; } .s-9  { top: 60%; left: 43%; } .s-8  { top: 60%; left: 58%; } .s-7  { top: 60%; left: 73%; }
+    .kapi-box { left: 2%; transform: translateY(-50%) rotate(90deg); width: 55px; height: 25px; font-size: 9px; }
+    .kasa-box { top: 92%; left: 28%; width: 55px; height: 55px; font-size: 11px; }
+
+    .t-6 { top: 15%; left: 30%; } .t-7 { top: 35%; left: 30%; } .t-8 { top: 55%; left: 30%; }
+    .t-5 { top: 15%; right: 30%; } .t-4 { top: 35%; right: 30%; } .t-3 { top: 55%; right: 30%; } .t-2 { top: 75%; right: 30%; } .t-1 { top: 90%; right: 30%; }
+    .kapi-teras { left: 0%; width: 70px; height: 25px; font-size: 9px; }
+
     .menu-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
     .food-body { padding: 10px; }
     .food-name { font-size: 14px; }
@@ -82,15 +134,62 @@
     </div>
   </nav>
 
+  <!-- MASA SEÇİM EKRANI -->
   <div class="secim-screen" id="secimScreen">
-    <h1 class="secim-title">Hoş Geldiniz</h1>
-    <p class="secim-desc">Lütfen oturduğunuz alanı seçin</p>
-    <div class="mekan-grid">
-      <button class="mekan-btn" onclick="openMenu('Salon')"><span class="icon">🍽️</span> Salon</button>
-      <button class="mekan-btn" onclick="openMenu('Teras')"><span class="icon">🌳</span> Teras</button>
+    <div id="mekanSecimWrap" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
+      <h1 class="secim-title">Hoş Geldiniz</h1>
+      <p class="secim-desc">Lütfen oturduğunuz alanı seçin</p>
+      <div class="mekan-grid">
+        <button class="mekan-btn" data-mekan="salon"><span class="icon">🍽️</span> Salon</button>
+        <button class="mekan-btn" data-mekan="teras"><span class="icon">🌳</span> Teras</button>
+      </div>
+    </div>
+
+    <!-- SALON KROKİSİ -->
+    <div id="salonKrokiWrap" style="display: none; width: 100%; flex-direction: column; align-items: center;">
+      <button class="admin-btn" id="backToMekanBtn" style="margin-bottom: 20px; align-self: flex-start; margin-left: 15%;">← Mekan Değiştir</button>
+      <h1 class="secim-title">Salon Masa Seçimi</h1>
+      <p class="secim-desc">Lütfen oturduğunuz masayı seçin</p>
+      <div class="kroki-container">
+        <div class="kapi-box">GİRİŞ</div>
+        <div class="kasa-box">KASA</div>
+        <button class="masa-btn s-11" data-masa="11" data-mekanadi="Salon">11</button>
+        <button class="masa-btn s-12" data-masa="12" data-mekanadi="Salon">12</button>
+        <button class="masa-btn s-6" data-masa="6" data-mekanadi="Salon">6</button>
+        <button class="masa-btn s-5" data-masa="5" data-mekanadi="Salon">5</button>
+        <button class="masa-btn s-4" data-masa="4" data-mekanadi="Salon">4</button>
+        <button class="masa-btn s-3" data-masa="3" data-mekanadi="Salon">3</button>
+        <button class="masa-btn s-10" data-masa="10" data-mekanadi="Salon">10</button>
+        <button class="masa-btn s-9" data-masa="9" data-mekanadi="Salon">9</button>
+        <button class="masa-btn s-8" data-masa="8" data-mekanadi="Salon">8</button>
+        <button class="masa-btn s-7" data-masa="7" data-mekanadi="Salon">7</button>
+        <button class="masa-btn s-2" data-masa="2" data-mekanadi="Salon">2</button>
+        <button class="masa-btn s-1" data-masa="1" data-mekanadi="Salon">1</button>
+      </div>
+      <button class="secim-devam-btn" id="salonConfirmBtn">Devam Et →</button>
+    </div>
+
+    <!-- TERAS KROKİSİ -->
+    <div id="terasKrokiWrap" style="display: none; width: 100%; flex-direction: column; align-items: center;">
+      <button class="admin-btn" id="backToMekanBtn2" style="margin-bottom: 20px; align-self: flex-start; margin-left: 15%;">← Mekan Değiştir</button>
+      <h1 class="secim-title">Teras Masa Seçimi</h1>
+      <p class="secim-desc">Lütfen oturduğunuz masayı seçin</p>
+      <div class="kroki-container">
+        <div class="kapi-teras">TERAS GİRİŞİ</div>
+        <button class="masa-btn t-6" data-masa="T6" data-mekanadi="Teras">T6</button>
+        <button class="masa-btn t-7" data-masa="T7" data-mekanadi="Teras">T7</button>
+        <button class="masa-btn t-8" data-masa="T8" data-mekanadi="Teras">T8</button>
+        <button class="masa-btn t-5" data-masa="T5" data-mekanadi="Teras">T5</button>
+        <button class="masa-btn t-4" data-masa="T4" data-mekanadi="Teras">T4</button>
+        <button class="masa-btn t-3" data-masa="T3" data-mekanadi="Teras">T3</button>
+        <button class="masa-btn t-2" data-masa="T2" data-mekanadi="Teras">T2</button>
+        <button class="masa-btn t-1" data-masa="T1" data-mekanadi="Teras">T1</button>
+      </div>
+      <button class="secim-devam-btn" id="terasConfirmBtn">Devam Et →</button>
     </div>
   </div>
 
+  <!-- ANA MENÜ -->
   <div class="main-menu-wrap" id="mainMenuWrap">
     <div class="main-content">
       
@@ -112,6 +211,7 @@
 
     const CATEGORIES = { all: 'Tümü', kofte: 'Köfte', tavuk: 'Tavuk', sucuk: 'Sucuk', ekmek: 'Ekmek Arası', yan: 'Yan Ürünler', icecek: 'İçecekler' };
     let allItems = [], allCampaigns = [], currentCat = 'all';
+    let selectedMasa = null;
 
     function getCart() { try { return JSON.parse(localStorage.getItem('ramiz_cart')) || []; } catch (e) { return []; } }
     function updateCartCount() {
@@ -122,12 +222,44 @@
     }
     const esc = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
+    /* MASA SEÇİMİ MANTIĞI */
+    document.querySelectorAll('.mekan-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mekan = btn.getAttribute('data-mekan');
+        document.getElementById('mekanSecimWrap').style.display = 'none';
+        if (mekan === 'salon') document.getElementById('salonKrokiWrap').style.display = 'flex';
+        else document.getElementById('terasKrokiWrap').style.display = 'flex';
+      });
+    });
+    document.getElementById('backToMekanBtn').addEventListener('click', () => { document.getElementById('salonKrokiWrap').style.display = 'none'; document.getElementById('mekanSecimWrap').style.display = 'flex'; });
+    document.getElementById('backToMekanBtn2').addEventListener('click', () => { document.getElementById('terasKrokiWrap').style.display = 'none'; document.getElementById('mekanSecimWrap').style.display = 'flex'; });
+
+    document.querySelectorAll('#salonKrokiWrap .masa-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#salonKrokiWrap .masa-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected'); selectedMasa = btn.getAttribute('data-masa'); document.getElementById('salonConfirmBtn').classList.add('active');
+      });
+    });
+    document.querySelectorAll('#terasKrokiWrap .masa-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#terasKrokiWrap .masa-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected'); selectedMasa = btn.getAttribute('data-masa'); document.getElementById('terasConfirmBtn').classList.add('active');
+      });
+    });
+
+    document.getElementById('salonConfirmBtn').addEventListener('click', () => openMenu('Salon'));
+    document.getElementById('terasConfirmBtn').addEventListener('click', () => openMenu('Teras'));
+
     window.openMenu = function(mekan) {
-      localStorage.setItem('ramiz_masa', mekan + ' Masa');
+      if (!selectedMasa) return;
+      localStorage.setItem('ramiz_masa', mekan + ' ' + selectedMasa);
       document.getElementById('secimScreen').style.display = 'none';
       document.getElementById('mainMenuWrap').classList.add('active');
       loadData();
     }
+
+    localStorage.removeItem('ramiz_masa');
+    localStorage.removeItem('ramiz_hero_banner_closed');
 
     async function loadHeroCampaign() {
       const heroBanner = document.getElementById('campaignHeroBanner');
