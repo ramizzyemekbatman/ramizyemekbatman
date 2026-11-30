@@ -17,6 +17,7 @@ const db = getFirestore(app);
 
 const COLLECTIONS = { MENU: 'menu_items', ORDERS: 'orders', CAMPAIGNS: 'campaigns' };
 
+// MENÜ
 async function getMenuItems() {
   try { const s = await getDocs(collection(db, COLLECTIONS.MENU)); const i = []; s.forEach(d => i.push({ id: d.id, ...d.data() })); return i; } catch (e) { return []; }
 }
@@ -30,6 +31,7 @@ async function deleteMenuItem(id) {
   try { await deleteDoc(doc(db, COLLECTIONS.MENU, id)); return true; } catch (e) { return false; }
 }
 
+// SİPARİŞLER
 async function getOrders() {
   try { const s = await getDocs(collection(db, COLLECTIONS.ORDERS)); const o = []; s.forEach(d => o.push({ id: d.id, ...d.data() })); return o; } catch (e) { return []; }
 }
@@ -43,6 +45,7 @@ async function deleteOrder(id) {
   try { await deleteDoc(doc(db, COLLECTIONS.ORDERS, id)); return true; } catch (e) { return false; }
 }
 
+// KAMPANYALAR
 async function getCampaigns() {
   try { const s = await getDocs(collection(db, COLLECTIONS.CAMPAIGNS)); const c = []; s.forEach(d => c.push({ id: d.id, ...d.data() })); return c; } catch (e) { return []; }
 }
