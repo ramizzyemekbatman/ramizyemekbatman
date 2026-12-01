@@ -1,17 +1,26 @@
-// src/firebase.js
-import { initializeApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
-import { getStorage } from "firebase/storage";
+// firebase.js
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {
+  getFirestore, collection, onSnapshot, addDoc, updateDoc,
+  deleteDoc, doc, query, orderBy, where
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import {
+  getStorage, ref, uploadBytes, getDownloadURL
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
 
 const firebaseConfig = {
-  apiKey: "SENIN_API_KEY",
-  authDomain: "SENIN_AUTH_DOMAIN",
-  projectId: "SENIN_PROJECT_ID",
-  storageBucket: "SENIN_STORAGE_BUCKET",
-  messagingSenderId: "SENIN_SENDER_ID",
-  appId: "SENIN_APP_ID"
+  apiKey: "AIzaSyDv5jWpxAdeZ-MLWnOgJ-TkFbDQP4hn9Qs",
+  authDomain: "ramiz-yemek-batman.firebaseapp.com",
+  projectId: "ramiz-yemek-batman",
+  storageBucket: "ramiz-yemek-batman.firebasestorage.app",
+  messagingSenderId: "215907061397",
+  appId: "1:215907061397:web:6d68fea3fecf55712ad59c"
 };
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
 export const storage = getStorage(app);
+export {
+  collection, onSnapshot, addDoc, updateDoc, deleteDoc,
+  doc, query, orderBy, where, ref, uploadBytes, getDownloadURL
+};
