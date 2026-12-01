@@ -30,3 +30,4 @@ Profesyonel restoran dijital menü ve yönetim sistemi.
 - `siparisler` — Siparişler (masa, urunler[], toplam, durum, tarih)
 
 ## Firestore Güvenlik Kuralları
+s
