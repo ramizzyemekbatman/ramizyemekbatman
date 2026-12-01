@@ -62,6 +62,102 @@
   </div>
 </div>
 
-<script type="module" src="sepet.js"></script>
+<script type="module">
+import { db, collection, addDoc } from "./firebase-config.js";
+
+let sepet = JSON.parse(localStorage.getItem("sepet") || "[]");
+
+function masaAl() {
+  const m = localStorage.getItem("masa");
+  return m ? JSON.parse(m) : { salon: "Salon", no: 1 };
+}
+
+function sepetCiz() {
+  const liste = document.getElementById("sepet-liste");
+  if (sepet.length === 0) {
+    liste.innerHTML = `<div class="bos-mesaj">Sepetiniz boş.</div>`;
+    document.getElementById("sepet-toplam").textContent = 0;
+    return;
+  }
+  liste.innerHTML = sepet.map((u, i) => {
+    const adet = u.adet || 1;
+    const satirToplam = (Number(u.fiyat) || 0) * adet;
+    const altBilgi = u.kampanya && u.urunler ? `<div class="alt">${u.urunler.map(x => x.ad).join(", ")}</div>` : "";
+    return `
+      <div class="sepet-item">
+        <div>
+          <strong>${u.ad}</strong>
+          ${altBilgi}
+          <div class="adet-kontrol">
+            <button data-azalt="${i}">−</button>
+            <span>${adet}</span>
+            <button data-artir="${i}">+</button>
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div class="sepet-fiyat">${satirToplam} ₺</div>
+          <button class="sepet-sil" data-sil="${i}" style="margin-top:6px;">Sil</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  liste.querySelectorAll("[data-azalt]").forEach(b => {
+    b.onclick = () => {
+      const i = +b.dataset.azalt;
+      if ((sepet[i].adet || 1) > 1) sepet[i].adet = (sepet[i].adet || 1) - 1;
+      else sepet.splice(i, 1);
+      localStorage.setItem("sepet", JSON.stringify(sepet));
+      sepetCiz();
+    };
+  });
+  liste.querySelectorAll("[data-artir]").forEach(b => {
+    b.onclick = () => {
+      const i = +b.dataset.artir;
+      sepet[i].adet = (sepet[i].adet || 1) + 1;
+      localStorage.setItem("sepet", JSON.stringify(sepet));
+      sepetCiz();
+    };
+  });
+  liste.querySelectorAll("[data-sil]").forEach(b => {
+    b.onclick = () => {
+      sepet.splice(+b.dataset.sil, 1);
+      localStorage.setItem("sepet", JSON.stringify(sepet));
+      sepetCiz();
+    };
+  });
+
+  const toplam = sepet.reduce((t, u) => t + (Number(u.fiyat) || 0) * (u.adet || 1), 0);
+  document.getElementById("sepet-toplam").textContent = toplam;
+}
+
+document.getElementById("siparis-btn").onclick = async () => {
+  if (sepet.length === 0) { alert("Sepetiniz boş."); return; }
+  const toplam = sepet.reduce((t, u) => t + (Number(u.fiyat) || 0) * (u.adet || 1), 0);
+  const masa = masaAl();
+  try {
+    await addDoc(collection(db, "siparisler"), {
+      masa,
+      urunler: sepet.map(u => ({
+        id: u.id, ad: u.ad, fiyat: u.fiyat, adet: u.adet || 1,
+        kampanya: u.kampanya || false,
+        kampanyaUrunleri: u.urunler || null
+      })),
+      toplam,
+      durum: "beklemede",
+      tarih: new Date().toISOString()
+    });
+    sepet = [];
+    localStorage.setItem("sepet", "[]");
+    sepetCiz();
+    document.getElementById("tesekkur-modal").classList.add("aktif");
+  } catch (e) {
+    alert("Sipariş hatası: " + e.message);
+  }
+};
+
+sepetCiz();
+</script>
+
 </body>
 </html>
