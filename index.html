@@ -4,28 +4,136 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>RAMİZ KÖFTE BATMAN</title>
-<link rel="stylesheet" href="style.css" />
+<link rel="icon" href="favicon-32x32.png" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<style>
+  :root { --siyah:#0a0a0a; --kart:#1a1a1a; --altin:#c9a227; --metin:#f5f5f5; --gri:#999; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--siyah);color:var(--metin);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding-bottom:90px}
+  .top-bar{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #222;max-width:1200px;margin:0 auto}
+  .logo{font-weight:800;letter-spacing:2px;font-size:18px}
+  .logo span{color:var(--altin)}
+  .top-bar nav a{color:var(--gri);text-decoration:none;font-size:13px;margin-left:14px}
+  .top-bar nav a:hover{color:var(--altin)}
+  .menu-header{text-align:center;padding:24px 16px 16px;border-bottom:1px solid #222}
+  .menu-header h1{margin:0;font-size:28px;letter-spacing:2px}
+  .menu-header h1 span{color:var(--altin)}
+  .masa-secim{display:flex;gap:8px;justify-content:center;margin-top:12px}
+  .masa-secim select{background:var(--kart);color:var(--metin);border:1px solid #333;padding:8px 12px;border-radius:8px;font-size:13px}
+  .kampanya-alani{padding:16px;max-width:1200px;margin:0 auto}
+  .kampanya-banner{position:relative;border-radius:14px;overflow:hidden;border:1px solid #222;cursor:pointer}
+  .kampanya-banner img{width:100%;height:220px;object-fit:cover;display:block}
+  .kampanya-overlay{position:absolute;inset:0;padding:20px;background:linear-gradient(to top,rgba(0,0,0,.85),transparent 60%);display:flex;flex-direction:column;justify-content:flex-end}
+  .kampanya-overlay h2{margin:0 0 4px;font-size:22px}
+  .kampanya-overlay p{margin:0 0 8px;font-size:13px;color:#ddd}
+  .kampanya-fiyat{color:var(--altin);font-size:20px;font-weight:700}
+  .kampanya-kapat{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.6);color:#fff;border:none;width:32px;height:32px;border-radius:50%;font-size:18px;cursor:pointer;z-index:5}
+  .kategori-nav{display:flex;gap:8px;overflow-x:auto;padding:16px;max-width:1200px;margin:0 auto}
+  .kategori-nav::-webkit-scrollbar{display:none}
+  .kategori-nav button{background:var(--kart);color:var(--metin);border:1px solid #222;padding:8px 16px;border-radius:20px;white-space:nowrap;cursor:pointer;transition:.2s}
+  .kategori-nav button.aktif,.kategori-nav button:hover{background:var(--altin);color:#000;border-color:var(--altin)}
+  .urun-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;padding:16px;max-width:1200px;margin:0 auto}
+  .urun-karti{background:var(--kart);border-radius:14px;overflow:hidden;border:1px solid #222;transition:.2s}
+  .urun-karti:hover{transform:translateY(-3px);border-color:var(--altin)}
+  .urun-gorsel-alan{aspect-ratio:4/3;overflow:hidden;background:#000}
+  .urun-gorsel-alan img{width:100%;height:100%;object-fit:cover;display:block}
+  .urun-icerik{padding:12px 14px 16px}
+  .urun-ust{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .urun-ad{margin:0;font-size:16px;font-weight:600}
+  .urun-fiyat{color:var(--altin);font-weight:700;font-size:15px;white-space:nowrap}
+  .urun-aciklama{color:var(--gri);font-size:13px;margin:6px 0 12px;line-height:1.4}
+  .urun-ekle-btn{width:100%;padding:10px;background:var(--altin);color:#000;border:none;border-radius:8px;font-weight:600;cursor:pointer;transition:.2s}
+  .urun-ekle-btn:hover{background:#e0b52b}
+  .sepet-bar{position:fixed;bottom:0;left:0;right:0;background:var(--kart);border-top:1px solid #333;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;z-index:900;max-width:1200px;margin:0 auto}
+  .sepet-bar span{font-size:14px}
+  .sepet-bar strong{color:var(--altin)}
+  .sepet-bar a{background:var(--altin);color:#000;padding:10px 20px;border-radius:8px;font-weight:600;text-decoration:none}
+  .bos-mesaj{text-align:center;color:var(--gri);padding:40px 20px;font-size:14px}
+  /* Teşekkür modal */
+  .tesekkur-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:2000;align-items:center;justify-content:center;padding:20px}
+  .tesekkur-modal.aktif{display:flex}
+  .tesekkur-icerik{background:var(--kart);border-radius:16px;padding:32px 24px;max-width:400px;text-align:center;border:1px solid var(--altin)}
+  .tesekkur-icerik h2{color:var(--altin);margin:0 0 12px;font-size:22px}
+  .tesekkur-icerik p{color:#ddd;font-size:14px;line-height:1.6;margin:0 0 16px}
+  .tesekkur-icerik a{display:inline-flex;align-items:center;gap:8px;background:#e1306c;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px}
+  .tesekkur-icerik a svg{width:20px;height:20px}
+  .tesekkur-icerik button{margin-top:14px;background:transparent;color:var(--gri);border:none;cursor:pointer;font-size:13px}
+  @media(max-width:600px){
+    .urun-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+    .urun-ad{font-size:14px}
+    .urun-aciklama{display:none}
+    .menu-header h1{font-size:22px}
+  }
+</style>
 </head>
 <body>
 
+<div class="top-bar">
+  <div class="logo">RAMİZ <span>KÖFTE</span></div>
+  <nav>
+    <a href="hakkimizda.html">Hakkımızda</a>
+    <a href="gecmis.html">Geçmiş</a>
+    <a href="kvkk.html">KVKK</a>
+  </nav>
+</div>
+
 <header class="menu-header">
   <h1>RAMİZ KÖFTE <span>BATMAN</span></h1>
-  <div class="masa-bilgi" id="masa-bilgi">Masa: Salon / 1</div>
+  <div class="masa-secim">
+    <select id="salon-secim" onchange="masaDegistir()">
+      <option value="Salon">Salon</option>
+      <option value="Teras">Teras</option>
+    </select>
+    <select id="masa-no" onchange="masaDegistir()">
+      <option>1</option><option>2</option><option>3</option><option>4</option>
+      <option>5</option><option>6</option><option>7</option><option>8</option>
+      <option>9</option><option>10</option>
+    </select>
+  </div>
+  <div class="masa-bilgi" id="masa-bilgi" style="color:#999;font-size:12px;margin-top:6px;"></div>
 </header>
 
 <section class="kampanya-alani" id="kampanya-alani"></section>
 
 <nav class="kategori-nav" id="kategori-nav">
-  <button class="aktif" data-kat="tumu">Tümü</button>
+  <button class="aktif" onclick="kategoriSec('tumu',this)">Tümü</button>
 </nav>
 
 <section class="urun-grid" id="urun-grid"></section>
 
 <div class="sepet-bar">
-  <span>Sepet: <strong id="sepet-adet">0</strong> ürün — <strong id="sepet-toplam">0</strong> ₺</span>
-  <a href="sepet.html" class="sepet-link">Sepete Git</a>
+  <span>Sepet: <strong id="sepet-adet">0</strong> — <strong id="sepet-toplam">0</strong> ₺</span>
+  <a href="sepet.html">Sepete Git</a>
+</div>
+
+<!-- Teşekkür Modal -->
+<div class="tesekkur-modal" id="tesekkur-modal">
+  <div class="tesekkur-icerik">
+    <h2>SİPARİŞİNİZ ALINDI, TEŞEKKÜR EDERİZ!</h2>
+    <p>Bizi tercih ettiğiniz için çok mutluyuz. Afiyet olsun! Yeni kampanyalarımızdan ilk siz haberdar olmak için Instagram hesabımızı takip etmeyi unutmayın.</p>
+    <a href="https://www.instagram.com/ramizkofte_batman/" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.2c3.2 0 3.6 0 4.8.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.07 1.2.07 1.6.07 4.8s0 3.6-.07 4.8c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.2.07-1.6.07-4.8.07s-3.6 0-4.8-.07c-1.17-.05-1.8-.25-2.23-.41-.56-.22-.96-.48-1.38-.9-.42-.42-.68-.82-.9-1.38-.16-.42-.36-1.06-.41-2.23C2.2 15.6 2.2 15.2 2.2 12s0-3.6.07-4.8c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.4 2.2 8.8 2.2 12 2.2zM12 7a5 5 0 100 10 5 5 0 000-10zm0 8.25a3.25 3.25 0 110-6.5 3.25 3.25 0 010 6.5zM17.5 5.5a1.2 1.2 0 100 2.4 1.2 1.2 0 000-2.4z"/></svg>
+      Instagram'da Takip Et
+    </a>
+    <br />
+    <button onclick="tesekkurKapat()">Kapat</button>
+  </div>
 </div>
 
 <script type="module" src="app.js"></script>
+<script>
+  // Sepet bar güncelle (app.js'den çağrılır)
+  window.sepetBarGuncelle = function() {
+    const sepet = JSON.parse(localStorage.getItem("sepet") || "[]");
+    const adet = sepet.reduce((t, u) => t + (u.adet || 1), 0);
+    const toplam = sepet.reduce((t, u) => t + (Number(u.fiyat) || 0) * (u.adet || 1), 0);
+    document.getElementById("sepet-adet").textContent = adet;
+    document.getElementById("sepet-toplam").textContent = toplam;
+  };
+  window.tesekkurKapat = function() {
+    document.getElementById("tesekkur-modal").classList.remove("aktif");
+  };
+  window.sepetBarGuncelle();
+</script>
 </body>
 </html>
