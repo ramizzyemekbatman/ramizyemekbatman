@@ -25,12 +25,3 @@ export {
   doc, query, orderBy, where, getDocs, serverTimestamp,
   ref, uploadBytes, getDownloadURL
 };
-
-// Yardımcı: Masa bilgisi (Salon/Teras) — localStorage'da tutulur
-export function masaAl() {
-  const m = localStorage.getItem("masa");
-  return m ? JSON.parse(m) : { salon: "Salon", no: 1 };
-}
-export function masaKaydet(masa) {
-  localStorage.setItem("masa", JSON.stringify(masa));
-}
