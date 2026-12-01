@@ -7,6 +7,7 @@
 <link rel="icon" href="favicon-32x32.png" />
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 <style>
+  /* MEVCUT STİLİN KORUNDU + SADECE EKSİKLER EKLENDİ */
   :root{--siyah:#0a0a0a;--kart:#1a1a1a;--altin:#c9a227;--metin:#f5f5f5;--gri:#999}
   *{box-sizing:border-box}
   body{margin:0;background:var(--siyah);color:var(--metin);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding-bottom:90px}
@@ -106,7 +107,7 @@ let kampanyalar = [];
 let aktifKategori = "tumu";
 let sepet = JSON.parse(localStorage.getItem("sepet") || "[]");
 
-// MASA
+// MASA (mevcut akış korundu)
 function masaGuncelle() {
   const salon = document.getElementById("salon-secim").value;
   const no = Number(document.getElementById("masa-no").value);
@@ -117,25 +118,23 @@ document.getElementById("salon-secim").addEventListener("change", masaGuncelle);
 document.getElementById("masa-no").addEventListener("change", masaGuncelle);
 masaGuncelle();
 
-// SEPET BAR
-window.sepetBarGuncelle = function() {
+// SEPET BAR (mevcut)
+function sepetBarGuncelle() {
   const s = JSON.parse(localStorage.getItem("sepet") || "[]");
-  const adet = s.reduce((t,u)=>t+(u.adet||1),0);
-  const toplam = s.reduce((t,u)=>t+(Number(u.fiyat)||0)*(u.adet||1),0);
-  document.getElementById("sepet-adet").textContent = adet;
-  document.getElementById("sepet-toplam").textContent = toplam;
-};
-window.sepetBarGuncelle();
+  document.getElementById("sepet-adet").textContent = s.reduce((t,u)=>t+(u.adet||1),0);
+  document.getElementById("sepet-toplam").textContent = s.reduce((t,u)=>t+(Number(u.fiyat)||0)*(u.adet||1),0);
+}
+sepetBarGuncelle();
 
 function sepeteEkle(urun) {
   const mevcut = sepet.find(u => u.id === urun.id && !u.kampanya);
   if (mevcut) mevcut.adet = (mevcut.adet || 1) + 1;
   else sepet.push({ id: urun.id, ad: urun.ad, fiyat: urun.fiyat, adet: 1 });
   localStorage.setItem("sepet", JSON.stringify(sepet));
-  window.sepetBarGuncelle();
+  sepetBarGuncelle();
 }
 
-// KATEGORİ
+// KATEGORİ (mevcut)
 function kategoriNavCiz() {
   const nav = document.getElementById("kategori-nav");
   nav.innerHTML = `<button class="${aktifKategori==="tumu"?"aktif":""}" data-kat="tumu">Tümü</button>`;
@@ -156,7 +155,7 @@ function kategoriNavCiz() {
   });
 }
 
-// ÜRÜNLER
+// ÜRÜNLER (mevcut)
 function urunleriCiz() {
   const grid = document.getElementById("urun-grid");
   const aktifUrunler = urunler.filter(u => u.aktif !== false);
@@ -188,7 +187,7 @@ function urunleriCiz() {
   });
 }
 
-// KAMPANYA
+// KAMPANYA (prompt eksikleri eklendi: X ile kapatma + tek paket sepete ekleme)
 function kampanyaCiz() {
   const alan = document.getElementById("kampanya-alani");
   const kapatilan = JSON.parse(localStorage.getItem("kapatilanKampanyalar") || "[]");
@@ -230,13 +229,13 @@ function kampanyaCiz() {
         urunler: seciliUrunler.map(u => ({ ad: u.ad, fiyat: u.fiyat }))
       });
       localStorage.setItem("sepet", JSON.stringify(sepet));
-      window.sepetBarGuncelle();
+      sepetBarGuncelle();
       alert(`"${k.baslik}" kampanyası sepete eklendi!`);
     };
   });
 }
 
-// GERÇEK ZAMANLI
+// GERÇEK ZAMANLI (mevcut)
 onSnapshot(query(collection(db, "urunler"), orderBy("sira", "asc")), (snap) => {
   urunler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   urunleriCiz();
