@@ -15,13 +15,6 @@ Profesyonel restoran dijital menü ve yönetim sistemi.
 - `bildirim.mp3` — Admin sesli bildirim
 - `hero.jpeg`, favicon'lar — Görseller
 
-## Kurulum
-
-1. Firebase Console'da proje oluştur: `ramiz-yemek-batman`
-2. Firestore + Storage aktif et
-3. `firebase-config.js` içindeki config'i kendi projenle eşleştir
-4. GitHub Pages veya herhangi bir statik sunucuda yayınla
-
 ## Firestore Koleksiyonları
 
 - `urunler` — Ürünler (ad, aciklama, fiyat, kategoriId, foto, sira, aktif)
@@ -30,4 +23,3 @@ Profesyonel restoran dijital menü ve yönetim sistemi.
 - `siparisler` — Siparişler (masa, urunler[], toplam, durum, tarih)
 
 ## Firestore Güvenlik Kuralları
-s
