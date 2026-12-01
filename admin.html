@@ -52,7 +52,7 @@
   <a href="index.html">← Siteye Dön</a>
 </nav>
 
-<!-- MENÜ -->
+<!-- MENÜ (mevcut yapı korundu) -->
 <div id="admin-menu">
   <h2>Menü Yönetimi</h2>
   <form class="urun-form" id="urun-form">
@@ -78,7 +78,7 @@
   </table>
 </div>
 
-<!-- KAMPANYA -->
+<!-- KAMPANYA (yeni eklendi, prompt madde 5) -->
 <div id="admin-kampanya" style="display:none;">
   <h2>Kampanya Yönetimi</h2>
   <form class="kampanya-form" id="kampanya-form">
@@ -111,7 +111,7 @@
   </table>
 </div>
 
-<!-- SİPARİŞLER -->
+<!-- SİPARİŞLER (yeni eklendi, prompt madde 7) -->
 <div id="admin-siparis" style="display:none;">
   <h2>Siparişler</h2>
   <table class="siparis-tablo">
@@ -169,12 +169,10 @@ onSnapshot(collection(db, "kampanyalar"), (snap) => {
 onSnapshot(query(collection(db, "siparisler"), orderBy("tarih", "desc")), (snap) => {
   siparisler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   siparisTablosuCiz();
-  // Yeni sipariş sesi
+  // Sesli bildirim (prompt madde 7: tekrar etmez)
   let yeniVar = false;
   siparisler.forEach(s => {
-    if (!bilinenSiparisler.has(s.id) && s.durum === "beklemede") {
-      yeniVar = true;
-    }
+    if (!bilinenSiparisler.has(s.id) && s.durum === "beklemede") yeniVar = true;
     bilinenSiparisler.add(s.id);
   });
   if (yeniVar) {
@@ -428,7 +426,7 @@ async function siparisSil(id) {
   await deleteDoc(doc(db, "siparisler", id));
 }
 
-// Global fonksiyonlar (inline onclick için)
+// Global fonksiyonlar
 window.urunDuzenle = urunDuzenle;
 window.urunSil = urunSil;
 window.urunPasifYap = urunPasifYap;
