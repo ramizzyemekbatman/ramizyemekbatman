@@ -4,13 +4,42 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Sepet — RAMİZ KÖFTE</title>
-<link rel="stylesheet" href="style.css" />
+<style>
+  :root{--siyah:#0a0a0a;--kart:#1a1a1a;--altin:#c9a227;--metin:#f5f5f5;--gri:#999}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--siyah);color:var(--metin);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding-bottom:120px}
+  .menu-header{text-align:center;padding:24px 16px;border-bottom:1px solid #222}
+  .menu-header h1{margin:0;font-size:24px;letter-spacing:2px}
+  .menu-header a{color:var(--altin);text-decoration:none;font-size:14px;display:inline-block;margin-top:8px}
+  .sepet-liste{max-width:800px;margin:16px auto;padding:0 16px}
+  .sepet-item{background:var(--kart);border:1px solid #222;border-radius:12px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .sepet-item strong{display:block;font-size:15px}
+  .sepet-item .alt{color:var(--gri);font-size:12px;margin-top:4px}
+  .sepet-fiyat{color:var(--altin);font-weight:700;font-size:16px;white-space:nowrap}
+  .adet-kontrol{display:flex;align-items:center;gap:6px;margin-top:6px}
+  .adet-kontrol button{background:#222;color:#fff;border:none;width:26px;height:26px;border-radius:6px;cursor:pointer;font-size:14px}
+  .adet-kontrol span{min-width:20px;text-align:center;font-size:14px}
+  .sepet-sil{background:#3a1a1a;color:#ff6b6b;border:none;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:12px}
+  .sepet-ozet{position:fixed;bottom:0;left:0;right:0;background:var(--kart);border-top:1px solid #333;padding:16px;display:flex;justify-content:space-between;align-items:center;max-width:800px;margin:0 auto;z-index:900}
+  .sepet-ozet div{font-size:15px}
+  .sepet-ozet strong{color:var(--altin);font-size:18px}
+  .siparis-btn{background:var(--altin);color:#000;border:none;padding:12px 24px;border-radius:8px;font-weight:700;cursor:pointer;font-size:15px}
+  .bos-mesaj{text-align:center;color:var(--gri);padding:60px 20px;font-size:15px}
+  .tesekkur-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:2000;align-items:center;justify-content:center;padding:20px}
+  .tesekkur-modal.aktif{display:flex}
+  .tesekkur-icerik{background:var(--kart);border-radius:16px;padding:32px 24px;max-width:400px;text-align:center;border:1px solid var(--altin)}
+  .tesekkur-icerik h2{color:var(--altin);margin:0 0 12px;font-size:20px}
+  .tesekkur-icerik p{color:#ddd;font-size:14px;line-height:1.6;margin:0 0 16px}
+  .tesekkur-icerik a{display:inline-flex;align-items:center;gap:8px;background:#e1306c;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px}
+  .tesekkur-icerik a svg{width:20px;height:20px}
+  .tesekkur-icerik button{margin-top:14px;background:transparent;color:var(--gri);border:none;cursor:pointer;font-size:13px}
+</style>
 </head>
 <body>
 
 <header class="menu-header">
   <h1>SEPETİM</h1>
-  <a href="index.html" class="geri-link">← Menüye Dön</a>
+  <a href="index.html">← Menüye Dön</a>
 </header>
 
 <div class="sepet-liste" id="sepet-liste"></div>
@@ -18,6 +47,19 @@
 <div class="sepet-ozet">
   <div>Toplam: <strong id="sepet-toplam">0</strong> ₺</div>
   <button id="siparis-btn" class="siparis-btn">Siparişi Tamamla</button>
+</div>
+
+<div class="tesekkur-modal" id="tesekkur-modal">
+  <div class="tesekkur-icerik">
+    <h2>SİPARİŞİNİZ ALINDI, TEŞEKKÜR EDERİZ!</h2>
+    <p>Bizi tercih ettiğiniz için çok mutluyuz. Afiyet olsun! Yeni kampanyalarımızdan ilk siz haberdar olmak için Instagram hesabımızı takip etmeyi unutmayın.</p>
+    <a href="https://www.instagram.com/ramizkofte_batman/" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.2c3.2 0 3.6 0 4.8.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.07 1.2.07 1.6.07 4.8s0 3.6-.07 4.8c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.2.07-1.6.07-4.8.07s-3.6 0-4.8-.07c-1.17-.05-1.8-.25-2.23-.41-.56-.22-.96-.48-1.38-.9-.42-.42-.68-.82-.9-1.38-.16-.42-.36-1.06-.41-2.23C2.2 15.6 2.2 15.2 2.2 12s0-3.6.07-4.8c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.4 2.2 8.8 2.2 12 2.2zM12 7a5 5 0 100 10 5 5 0 000-10zm0 8.25a3.25 3.25 0 110-6.5 3.25 3.25 0 010 6.5zM17.5 5.5a1.2 1.2 0 100 2.4 1.2 1.2 0 000-2.4z"/></svg>
+      Instagram'da Takip Et
+    </a>
+    <br />
+    <button onclick="document.getElementById('tesekkur-modal').classList.remove('aktif'); window.location.href='index.html';">Kapat</button>
+  </div>
 </div>
 
 <script type="module" src="sepet.js"></script>
