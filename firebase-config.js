@@ -1,8 +1,8 @@
-// firebase.js
+// firebase-config.js
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import {
   getFirestore, collection, onSnapshot, addDoc, updateDoc,
-  deleteDoc, doc, query, orderBy, where
+  deleteDoc, doc, query, orderBy, where, getDocs, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import {
   getStorage, ref, uploadBytes, getDownloadURL
@@ -22,5 +22,15 @@ export const db = getFirestore(app);
 export const storage = getStorage(app);
 export {
   collection, onSnapshot, addDoc, updateDoc, deleteDoc,
-  doc, query, orderBy, where, ref, uploadBytes, getDownloadURL
+  doc, query, orderBy, where, getDocs, serverTimestamp,
+  ref, uploadBytes, getDownloadURL
 };
+
+// Yardımcı: Masa bilgisi (Salon/Teras) — localStorage'da tutulur
+export function masaAl() {
+  const m = localStorage.getItem("masa");
+  return m ? JSON.parse(m) : { salon: "Salon", no: 1 };
+}
+export function masaKaydet(masa) {
+  localStorage.setItem("masa", JSON.stringify(masa));
+}
