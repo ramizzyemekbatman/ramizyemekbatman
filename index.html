@@ -7,7 +7,7 @@
 <link rel="icon" href="favicon-32x32.png" />
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 <style>
-  :root { --siyah:#0a0a0a; --kart:#1a1a1a; --altin:#c9a227; --metin:#f5f5f5; --gri:#999; }
+  :root{--siyah:#0a0a0a;--kart:#1a1a1a;--altin:#c9a227;--metin:#f5f5f5;--gri:#999}
   *{box-sizing:border-box}
   body{margin:0;background:var(--siyah);color:var(--metin);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding-bottom:90px}
   .top-bar{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #222;max-width:1200px;margin:0 auto}
@@ -49,15 +49,6 @@
   .sepet-bar strong{color:var(--altin)}
   .sepet-bar a{background:var(--altin);color:#000;padding:10px 20px;border-radius:8px;font-weight:600;text-decoration:none}
   .bos-mesaj{text-align:center;color:var(--gri);padding:40px 20px;font-size:14px}
-  /* Teşekkür modal */
-  .tesekkur-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:2000;align-items:center;justify-content:center;padding:20px}
-  .tesekkur-modal.aktif{display:flex}
-  .tesekkur-icerik{background:var(--kart);border-radius:16px;padding:32px 24px;max-width:400px;text-align:center;border:1px solid var(--altin)}
-  .tesekkur-icerik h2{color:var(--altin);margin:0 0 12px;font-size:22px}
-  .tesekkur-icerik p{color:#ddd;font-size:14px;line-height:1.6;margin:0 0 16px}
-  .tesekkur-icerik a{display:inline-flex;align-items:center;gap:8px;background:#e1306c;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px}
-  .tesekkur-icerik a svg{width:20px;height:20px}
-  .tesekkur-icerik button{margin-top:14px;background:transparent;color:var(--gri);border:none;cursor:pointer;font-size:13px}
   @media(max-width:600px){
     .urun-grid{grid-template-columns:repeat(2,1fr);gap:10px}
     .urun-ad{font-size:14px}
@@ -80,23 +71,23 @@
 <header class="menu-header">
   <h1>RAMİZ KÖFTE <span>BATMAN</span></h1>
   <div class="masa-secim">
-    <select id="salon-secim" onchange="masaDegistir()">
+    <select id="salon-secim">
       <option value="Salon">Salon</option>
       <option value="Teras">Teras</option>
     </select>
-    <select id="masa-no" onchange="masaDegistir()">
+    <select id="masa-no">
       <option>1</option><option>2</option><option>3</option><option>4</option>
       <option>5</option><option>6</option><option>7</option><option>8</option>
       <option>9</option><option>10</option>
     </select>
   </div>
-  <div class="masa-bilgi" id="masa-bilgi" style="color:#999;font-size:12px;margin-top:6px;"></div>
+  <div id="masa-bilgi" style="color:#999;font-size:12px;margin-top:6px;"></div>
 </header>
 
 <section class="kampanya-alani" id="kampanya-alani"></section>
 
 <nav class="kategori-nav" id="kategori-nav">
-  <button class="aktif" onclick="kategoriSec('tumu',this)">Tümü</button>
+  <button class="aktif" data-kat="tumu">Tümü</button>
 </nav>
 
 <section class="urun-grid" id="urun-grid"></section>
@@ -106,34 +97,159 @@
   <a href="sepet.html">Sepete Git</a>
 </div>
 
-<!-- Teşekkür Modal -->
-<div class="tesekkur-modal" id="tesekkur-modal">
-  <div class="tesekkur-icerik">
-    <h2>SİPARİŞİNİZ ALINDI, TEŞEKKÜR EDERİZ!</h2>
-    <p>Bizi tercih ettiğiniz için çok mutluyuz. Afiyet olsun! Yeni kampanyalarımızdan ilk siz haberdar olmak için Instagram hesabımızı takip etmeyi unutmayın.</p>
-    <a href="https://www.instagram.com/ramizkofte_batman/" target="_blank" rel="noopener">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.2c3.2 0 3.6 0 4.8.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.07 1.2.07 1.6.07 4.8s0 3.6-.07 4.8c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.2.07-1.6.07-4.8.07s-3.6 0-4.8-.07c-1.17-.05-1.8-.25-2.23-.41-.56-.22-.96-.48-1.38-.9-.42-.42-.68-.82-.9-1.38-.16-.42-.36-1.06-.41-2.23C2.2 15.6 2.2 15.2 2.2 12s0-3.6.07-4.8c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.4 2.2 8.8 2.2 12 2.2zM12 7a5 5 0 100 10 5 5 0 000-10zm0 8.25a3.25 3.25 0 110-6.5 3.25 3.25 0 010 6.5zM17.5 5.5a1.2 1.2 0 100 2.4 1.2 1.2 0 000-2.4z"/></svg>
-      Instagram'da Takip Et
-    </a>
-    <br />
-    <button onclick="tesekkurKapat()">Kapat</button>
-  </div>
-</div>
+<script type="module">
+import { db, collection, onSnapshot, query, orderBy } from "./firebase-config.js";
 
-<script type="module" src="app.js"></script>
-<script>
-  // Sepet bar güncelle (app.js'den çağrılır)
-  window.sepetBarGuncelle = function() {
-    const sepet = JSON.parse(localStorage.getItem("sepet") || "[]");
-    const adet = sepet.reduce((t, u) => t + (u.adet || 1), 0);
-    const toplam = sepet.reduce((t, u) => t + (Number(u.fiyat) || 0) * (u.adet || 1), 0);
-    document.getElementById("sepet-adet").textContent = adet;
-    document.getElementById("sepet-toplam").textContent = toplam;
-  };
-  window.tesekkurKapat = function() {
-    document.getElementById("tesekkur-modal").classList.remove("aktif");
-  };
+let urunler = [];
+let kategoriler = [];
+let kampanyalar = [];
+let aktifKategori = "tumu";
+let sepet = JSON.parse(localStorage.getItem("sepet") || "[]");
+
+// MASA
+function masaGuncelle() {
+  const salon = document.getElementById("salon-secim").value;
+  const no = Number(document.getElementById("masa-no").value);
+  localStorage.setItem("masa", JSON.stringify({ salon, no }));
+  document.getElementById("masa-bilgi").textContent = `Masa: ${salon} / ${no}`;
+}
+document.getElementById("salon-secim").addEventListener("change", masaGuncelle);
+document.getElementById("masa-no").addEventListener("change", masaGuncelle);
+masaGuncelle();
+
+// SEPET BAR
+window.sepetBarGuncelle = function() {
+  const s = JSON.parse(localStorage.getItem("sepet") || "[]");
+  const adet = s.reduce((t,u)=>t+(u.adet||1),0);
+  const toplam = s.reduce((t,u)=>t+(Number(u.fiyat)||0)*(u.adet||1),0);
+  document.getElementById("sepet-adet").textContent = adet;
+  document.getElementById("sepet-toplam").textContent = toplam;
+};
+window.sepetBarGuncelle();
+
+function sepeteEkle(urun) {
+  const mevcut = sepet.find(u => u.id === urun.id && !u.kampanya);
+  if (mevcut) mevcut.adet = (mevcut.adet || 1) + 1;
+  else sepet.push({ id: urun.id, ad: urun.ad, fiyat: urun.fiyat, adet: 1 });
+  localStorage.setItem("sepet", JSON.stringify(sepet));
   window.sepetBarGuncelle();
+}
+
+// KATEGORİ
+function kategoriNavCiz() {
+  const nav = document.getElementById("kategori-nav");
+  nav.innerHTML = `<button class="${aktifKategori==="tumu"?"aktif":""}" data-kat="tumu">Tümü</button>`;
+  kategoriler.forEach(k => {
+    const b = document.createElement("button");
+    b.textContent = k.ad;
+    b.dataset.kat = k.id;
+    b.className = aktifKategori === k.id ? "aktif" : "";
+    nav.appendChild(b);
+  });
+  nav.querySelectorAll("button").forEach(b => {
+    b.onclick = () => {
+      aktifKategori = b.dataset.kat;
+      nav.querySelectorAll("button").forEach(x => x.classList.remove("aktif"));
+      b.classList.add("aktif");
+      urunleriCiz();
+    };
+  });
+}
+
+// ÜRÜNLER
+function urunleriCiz() {
+  const grid = document.getElementById("urun-grid");
+  const aktifUrunler = urunler.filter(u => u.aktif !== false);
+  const filtre = aktifKategori === "tumu" ? aktifUrunler : aktifUrunler.filter(u => u.kategoriId === aktifKategori);
+  if (filtre.length === 0) {
+    grid.innerHTML = `<div class="bos-mesaj">Bu kategoride henüz ürün yok.</div>`;
+    return;
+  }
+  grid.innerHTML = filtre.map(u => `
+    <div class="urun-karti">
+      <div class="urun-gorsel-alan">
+        <img src="${u.foto || 'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22300%22><rect fill=%22%23222%22 width=%22400%22 height=%22300%22/><text x=%2250%25%22 y=%2250%25%22 fill=%22%23666%22 font-size=%2220%22 text-anchor=%22middle%22>Görsel Yok</text></svg>'}" alt="${u.ad}" loading="lazy" />
+      </div>
+      <div class="urun-icerik">
+        <div class="urun-ust">
+          <h3 class="urun-ad">${u.ad}</h3>
+          <span class="urun-fiyat">${u.fiyat} ₺</span>
+        </div>
+        <p class="urun-aciklama">${u.aciklama || ''}</p>
+        <button class="urun-ekle-btn" data-id="${u.id}">Sepete Ekle</button>
+      </div>
+    </div>
+  `).join("");
+  grid.querySelectorAll(".urun-ekle-btn").forEach(btn => {
+    btn.onclick = () => {
+      const u = urunler.find(x => x.id === btn.dataset.id);
+      if (u) sepeteEkle(u);
+    };
+  });
+}
+
+// KAMPANYA
+function kampanyaCiz() {
+  const alan = document.getElementById("kampanya-alani");
+  const kapatilan = JSON.parse(localStorage.getItem("kapatilanKampanyalar") || "[]");
+  const yayinda = kampanyalar.filter(k => k.yayinda === true && !kapatilan.includes(k.id));
+  if (yayinda.length === 0) { alan.innerHTML = ""; return; }
+  alan.innerHTML = yayinda.map(k => `
+    <div class="kampanya-banner" data-id="${k.id}">
+      <button class="kampanya-kapat" data-kapat="${k.id}">×</button>
+      ${k.gorsel ? `<img src="${k.gorsel}" alt="${k.baslik}" />` : ""}
+      <div class="kampanya-overlay">
+        <h2>${k.baslik}</h2>
+        <p>${k.aciklama || ''}</p>
+        <span class="kampanya-fiyat">${k.fiyat} ₺</span>
+      </div>
+    </div>
+  `).join("");
+  alan.querySelectorAll(".kampanya-kapat").forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.kapat;
+      const arr = JSON.parse(localStorage.getItem("kapatilanKampanyalar") || "[]");
+      if (!arr.includes(id)) arr.push(id);
+      localStorage.setItem("kapatilanKampanyalar", JSON.stringify(arr));
+      kampanyaCiz();
+    };
+  });
+  alan.querySelectorAll(".kampanya-banner").forEach(banner => {
+    banner.onclick = (e) => {
+      if (e.target.classList.contains("kampanya-kapat")) return;
+      const k = kampanyalar.find(x => x.id === banner.dataset.id);
+      if (!k) return;
+      const seciliUrunler = (k.urunler || []).map(id => urunler.find(u => u.id === id)).filter(Boolean);
+      sepet.push({
+        id: "kampanya_" + k.id,
+        ad: `🎯 ${k.baslik}`,
+        fiyat: k.fiyat,
+        adet: 1,
+        kampanya: true,
+        urunler: seciliUrunler.map(u => ({ ad: u.ad, fiyat: u.fiyat }))
+      });
+      localStorage.setItem("sepet", JSON.stringify(sepet));
+      window.sepetBarGuncelle();
+      alert(`"${k.baslik}" kampanyası sepete eklendi!`);
+    };
+  });
+}
+
+// GERÇEK ZAMANLI
+onSnapshot(query(collection(db, "urunler"), orderBy("sira", "asc")), (snap) => {
+  urunler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  urunleriCiz();
+});
+onSnapshot(query(collection(db, "kategoriler"), orderBy("sira", "asc")), (snap) => {
+  kategoriler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  kategoriNavCiz();
+});
+onSnapshot(collection(db, "kampanyalar"), (snap) => {
+  kampanyalar = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  kampanyaCiz();
+});
 </script>
+
 </body>
 </html>
