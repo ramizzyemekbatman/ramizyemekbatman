@@ -3,14 +3,20 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Sepet — RAMİZ KÖFTE</title>
+<title>Sepet — RAMİZ KÖFTE BATMAN</title>
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="shortcut icon" href="favicon-source.png">
 <style>
   :root{--siyah:#0a0a0a;--kart:#1a1a1a;--altin:#c9a227;--metin:#f5f5f5;--gri:#999}
   *{box-sizing:border-box}
   body{margin:0;background:var(--siyah);color:var(--metin);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding-bottom:120px}
   .menu-header{text-align:center;padding:24px 16px;border-bottom:1px solid #222}
   .menu-header h1{margin:0;font-size:24px;letter-spacing:2px}
+  .menu-header h1 span{color:var(--altin)}
   .menu-header a{color:var(--altin);text-decoration:none;font-size:14px;display:inline-block;margin-top:8px}
+  .masa-bilgi{color:var(--gri);font-size:13px;margin-top:6px}
   .sepet-liste{max-width:800px;margin:16px auto;padding:0 16px}
   .sepet-item{background:var(--kart);border:1px solid #222;border-radius:12px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
   .sepet-item strong{display:block;font-size:15px}
@@ -38,7 +44,8 @@
 <body>
 
 <header class="menu-header">
-  <h1>SEPETİM</h1>
+  <h1>SEPETİM <span>RAMİZ KÖFTE</span></h1>
+  <div class="masa-bilgi" id="masa-bilgi">Masa: -</div>
   <a href="index.html">← Menüye Dön</a>
 </header>
 
@@ -64,13 +71,18 @@
 </div>
 
 <script type="module">
-import { db, collection, addDoc } from "./firebase-config.js";
+import { addOrder } from "./firebase-config.js";
 
 let sepet = JSON.parse(localStorage.getItem("sepet") || "[]");
 
 function masaAl() {
   const m = localStorage.getItem("masa");
   return m ? JSON.parse(m) : { salon: "Salon", no: 1 };
+}
+
+function masaGoster() {
+  const m = masaAl();
+  document.getElementById("masa-bilgi").textContent = `Masa: ${m.salon} / ${m.no}`;
 }
 
 function sepetCiz() {
@@ -83,7 +95,9 @@ function sepetCiz() {
   liste.innerHTML = sepet.map((u, i) => {
     const adet = u.adet || 1;
     const satirToplam = (Number(u.fiyat) || 0) * adet;
-    const altBilgi = u.kampanya && u.urunler ? `<div class="alt">${u.urunler.map(x => x.ad).join(", ")}</div>` : "";
+    const altBilgi = u.kampanya && u.urunler
+      ? `<div class="alt">🎯 ${u.urunler.map(x => x.ad).join(" + ")}</div>`
+      : "";
     return `
       <div class="sepet-item">
         <div>
@@ -136,17 +150,23 @@ document.getElementById("siparis-btn").onclick = async () => {
   if (sepet.length === 0) { alert("Sepetiniz boş."); return; }
   const toplam = sepet.reduce((t, u) => t + (Number(u.fiyat) || 0) * (u.adet || 1), 0);
   const masa = masaAl();
+
+  // Prompt madde 6: Sipariş kaydında kampanya fiyatı ve ürün bilgileri o anki haliyle saklanır
+  const siparisUrunleri = sepet.map(u => ({
+    id: u.id,
+    ad: u.ad,
+    fiyat: u.fiyat,
+    adet: u.adet || 1,
+    kampanya: u.kampanya || false,
+    kampanyaUrunleri: u.urunler || null
+  }));
+
   try {
-    await addDoc(collection(db, "siparisler"), {
+    await addOrder({
       masa,
-      urunler: sepet.map(u => ({
-        id: u.id, ad: u.ad, fiyat: u.fiyat, adet: u.adet || 1,
-        kampanya: u.kampanya || false,
-        kampanyaUrunleri: u.urunler || null
-      })),
+      urunler: siparisUrunleri,
       toplam,
-      durum: "beklemede",
-      tarih: new Date().toISOString()
+      durum: "beklemede"
     });
     sepet = [];
     localStorage.setItem("sepet", "[]");
@@ -157,6 +177,7 @@ document.getElementById("siparis-btn").onclick = async () => {
   }
 };
 
+masaGoster();
 sepetCiz();
 </script>
 
