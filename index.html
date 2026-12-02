@@ -18,7 +18,7 @@
   .top-bar nav a{color:var(--gri);text-decoration:none;font-size:13px;margin-left:14px}
   .top-bar nav a:hover{color:var(--altin)}
 
-  /* MASA KROKİSİ (prompt madde 4) */
+  /* MASA KROKİSİ */
   .masa-krokisi{max-width:1000px;margin:0 auto;padding:20px 16px}
   .masa-krokisi h2{text-align:center;margin:0 0 8px;font-size:22px;letter-spacing:2px}
   .masa-krokisi h2 span{color:var(--altin)}
@@ -39,7 +39,7 @@
   .onay-btn{display:block;margin:20px auto 0;background:var(--altin);color:#000;border:none;padding:14px 40px;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer}
   .onay-btn:disabled{background:#333;color:#666;cursor:not-allowed}
 
-  /* MENÜ (mevcut yapı korundu) */
+  /* MENÜ */
   .menu-header{text-align:center;padding:24px 16px 16px;border-bottom:1px solid #222}
   .menu-header h1{margin:0;font-size:28px;letter-spacing:2px}
   .menu-header h1 span{color:var(--altin)}
@@ -88,7 +88,7 @@
 </head>
 <body>
 
-<!-- ===== MASA KROKİSİ EKRANI (prompt madde 4) ===== -->
+<!-- ===== MASA KROKİSİ EKRANI ===== -->
 <div id="masa-ekrani">
   <div class="masa-krokisi">
     <h2>RAMİZ KÖFTE <span>BATMAN</span></h2>
@@ -105,7 +105,7 @@
   </div>
 </div>
 
-<!-- ===== MENÜ EKRANI (mevcut yapı) ===== -->
+<!-- ===== MENÜ EKRANI ===== -->
 <div id="menu-ekrani" style="display:none;">
   <div class="top-bar">
     <div class="logo">RAMİZ <span>KÖFTE</span></div>
@@ -139,7 +139,7 @@
 </div>
 
 <script type="module">
-import { db, collection, onSnapshot, query, orderBy } from "./firebase-config.js";
+import { db, collection, onSnapshot } from "./firebase-config.js";
 
 let urunler = [];
 let kategoriler = [];
@@ -159,7 +159,6 @@ function masaKrokisiCiz() {
     .sort((a, b) => a.no - b.no);
 
   if (salonMasalari.length === 0) {
-    // Varsayılan 12 masa (Firestore'da masa yoksa)
     grid.innerHTML = Array.from({length: 12}, (_, i) => {
       const no = i + 1;
       return `<div class="masa-kutu" data-no="${no}">
@@ -215,7 +214,6 @@ window.masaDegistir = function() {
   masaKrokisiCiz();
 };
 
-// Daha önce masa seçilmişse direkt menüye git
 const kayitliMasa = localStorage.getItem("masa");
 if (kayitliMasa) {
   try {
@@ -228,7 +226,7 @@ if (kayitliMasa) {
   } catch (e) {}
 }
 
-// ===== SEPET BAR =====
+// ===== SEPET =====
 function sepetBarGuncelle() {
   const s = JSON.parse(localStorage.getItem("sepet") || "[]");
   document.getElementById("sepet-adet").textContent = s.reduce((t,u)=>t+(u.adet||1),0);
@@ -239,7 +237,7 @@ sepetBarGuncelle();
 function sepeteEkle(urun) {
   const mevcut = sepet.find(u => u.id === urun.id && !u.kampanya);
   if (mevcut) mevcut.adet = (mevcut.adet || 1) + 1;
-  else sepet.push({ id: urun.id, ad: urun.ad, fiyat: urun.fiyat, adet: 1 });
+  else sepet.push({ id: urun.id, ad: urun.name, fiyat: urun.price, adet: 1 });
   localStorage.setItem("sepet", JSON.stringify(sepet));
   sepetBarGuncelle();
 }
@@ -250,9 +248,9 @@ function kategoriNavCiz() {
   nav.innerHTML = `<button class="${aktifKategori==="tumu"?"aktif":""}" data-kat="tumu">Tümü</button>`;
   kategoriler.forEach(k => {
     const b = document.createElement("button");
-    b.textContent = k.ad;
-    b.dataset.kat = k.id;
-    b.className = aktifKategori === k.id ? "aktif" : "";
+    b.textContent = k.ad || k.name;
+    b.dataset.kat = k.ad || k.name; 
+    b.className = aktifKategori === (k.ad || k.name) ? "aktif" : "";
     nav.appendChild(b);
   });
   nav.querySelectorAll("button").forEach(b => {
@@ -269,7 +267,8 @@ function kategoriNavCiz() {
 function urunleriCiz() {
   const grid = document.getElementById("urun-grid");
   const aktifUrunler = urunler.filter(u => u.aktif !== false);
-  const filtre = aktifKategori === "tumu" ? aktifUrunler : aktifUrunler.filter(u => u.kategoriId === aktifKategori);
+  const filtre = aktifKategori === "tumu" ? aktifUrunler : aktifUrunler.filter(u => u.category === aktifKategori);
+  
   if (filtre.length === 0) {
     grid.innerHTML = `<div class="bos-mesaj">Bu kategoride henüz ürün yok.</div>`;
     return;
@@ -277,14 +276,14 @@ function urunleriCiz() {
   grid.innerHTML = filtre.map(u => `
     <div class="urun-karti">
       <div class="urun-gorsel-alan">
-        <img src="${u.foto || 'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22300%22><rect fill=%22%23222%22 width=%22400%22 height=%22300%22/><text x=%2250%25%22 y=%2250%25%22 fill=%22%23666%22 font-size=%2220%22 text-anchor=%22middle%22>Görsel Yok</text></svg>'}" alt="${u.ad}" loading="lazy" />
+        <img src="${u.photo || 'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22300%22><rect fill=%22%23222%22 width=%22400%22 height=%22300%22/><text x=%2250%25%22 y=%2250%25%22 fill=%22%23666%22 font-size=%2220%22 text-anchor=%22middle%22>Görsel Yok</text></svg>'}" alt="${u.name}" loading="lazy" />
       </div>
       <div class="urun-icerik">
         <div class="urun-ust">
-          <h3 class="urun-ad">${u.ad}</h3>
-          <span class="urun-fiyat">${u.fiyat} ₺</span>
+          <h3 class="urun-ad">${u.name}</h3>
+          <span class="urun-fiyat">${u.price} ₺</span>
         </div>
-        <p class="urun-aciklama">${u.aciklama || ''}</p>
+        <p class="urun-aciklama">${u.desc || ''}</p>
         <button class="urun-ekle-btn" data-id="${u.id}">Sepete Ekle</button>
       </div>
     </div>
@@ -297,7 +296,7 @@ function urunleriCiz() {
   });
 }
 
-// ===== KAMPANYA (tek paket — prompt madde 5) =====
+// ===== KAMPANYA =====
 function kampanyaCiz() {
   const alan = document.getElementById("kampanya-alani");
   const kapatilan = JSON.parse(localStorage.getItem("kapatilanKampanyalar") || "[]");
@@ -305,7 +304,7 @@ function kampanyaCiz() {
   if (yayinda.length === 0) { alan.innerHTML = ""; return; }
   alan.innerHTML = yayinda.map(k => {
     const urunAdlari = (k.urunler || [])
-      .map(id => urunler.find(u => u.id === id)?.ad)
+      .map(id => urunler.find(u => u.id === id)?.name) // u.ad yerine u.name
       .filter(Boolean)
       .join(" + ");
     return `
@@ -338,14 +337,14 @@ function kampanyaCiz() {
       const k = kampanyalar.find(x => x.id === banner.dataset.id);
       if (!k) return;
       const seciliUrunler = (k.urunler || []).map(id => urunler.find(u => u.id === id)).filter(Boolean);
-      const paketAdi = seciliUrunler.map(u => u.ad).join(" + ") || k.baslik;
+      const paketAdi = seciliUrunler.map(u => u.name).join(" + ") || k.baslik;
       sepet.push({
         id: "kampanya_" + k.id,
         ad: paketAdi,
         fiyat: k.fiyat,
         adet: 1,
         kampanya: true,
-        urunler: seciliUrunler.map(u => ({ ad: u.ad, fiyat: u.fiyat }))
+        urunler: seciliUrunler.map(u => ({ ad: u.name, fiyat: u.price }))
       });
       localStorage.setItem("sepet", JSON.stringify(sepet));
       sepetBarGuncelle();
@@ -354,13 +353,13 @@ function kampanyaCiz() {
   });
 }
 
-// ===== GERÇEK ZAMANLI DİNLEYİCİLER =====
-onSnapshot(query(collection(db, "menu_items"), orderBy("sira", "asc")), (snap) => {
+// ===== VERİ ÇEKME (SIRA HATASI DÜZELTİLDİ) =====
+onSnapshot(collection(db, "menu_items"), (snap) => {
   urunler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   urunleriCiz();
   kampanyaCiz();
 });
-onSnapshot(query(collection(db, "kategoriler"), orderBy("sira", "asc")), (snap) => {
+onSnapshot(collection(db, "kategoriler"), (snap) => {
   kategoriler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   kategoriNavCiz();
 });
