@@ -4,10 +4,11 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>RAMİZ KÖFTE BATMAN</title>
-<link rel="icon" href="favicon-32x32.png" />
-<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="shortcut icon" href="favicon-source.png">
 <style>
-  /* MEVCUT STİLİN KORUNDU + SADECE EKSİKLER EKLENDİ */
   :root{--siyah:#0a0a0a;--kart:#1a1a1a;--altin:#c9a227;--metin:#f5f5f5;--gri:#999}
   *{box-sizing:border-box}
   body{margin:0;background:var(--siyah);color:var(--metin);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding-bottom:90px}
@@ -16,11 +17,34 @@
   .logo span{color:var(--altin)}
   .top-bar nav a{color:var(--gri);text-decoration:none;font-size:13px;margin-left:14px}
   .top-bar nav a:hover{color:var(--altin)}
+
+  /* MASA KROKİSİ (prompt madde 4) */
+  .masa-krokisi{max-width:1000px;margin:0 auto;padding:20px 16px}
+  .masa-krokisi h2{text-align:center;margin:0 0 8px;font-size:22px;letter-spacing:2px}
+  .masa-krokisi h2 span{color:var(--altin)}
+  .masa-krokisi .alt-bilgi{text-align:center;color:var(--gri);font-size:13px;margin-bottom:20px}
+  .salon-secim{display:flex;gap:8px;justify-content:center;margin-bottom:20px}
+  .salon-secim button{background:var(--kart);color:var(--metin);border:1px solid #333;padding:10px 24px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600}
+  .salon-secim button.aktif{background:var(--altin);color:#000;border-color:var(--altin)}
+  .masa-harita{background:var(--kart);border:1px solid #222;border-radius:16px;padding:24px;position:relative;min-height:400px}
+  .masa-harita .baslik{text-align:center;color:var(--gri);font-size:12px;margin-bottom:16px;text-transform:uppercase;letter-spacing:2px}
+  .masa-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;max-width:600px;margin:0 auto}
+  .masa-kutu{background:#0f0f0f;border:2px solid #333;border-radius:12px;padding:20px 10px;text-align:center;cursor:pointer;transition:.2s;position:relative}
+  .masa-kutu:hover{border-color:var(--altin);transform:scale(1.05)}
+  .masa-kutu.secili{background:var(--altin);border-color:var(--altin);color:#000}
+  .masa-kutu .no{font-size:24px;font-weight:800;display:block}
+  .masa-kutu .etiket{font-size:11px;color:var(--gri);margin-top:4px;display:block}
+  .masa-kutu.secili .etiket{color:#000}
+  .masa-kutu.dolu{border-color:#553;opacity:.6;cursor:not-allowed}
+  .onay-btn{display:block;margin:20px auto 0;background:var(--altin);color:#000;border:none;padding:14px 40px;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer}
+  .onay-btn:disabled{background:#333;color:#666;cursor:not-allowed}
+
+  /* MENÜ (mevcut yapı korundu) */
   .menu-header{text-align:center;padding:24px 16px 16px;border-bottom:1px solid #222}
   .menu-header h1{margin:0;font-size:28px;letter-spacing:2px}
   .menu-header h1 span{color:var(--altin)}
-  .masa-secim{display:flex;gap:8px;justify-content:center;margin-top:12px}
-  .masa-secim select{background:var(--kart);color:var(--metin);border:1px solid #333;padding:8px 12px;border-radius:8px;font-size:13px}
+  .menu-header .masa-bilgi{color:var(--gri);font-size:13px;margin-top:8px}
+  .menu-header .masa-degistir{color:var(--altin);font-size:12px;text-decoration:underline;cursor:pointer;margin-left:6px}
   .kampanya-alani{padding:16px;max-width:1200px;margin:0 auto}
   .kampanya-banner{position:relative;border-radius:14px;overflow:hidden;border:1px solid #222;cursor:pointer}
   .kampanya-banner img{width:100%;height:220px;object-fit:cover;display:block}
@@ -50,52 +74,68 @@
   .sepet-bar strong{color:var(--altin)}
   .sepet-bar a{background:var(--altin);color:#000;padding:10px 20px;border-radius:8px;font-weight:600;text-decoration:none}
   .bos-mesaj{text-align:center;color:var(--gri);padding:40px 20px;font-size:14px}
+
   @media(max-width:600px){
     .urun-grid{grid-template-columns:repeat(2,1fr);gap:10px}
     .urun-ad{font-size:14px}
     .urun-aciklama{display:none}
     .menu-header h1{font-size:22px}
+    .masa-grid{grid-template-columns:repeat(3,1fr);gap:10px}
+    .masa-kutu{padding:14px 6px}
+    .masa-kutu .no{font-size:18px}
   }
 </style>
 </head>
 <body>
 
-<div class="top-bar">
-  <div class="logo">RAMİZ <span>KÖFTE</span></div>
-  <nav>
-    <a href="hakkimizda.html">Hakkımızda</a>
-    <a href="gecmis.html">Geçmiş</a>
-    <a href="kvkk.html">KVKK</a>
-  </nav>
+<!-- ===== MASA KROKİSİ EKRANI (prompt madde 4) ===== -->
+<div id="masa-ekrani">
+  <div class="masa-krokisi">
+    <h2>RAMİZ KÖFTE <span>BATMAN</span></h2>
+    <div class="alt-bilgi">Lütfen oturduğunuz masayı seçin</div>
+    <div class="salon-secim">
+      <button class="aktif" data-salon="Salon">Salon</button>
+      <button data-salon="Teras">Teras</button>
+    </div>
+    <div class="masa-harita">
+      <div class="baslik" id="harita-baslik">SALON</div>
+      <div class="masa-grid" id="masa-grid"></div>
+    </div>
+    <button class="onay-btn" id="masa-onay" disabled>Masayı Onayla ve Menüye Geç</button>
+  </div>
 </div>
 
-<header class="menu-header">
-  <h1>RAMİZ KÖFTE <span>BATMAN</span></h1>
-  <div class="masa-secim">
-    <select id="salon-secim">
-      <option value="Salon">Salon</option>
-      <option value="Teras">Teras</option>
-    </select>
-    <select id="masa-no">
-      <option>1</option><option>2</option><option>3</option><option>4</option>
-      <option>5</option><option>6</option><option>7</option><option>8</option>
-      <option>9</option><option>10</option>
-    </select>
+<!-- ===== MENÜ EKRANI (mevcut yapı) ===== -->
+<div id="menu-ekrani" style="display:none;">
+  <div class="top-bar">
+    <div class="logo">RAMİZ <span>KÖFTE</span></div>
+    <nav>
+      <a href="hakkimizda.html">Hakkımızda</a>
+      <a href="gecmis.html">Geçmiş</a>
+      <a href="kvkk.html">KVKK</a>
+    </nav>
   </div>
-  <div id="masa-bilgi" style="color:#999;font-size:12px;margin-top:6px;"></div>
-</header>
 
-<section class="kampanya-alani" id="kampanya-alani"></section>
+  <header class="menu-header">
+    <h1>RAMİZ KÖFTE <span>BATMAN</span></h1>
+    <div class="masa-bilgi" id="masa-bilgi">
+      Masa: <span id="aktif-masa">-</span>
+      <span class="masa-degistir" onclick="masaDegistir()">(Değiştir)</span>
+    </div>
+  </header>
 
-<nav class="kategori-nav" id="kategori-nav">
-  <button class="aktif" data-kat="tumu">Tümü</button>
-</nav>
+  <section class="kampanya-alani" id="kampanya-alani"></section>
 
-<section class="urun-grid" id="urun-grid"></section>
+  <nav class="kategori-nav" id="kategori-nav">
+    <button class="aktif" data-kat="tumu">Tümü</button>
+  </nav>
 
-<div class="sepet-bar">
-  <span>Sepet: <strong id="sepet-adet">0</strong> — <strong id="sepet-toplam">0</strong> ₺</span>
-  <a href="sepet.html">Sepete Git</a>
+  <section class="urun-grid" id="urun-grid"></section>
+
+  <div class="sepet-bar">
+    <span>Sepet: <strong id="sepet-adet">0</strong> — <strong id="sepet-toplam">0</strong> ₺</span>
+    <a href="sepet.html">Sepete Git</a>
+  </div>
 </div>
 
 <script type="module">
@@ -104,21 +144,91 @@ import { db, collection, onSnapshot, query, orderBy } from "./firebase-config.js
 let urunler = [];
 let kategoriler = [];
 let kampanyalar = [];
+let masalar = [];
 let aktifKategori = "tumu";
+let aktifSalon = "Salon";
+let seciliMasa = null;
 let sepet = JSON.parse(localStorage.getItem("sepet") || "[]");
 
-// MASA (mevcut akış korundu)
-function masaGuncelle() {
-  const salon = document.getElementById("salon-secim").value;
-  const no = Number(document.getElementById("masa-no").value);
-  localStorage.setItem("masa", JSON.stringify({ salon, no }));
-  document.getElementById("masa-bilgi").textContent = `Masa: ${salon} / ${no}`;
-}
-document.getElementById("salon-secim").addEventListener("change", masaGuncelle);
-document.getElementById("masa-no").addEventListener("change", masaGuncelle);
-masaGuncelle();
+// ===== MASA KROKİSİ =====
+function masaKrokisiCiz() {
+  const grid = document.getElementById("masa-grid");
+  document.getElementById("harita-baslik").textContent = aktifSalon.toUpperCase();
+  const salonMasalari = masalar
+    .filter(m => m.salon === aktifSalon)
+    .sort((a, b) => a.no - b.no);
 
-// SEPET BAR (mevcut)
+  if (salonMasalari.length === 0) {
+    // Varsayılan 12 masa (Firestore'da masa yoksa)
+    grid.innerHTML = Array.from({length: 12}, (_, i) => {
+      const no = i + 1;
+      return `<div class="masa-kutu" data-no="${no}">
+        <span class="no">${no}</span>
+        <span class="etiket">Masa</span>
+      </div>`;
+    }).join("");
+  } else {
+    grid.innerHTML = salonMasalari.map(m => `
+      <div class="masa-kutu ${m.dolu ? 'dolu' : ''}" data-no="${m.no}" data-id="${m.id}">
+        <span class="no">${m.no}</span>
+        <span class="etiket">${m.dolu ? 'Dolu' : 'Masa'}</span>
+      </div>
+    `).join("");
+  }
+
+  grid.querySelectorAll(".masa-kutu").forEach(kutu => {
+    if (kutu.classList.contains("dolu")) return;
+    kutu.onclick = () => {
+      grid.querySelectorAll(".masa-kutu").forEach(k => k.classList.remove("secili"));
+      kutu.classList.add("secili");
+      seciliMasa = { salon: aktifSalon, no: Number(kutu.dataset.no), id: kutu.dataset.id || null };
+      document.getElementById("masa-onay").disabled = false;
+    };
+  });
+}
+
+document.querySelectorAll(".salon-secim button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".salon-secim button").forEach(b => b.classList.remove("aktif"));
+    btn.classList.add("aktif");
+    aktifSalon = btn.dataset.salon;
+    seciliMasa = null;
+    document.getElementById("masa-onay").disabled = true;
+    masaKrokisiCiz();
+  };
+});
+
+document.getElementById("masa-onay").onclick = () => {
+  if (!seciliMasa) return;
+  localStorage.setItem("masa", JSON.stringify(seciliMasa));
+  document.getElementById("masa-ekrani").style.display = "none";
+  document.getElementById("menu-ekrani").style.display = "block";
+  document.getElementById("aktif-masa").textContent = `${seciliMasa.salon} / ${seciliMasa.no}`;
+  window.scrollTo(0, 0);
+};
+
+window.masaDegistir = function() {
+  document.getElementById("menu-ekrani").style.display = "none";
+  document.getElementById("masa-ekrani").style.display = "block";
+  document.getElementById("masa-onay").disabled = true;
+  seciliMasa = null;
+  masaKrokisiCiz();
+};
+
+// Daha önce masa seçilmişse direkt menüye git
+const kayitliMasa = localStorage.getItem("masa");
+if (kayitliMasa) {
+  try {
+    const m = JSON.parse(kayitliMasa);
+    if (m.salon && m.no) {
+      document.getElementById("masa-ekrani").style.display = "none";
+      document.getElementById("menu-ekrani").style.display = "block";
+      document.getElementById("aktif-masa").textContent = `${m.salon} / ${m.no}`;
+    }
+  } catch (e) {}
+}
+
+// ===== SEPET BAR =====
 function sepetBarGuncelle() {
   const s = JSON.parse(localStorage.getItem("sepet") || "[]");
   document.getElementById("sepet-adet").textContent = s.reduce((t,u)=>t+(u.adet||1),0);
@@ -134,7 +244,7 @@ function sepeteEkle(urun) {
   sepetBarGuncelle();
 }
 
-// KATEGORİ (mevcut)
+// ===== KATEGORİ =====
 function kategoriNavCiz() {
   const nav = document.getElementById("kategori-nav");
   nav.innerHTML = `<button class="${aktifKategori==="tumu"?"aktif":""}" data-kat="tumu">Tümü</button>`;
@@ -155,7 +265,7 @@ function kategoriNavCiz() {
   });
 }
 
-// ÜRÜNLER (mevcut)
+// ===== ÜRÜNLER =====
 function urunleriCiz() {
   const grid = document.getElementById("urun-grid");
   const aktifUrunler = urunler.filter(u => u.aktif !== false);
@@ -187,23 +297,30 @@ function urunleriCiz() {
   });
 }
 
-// KAMPANYA (prompt eksikleri eklendi: X ile kapatma + tek paket sepete ekleme)
+// ===== KAMPANYA (tek paket — prompt madde 5) =====
 function kampanyaCiz() {
   const alan = document.getElementById("kampanya-alani");
   const kapatilan = JSON.parse(localStorage.getItem("kapatilanKampanyalar") || "[]");
   const yayinda = kampanyalar.filter(k => k.yayinda === true && !kapatilan.includes(k.id));
   if (yayinda.length === 0) { alan.innerHTML = ""; return; }
-  alan.innerHTML = yayinda.map(k => `
+  alan.innerHTML = yayinda.map(k => {
+    const urunAdlari = (k.urunler || [])
+      .map(id => urunler.find(u => u.id === id)?.ad)
+      .filter(Boolean)
+      .join(" + ");
+    return `
     <div class="kampanya-banner" data-id="${k.id}">
       <button class="kampanya-kapat" data-kapat="${k.id}">×</button>
       ${k.gorsel ? `<img src="${k.gorsel}" alt="${k.baslik}" />` : ""}
       <div class="kampanya-overlay">
         <h2>${k.baslik}</h2>
-        <p>${k.aciklama || ''}</p>
+        <p>${urunAdlari || k.aciklama || ''}</p>
         <span class="kampanya-fiyat">${k.fiyat} ₺</span>
       </div>
     </div>
-  `).join("");
+  `;
+  }).join("");
+
   alan.querySelectorAll(".kampanya-kapat").forEach(btn => {
     btn.onclick = (e) => {
       e.stopPropagation();
@@ -214,15 +331,17 @@ function kampanyaCiz() {
       kampanyaCiz();
     };
   });
+
   alan.querySelectorAll(".kampanya-banner").forEach(banner => {
     banner.onclick = (e) => {
       if (e.target.classList.contains("kampanya-kapat")) return;
       const k = kampanyalar.find(x => x.id === banner.dataset.id);
       if (!k) return;
       const seciliUrunler = (k.urunler || []).map(id => urunler.find(u => u.id === id)).filter(Boolean);
+      const paketAdi = seciliUrunler.map(u => u.ad).join(" + ") || k.baslik;
       sepet.push({
         id: "kampanya_" + k.id,
-        ad: `🎯 ${k.baslik}`,
+        ad: paketAdi,
         fiyat: k.fiyat,
         adet: 1,
         kampanya: true,
@@ -230,15 +349,16 @@ function kampanyaCiz() {
       });
       localStorage.setItem("sepet", JSON.stringify(sepet));
       sepetBarGuncelle();
-      alert(`"${k.baslik}" kampanyası sepete eklendi!`);
+      alert(`"${paketAdi}" kampanyası tek paket olarak sepete eklendi!`);
     };
   });
 }
 
-// GERÇEK ZAMANLI (mevcut)
-onSnapshot(query(collection(db, "urunler"), orderBy("sira", "asc")), (snap) => {
+// ===== GERÇEK ZAMANLI DİNLEYİCİLER =====
+onSnapshot(query(collection(db, "menu_items"), orderBy("sira", "asc")), (snap) => {
   urunler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   urunleriCiz();
+  kampanyaCiz();
 });
 onSnapshot(query(collection(db, "kategoriler"), orderBy("sira", "asc")), (snap) => {
   kategoriler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -248,6 +368,13 @@ onSnapshot(collection(db, "kampanyalar"), (snap) => {
   kampanyalar = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   kampanyaCiz();
 });
+onSnapshot(collection(db, "masalar"), (snap) => {
+  masalar = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  masaKrokisiCiz();
+});
+
+// Başlangıç
+masaKrokisiCiz();
 </script>
 
 </body>
