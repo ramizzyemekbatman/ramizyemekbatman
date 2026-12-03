@@ -183,6 +183,34 @@ document.getElementById("siparis-btn").onclick = async () => {
     if (window.ramizMasa) window.ramizMasa.sec();
     return;
   }
+
+  /* --- Servis saati --- */
+  const saat = new Date().getHours();
+  if (saat < 10 || saat >= 22) {
+    alert("Şu an sipariş saatleri dışındayız.\nHer gün 10:00 – 22:00 arası sipariş alıyoruz. 🕙");
+    return;
+  }
+
+  /* --- Aynı masadan çok hızlı sipariş engeli (3 dk) --- */
+  const sonSiparis = Number(localStorage.getItem("ramiz_son_siparis") || 0);
+  const sonMasa = localStorage.getItem("ramiz_son_siparis_masa") || "";
+  const masaNo = String(masa.no || "");
+  if (sonMasa === masaNo && Date.now() - sonSiparis < 180000) {
+    const kalan = Math.ceil((180000 - (Date.now() - sonSiparis)) / 1000);
+    alert(`Bu masadan az önce sipariş verildi.\nLütfen ${kalan} saniye sonra tekrar deneyin. ⏳`);
+    return;
+  }
+
+  /* --- Konum durumu --- */
+  let konumDurum = "bilinmiyor", konumMesafe = null;
+  try {
+    const kb = JSON.parse(localStorage.getItem("ramiz_konum") || "null");
+    if (kb && kb.ok) {
+      konumMesafe = kb.mesafe;
+      konumDurum = kb.mesafe <= 500 ? "icerde" : "disarda";
+    }
+  } catch (e) {}
+
   const toplam = sepet.reduce((t, u) => t + (Number(u.fiyat) || 0) * (u.adet || 1), 0);
 
   // Prompt madde 6: Sipariş kaydında kampanya fiyatı ve ürün bilgileri o anki haliyle saklanır
@@ -201,8 +229,12 @@ document.getElementById("siparis-btn").onclick = async () => {
       urunler: siparisUrunleri,
       toplam,
       not: (document.getElementById("siparis-notu")?.value || "").trim().slice(0, 200),
-      durum: "beklemede"
+      konumDurum,
+      konumMesafe,
+      durum: konumDurum === "icerde" ? "beklemede" : "onay_bekliyor"
     });
+    localStorage.setItem("ramiz_son_siparis", String(Date.now()));
+    localStorage.setItem("ramiz_son_siparis_masa", masaNo);
     sepet = [];
     localStorage.setItem("sepet", "[]");
     sepetCiz();
