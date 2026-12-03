@@ -1024,6 +1024,10 @@ function siparisTablosuCiz() {
           ? `<span style="color:#ff8a80;font-size:11px;">📍 ${s.konumMesafe != null ? s.konumMesafe + " m — DIŞARIDA" : "dışarıda"}</span>`
           : `<span style="color:#fc6;font-size:11px;">⚠️ konum yok</span>`);
 
+    const tekrarEtiket = s.tekrarSiparis
+      ? `<div style="color:#ffab40;font-size:11px;">🔁 aynı masadan tekrar sipariş</div>`
+      : "";
+
     const bolumler = s.bolumler || [];
     const bolBilgi = bolumler.length
       ? `<div style="color:#8ab;font-size:11px;margin-top:3px;">${bolumler.length} parça: ` +
@@ -1045,6 +1049,7 @@ function siparisTablosuCiz() {
       <td>${odemeSecici(s)}</td>
       <td class="${durumClass}">${onayBekliyor ? "onay bekliyor" : durum}${gecikmis ? " ⏰" : ""}
         <div style="margin-top:2px;">${konumEtiket}</div>
+        ${tekrarEtiket}
       </td>
       <td>${tarih}</td>
       <td>
