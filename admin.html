@@ -217,6 +217,25 @@
   </table>
 </div>
 
+<!-- SALT OKUNUR RAPOR (izleyici hesabi) -->
+<div id="sec-rapor" style="display:none;">
+  <h2>Satış Raporu</h2>
+  <p style="color:#888;font-size:13px;margin:0 0 16px;">
+    Görüntüleme yetkisi — bu hesap hiçbir değişiklik yapamaz.
+  </p>
+  <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+    <div class="ozet-kutu"><span>Bugünkü Ciro</span><b id="rapor-gunluk-ciro">0 ₺</b></div>
+    <div class="ozet-kutu"><span>Bugünkü Sipariş</span><b id="rapor-gunluk-adet">0</b></div>
+    <div class="ozet-kutu"><span>Bu Ay Ciro</span><b id="rapor-aylik-ciro">0 ₺</b></div>
+    <div class="ozet-kutu"><span>Bu Ay Sipariş</span><b id="rapor-aylik-adet">0</b></div>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:12px;">
+    <div class="ozet-kutu"><span>💰 Nakit (bugün)</span><b id="rapor-nakit">0 ₺</b></div>
+    <div class="ozet-kutu"><span>💳 Kredi Kartı (bugün)</span><b id="rapor-kart">0 ₺</b></div>
+    <div class="ozet-kutu"><span>🍽️ Yemek Kartı (bugün)</span><b id="rapor-yemek">0 ₺</b></div>
+  </div>
+</div>
+
 <!-- TAKVİM / GÜNLÜK RAPOR -->
 <div id="sec-takvim" style="display:none;">
   <h2>Takvim · Günlük Rapor</h2>
@@ -330,7 +349,7 @@ import {
   getKampanyalar, addKampanya, updateKampanya, deleteKampanya,
   getMasalar, addMasa, updateMasa, deleteMasa,
   auth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
-  setPersistence, browserSessionPersistence,
+  setPersistence, browserSessionPersistence, browserLocalPersistence,
   uploadImage,
   collection, onSnapshot, query, orderBy, deleteDoc, doc, addDoc, getDoc,
   setDoc, updateDoc
@@ -380,6 +399,18 @@ function panelAc() {
   }
 }
 
+const IZLEYICI_EPOSTA = "izleyici@ramizkofte.com";
+let kullaniciRol = "admin";
+
+async function rolYukle(user) {
+  try {
+    const snap = await getDoc(doc(db, "users", user.uid));
+    kullaniciRol = snap.exists() ? (snap.data().rol || "izleyici") : "izleyici";
+  } catch (e) {
+    kullaniciRol = "izleyici";
+  }
+}
+
 window.girisYap = async function () {
   const eposta = document.getElementById("email-input").value.trim();
   const sifre = document.getElementById("sifre-input").value;
@@ -387,7 +418,8 @@ window.girisYap = async function () {
   hata.textContent = "";
   if (!eposta || !sifre) { hata.textContent = "E-posta ve şifre gerekli."; return; }
   try {
-    await setPersistence(auth, browserSessionPersistence);
+    const kaliciMi = eposta.toLowerCase() === IZLEYICI_EPOSTA;
+    await setPersistence(auth, kaliciMi ? browserLocalPersistence : browserSessionPersistence);
     await signInWithEmailAndPassword(auth, eposta, sifre);
   } catch (e) {
     const mesajlar = {
@@ -406,9 +438,14 @@ window.cikisYap = async function () {
   await signOut(auth);
 };
 
-onAuthStateChanged(auth, (user) => {
+onAuthStateChanged(auth, async (user) => {
   if (user) {
-    panelAc();
+    await rolYukle(user);
+    if (kullaniciRol === "admin") {
+      panelAc();
+    } else {
+      izleyiciModu();
+    }
   } else {
     document.getElementById("admin-icerik").style.display = "none";
     document.getElementById("giris-ekrani").style.display = "block";
@@ -420,6 +457,55 @@ onAuthStateChanged(auth, (user) => {
     if (e.key === "Enter") window.girisYap();
   });
 });
+
+/* ===== İZLEYİCİ (SALT OKUNUR) MOD ===== */
+let izleyiciDinleyiciBasladi = false;
+
+function izleyiciModu() {
+  document.getElementById("giris-ekrani").style.display = "none";
+  document.getElementById("admin-icerik").style.display = "block";
+
+  document.querySelectorAll(".admin-nav button, .admin-nav a").forEach(el => { el.style.display = "none"; });
+
+  ["menu", "kategori", "kampanya", "masa", "siparis", "takvim", "personel"].forEach(x => {
+    const el = document.getElementById("sec-" + x);
+    if (el) el.style.display = "none";
+  });
+  const rapor = document.getElementById("sec-rapor");
+  if (rapor) rapor.style.display = "block";
+
+  if (!izleyiciDinleyiciBasladi) {
+    izleyiciDinleyiciBasladi = true;
+    onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc")), (snap) => {
+      siparisler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      raporCiz();
+    }, (err) => {
+      console.warn("Siparişler okunamadı:", err.message);
+      const el = document.getElementById("rapor-gunluk-ciro");
+      if (el) el.textContent = "yetki yok";
+    });
+  }
+}
+
+function raporCiz() {
+  const now = new Date();
+  const gunBasi = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const ayBasi = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  const t = s => Number(s.toplam != null ? s.toplam : s.total) || 0;
+
+  const gunluk = siparisler.filter(s => (Number(s.createdAt) || 0) >= gunBasi);
+  const aylik = siparisler.filter(s => (Number(s.createdAt) || 0) >= ayBasi);
+  const dag = odemeDagilimi(gunluk);
+
+  const yaz = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  yaz("rapor-gunluk-ciro", gunluk.reduce((a, s) => a + t(s), 0).toLocaleString("tr-TR") + " ₺");
+  yaz("rapor-gunluk-adet", gunluk.length);
+  yaz("rapor-aylik-ciro", aylik.reduce((a, s) => a + t(s), 0).toLocaleString("tr-TR") + " ₺");
+  yaz("rapor-aylik-adet", aylik.length);
+  yaz("rapor-nakit", dag.nakit.toLocaleString("tr-TR") + " ₺");
+  yaz("rapor-kart", dag.kart.toLocaleString("tr-TR") + " ₺");
+  yaz("rapor-yemek", dag.yemek_karti.toLocaleString("tr-TR") + " ₺");
+}
 
 // ===== SEKMELER =====
 window.sekmeAc = function(s) {
