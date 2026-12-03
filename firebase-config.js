@@ -10,6 +10,9 @@ import {
 import {
   getStorage, ref, uploadString, deleteObject, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+import {
+  getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDv5jWpxAdeZ-MLWnOgJ-TkFbDQP4hn9Qs",
@@ -23,6 +26,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const storage = getStorage(app);
+const auth = getAuth(app);
 
 // ===== MEVCUT KOLEKSİYONLAR (korundu) =====
 const COLLECTIONS = {
@@ -418,7 +422,10 @@ function dinleMasalar(callback) {
 // EXPORT
 // ===========================================================
 export {
-  db, storage, COLLECTIONS, DEFAULT_ADMIN_PASSWORD,
+  db, storage, auth, COLLECTIONS, DEFAULT_ADMIN_PASSWORD,
+
+  // Auth (admin girişi)
+  signInWithEmailAndPassword, signOut, onAuthStateChanged,
 
   // Storage
   uploadImage, deleteImage,
