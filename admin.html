@@ -75,7 +75,8 @@
 <!-- GİRİŞ EKRANI -->
 <div id="giris-ekrani">
   <h1>RAMİZ KÖFTE <span>ADMİN</span></h1>
-  <input type="password" id="sifre-input" placeholder="Admin şifresi" />
+  <input type="email" id="email-input" placeholder="E-posta" autocomplete="username" />
+  <input type="password" id="sifre-input" placeholder="Şifre" autocomplete="current-password" />
   <button onclick="girisYap()">Giriş Yap</button>
   <div class="hata" id="giris-hata"></div>
 </div>
@@ -90,6 +91,7 @@
   <button id="sekme-masa" onclick="sekmeAc('masa')">Masalar</button>
   <button id="sekme-siparis" onclick="sekmeAc('siparis')">Siparişler</button>
   <a href="index.html">← Siteye Dön</a>
+  <button onclick="cikisYap()" style="color:#f66;">Çıkış</button>
 </nav>
 
 <!-- MENÜ YÖNETİMİ -->
@@ -192,7 +194,7 @@ import {
   getOrders, updateOrder, deleteOrder,
   getKampanyalar, addKampanya, updateKampanya, deleteKampanya,
   getMasalar, addMasa, updateMasa, deleteMasa,
-  getAdminPassword,
+  auth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
   uploadImage,
   collection, onSnapshot, query, orderBy, deleteDoc, doc, addDoc
 } from "./firebase-config.js";
@@ -227,20 +229,56 @@ const uKategori= u => (u && (u.category || u.kategoriId)) || "";
 const uAciklama= u => (u && (u.desc || u.aciklama)) || "";
 const katEtiket = id => { const k = KATEGORILER.find(x => x.id === id); return k ? k.ad : "-"; };
 
-// ===== GİRİŞ =====
-window.girisYap = async function() {
-  const input = document.getElementById("sifre-input").value;
-  const dogru = await getAdminPassword();
-  if (input === dogru) {
-    document.getElementById("giris-ekrani").style.display = "none";
-    document.getElementById("admin-icerik").style.display = "block";
+// ===== GİRİŞ (Firebase Authentication) =====
+let dinleyiciBasladi = false;
+
+function panelAc() {
+  document.getElementById("giris-ekrani").style.display = "none";
+  document.getElementById("admin-icerik").style.display = "block";
+  if (!dinleyiciBasladi) {
+    dinleyiciBasladi = true;
     dinleyicileriBaslat();
-  } else {
-    document.getElementById("giris-hata").textContent = "Hatalı şifre!";
+  }
+}
+
+window.girisYap = async function () {
+  const eposta = document.getElementById("email-input").value.trim();
+  const sifre = document.getElementById("sifre-input").value;
+  const hata = document.getElementById("giris-hata");
+  hata.textContent = "";
+  if (!eposta || !sifre) { hata.textContent = "E-posta ve şifre gerekli."; return; }
+  try {
+    await signInWithEmailAndPassword(auth, eposta, sifre);
+  } catch (e) {
+    const mesajlar = {
+      "auth/invalid-credential": "E-posta veya şifre hatalı.",
+      "auth/user-not-found": "Böyle bir kullanıcı yok.",
+      "auth/wrong-password": "Şifre hatalı.",
+      "auth/too-many-requests": "Çok fazla deneme. Biraz bekleyin.",
+      "auth/invalid-email": "E-posta geçersiz.",
+      "auth/operation-not-allowed": "E-posta/şifre girişi Firebase'de kapalı."
+    };
+    hata.textContent = mesajlar[e.code] || ("Giriş hatası: " + e.message);
   }
 };
-document.getElementById("sifre-input").addEventListener("keypress", e => {
-  if (e.key === "Enter") window.girisYap();
+
+window.cikisYap = async function () {
+  await signOut(auth);
+};
+
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    panelAc();
+  } else {
+    document.getElementById("admin-icerik").style.display = "none";
+    document.getElementById("giris-ekrani").style.display = "block";
+  }
+});
+
+["sifre-input", "email-input"].forEach(id => {
+  document.getElementById(id).addEventListener("keypress", e => {
+    if (e.key === "Enter") window.girisYap();
+  });
 });
 
 // ===== SEKMELER =====
