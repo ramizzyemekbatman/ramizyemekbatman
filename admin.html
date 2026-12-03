@@ -215,7 +215,7 @@ import {
   auth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
   setPersistence, browserSessionPersistence,
   uploadImage,
-  collection, onSnapshot, query, orderBy, deleteDoc, doc, addDoc
+  collection, onSnapshot, query, orderBy, deleteDoc, doc, addDoc, getDoc
 } from "./firebase-config.js";
 
 let urunler = [];
@@ -257,6 +257,7 @@ function panelAc() {
   if (!dinleyiciBasladi) {
     dinleyiciBasladi = true;
     dinleyicileriBaslat();
+    silmeSifresiniYukle();
   }
 }
 
@@ -628,7 +629,21 @@ window.masaSil = async function(id) {
 
 // ===== SİPARİŞLER =====
 const GECIKME_MS = 10 * 60 * 1000;   // 10 dakika
-const SILME_SIFRESI = "4050";        // sipariş silme şifresi (4 hane)
+
+// Silme şifresi Firestore'da kilitli tutulur (koleksiyon: users, doküman: _ayar)
+// Sadece giriş yapmış admin okuyabilir; sayfa kaynağında görünmez.
+let silmeSifresi = "4050";
+
+async function silmeSifresiniYukle() {
+  try {
+    const snap = await getDoc(doc(db, "users", "_ayar"));
+    if (snap.exists() && snap.data().kod) {
+      silmeSifresi = String(snap.data().kod).trim();
+    }
+  } catch (e) {
+    console.warn("Silme şifresi okunamadı, varsayılan kullanılıyor.");
+  }
+}
 
 function siparisBekleyenler() {
   return siparisler.filter(s => (s.durum || "beklemede") === "beklemede");
@@ -699,7 +714,7 @@ window.siparisDurum = async function(id, durum) {
 window.siparisSil = async function(id) {
   const kod = prompt("Siparişi silmek için 4 haneli şifre:");
   if (kod === null) return;
-  if (String(kod).trim() !== SILME_SIFRESI) {
+  if (String(kod).trim() !== silmeSifresi) {
     alert("Hatalı şifre. Sipariş silinmedi.");
     return;
   }
