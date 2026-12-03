@@ -106,6 +106,7 @@
     <button type="submit" id="u-kaydet-btn">Ekle</button>
     <button type="button" id="u-iptal-btn" class="iptal" style="display:none;" onclick="urunIptal()">İptal</button>
   </form>
+  <p id="urun-ozet" style="font-size:13px;color:#888;margin:0 0 12px;"></p>
   <table>
     <thead><tr><th>Foto</th><th>Ad</th><th>Fiyat</th><th>Kategori</th><th>Durum</th><th>İşlem</th></tr></thead>
     <tbody id="urun-tablo-body"></tbody>
@@ -252,12 +253,14 @@ window.sekmeAc = function(s) {
 
 // ===== GERÇEK ZAMANLI DİNLEYİCİLER =====
 function dinleyicileriBaslat() {
-  onSnapshot(query(collection(db, "menu_items"), orderBy("sira", "asc")), (snap) => {
-    urunler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  onSnapshot(collection(db, "menu_items"), (snap) => {
+    urunler = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (Number(a.sira) || 0) - (Number(b.sira) || 0) ||
+                      uAd(a).localeCompare(uAd(b), "tr"));
     urunTablosuCiz();
     kampanyaUrunSecimCiz();
   });
-  onSnapshot(query(collection(db, "kategoriler"), orderBy("sira", "asc")), (snap) => {
+  onSnapshot(collection(db, "kategoriler"), (snap) => {
     kategoriler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     kategoriSelectDoldur();
     kategoriTablosuCiz();
@@ -314,6 +317,7 @@ document.getElementById("urun-form").onsubmit = async (e) => {
   const kategoriId = document.getElementById("u-kategori").value;
   const sira = Number(document.getElementById("u-sira").value) || 0;
   if (!ad || !kategoriId || isNaN(fiyat)) { alert("Ad, kategori ve fiyat zorunlu."); return; }
+  const mevcutUrun = duzenlenenUrunId ? urunler.find(x => x.id === duzenlenenUrunId) : null;
   const data = {
     name: ad,
     desc: aciklama,
@@ -321,7 +325,7 @@ document.getElementById("urun-form").onsubmit = async (e) => {
     category: kategoriId,
     sira,
     photo: yuklenenUrunFoto || "",
-    aktif: true
+    aktif: mevcutUrun ? (mevcutUrun.aktif !== false) : true
   };
   try {
     if (duzenlenenUrunId) await updateMenuItem(duzenlenenUrunId, data);
@@ -380,16 +384,20 @@ window.urunPasifYap = async function(id) {
 };
 function urunTablosuCiz() {
   const tbody = document.getElementById("urun-tablo-body");
+  const ozet = document.getElementById("urun-ozet");
+  const aktifSayi = urunler.filter(u => u.aktif !== false).length;
+  if (ozet) ozet.textContent = `${urunler.length} ürün · ${aktifSayi} aktif · ${urunler.length - aktifSayi} pasif`;
   tbody.innerHTML = urunler.map(u => {
-    return `<tr>
-      <td><img src="${uFoto(u)}" alt="" /></td>
+    const aktif = u.aktif !== false;
+    return `<tr${aktif ? "" : ' style="opacity:.55;"'}>
+      <td><img src="${uFoto(u)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;" /></td>
       <td>${uAd(u)}</td>
       <td>${uFiyat(u)} ₺</td>
       <td>${katEtiket(uKategori(u))}</td>
-      <td>${u.aktif === false ? "Pasif" : "Aktif"}</td>
+      <td>${aktif ? "🟢 Aktif" : "🔴 Pasif"}</td>
       <td>
         <button onclick="urunDuzenle('${u.id}')">Düzenle</button>
-        <button onclick="urunPasifYap('${u.id}')">${u.aktif === false ? "Aktif Yap" : "Pasif Yap"}</button>
+        <button onclick="urunPasifYap('${u.id}')">${aktif ? "Pasife Al" : "Aktife Al"}</button>
         <button onclick="urunSil('${u.id}')">Sil</button>
       </td>
     </tr>`;
