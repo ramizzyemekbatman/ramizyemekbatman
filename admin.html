@@ -43,8 +43,7 @@
   .afis-alt .marka{font-weight:800;letter-spacing:2px;color:var(--altin);font-size:14px}
   .afis-alt .fiyat{font-size:26px;font-weight:800;color:#fff}
   .siparis-yeni{background:#2a2010!important;animation:pulse 1s infinite}
-  .ozet-kutu{flex:1 1 150px;background:var(--kart);border:1px solid #222;border-radius:12px;padding:14px 16px}
-  .ozet-kutu span{display:block;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:#888;margin-bottom:6px}
+  .ozet-kutu{flex:1 1 150px;background:var(--kart);border:1px solid #222;border-radius:12px;padding:14px 16px}  .ozet-kutu span{display:block;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:#888;margin-bottom:6px}
   .ozet-kutu b{font-size:21px;color:var(--altin);font-weight:800}
   .ozet-kutu.uyari{border-color:#a8322d}
   .ozet-kutu.uyari b{color:#ff6b6b}
@@ -97,6 +96,10 @@
   <button id="sekme-kampanya" onclick="sekmeAc('kampanya')">Kampanyalar</button>
   <button id="sekme-masa" onclick="sekmeAc('masa')">Masalar</button>
   <button id="sekme-siparis" onclick="sekmeAc('siparis')">Siparişler</button>
+  <button id="notif-btn" onclick="bildirimPanelAc()" style="position:relative;">
+    🔔 Bildirimler
+    <span id="notif-badge" style="display:none;position:absolute;top:-7px;right:-7px;background:#a8322d;color:#fff;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:none;align-items:center;justify-content:center;padding:0 5px;">0</span>
+  </button>
   <a href="index.html">← Siteye Dön</a>
   <button onclick="cikisYap()" style="color:#f66;">Çıkış</button>
 </nav>
@@ -207,6 +210,15 @@
 </div>
 
 </div><!-- admin-icerik -->
+
+<!-- BİLDİRİM PANELİ -->
+<div id="notif-panel" style="display:none;position:fixed;top:70px;right:20px;width:330px;max-height:65vh;overflow:auto;background:var(--kart);border:1px solid #333;border-radius:12px;z-index:900;box-shadow:0 18px 40px rgba(0,0,0,.5);">
+  <div style="padding:14px 16px;border-bottom:1px solid #222;display:flex;justify-content:space-between;align-items:center;">
+    <b style="font-size:13px;letter-spacing:.06em;">BEKLEYEN SİPARİŞLER</b>
+    <button onclick="bildirimPanelKapat()" style="background:none;border:none;color:#888;font-size:18px;cursor:pointer;line-height:1;">×</button>
+  </div>
+  <div id="notif-list" style="padding:6px 0;"></div>
+</div>
 
 <audio id="bildirim-ses" src="bildirim.mp3" preload="auto"></audio>
 
@@ -341,6 +353,7 @@ function dinleyicileriBaslat() {
   onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc")), (snap) => {
     siparisler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     siparisTablosuCiz();
+    bildirimleriCiz();
     let yeni = false;
     siparisler.forEach(s => {
       if (!bilinenSiparisler.has(s.id) && s.durum === "beklemede") yeni = true;
@@ -848,6 +861,7 @@ function siparisTablosuCiz() {
     </tr>`;
   }).join("");
   siparisOzetCiz();
+  bildirimleriCiz();
 }
 
 window.siparisDurum = async function(id, durum) {
@@ -880,6 +894,66 @@ setTimeout(function () {
   const panel = document.getElementById("admin-icerik");
   if (panel && panel.style.display !== "none") siparisTablosuCiz();
 }, 1500);
+/* ===== BİLDİRİMLER ===== */
+let sonHatirlatma = 0;
+
+function bildirimleriCiz() {
+  const bekleyen = siparisler.filter(s => (s.durum || "beklemede") === "beklemede");
+  const hazirlanan = siparisler.filter(s => s.durum === "hazirlaniyor");
+
+  const badge = document.getElementById("notif-badge");
+  if (badge) {
+    const toplam = bekleyen.length + hazirlanan.length;
+    badge.textContent = toplam;
+    badge.style.display = toplam ? "flex" : "none";
+  }
+
+  const list = document.getElementById("notif-list");
+  if (!list) return;
+
+  if (!bekleyen.length && !hazirlanan.length) {
+    list.innerHTML = `<div style="padding:18px 16px;color:#888;font-size:13px;">Bekleyen sipariş yok.</div>`;
+    return;
+  }
+
+  function satir(s, tip) {
+    const dk = s.createdAt ? Math.floor((Date.now() - Number(s.createdAt)) / 60000) : 0;
+    const urunler = (s.urunler || s.items || []).map(u => `${u.ad || u.name} x${u.adet || u.qty || 1}`).join(", ");
+    const renk = tip === "beklemede" ? (dk >= 10 ? "#ff6b6b" : "#fc6") : "#6ac";
+    return `<div style="padding:11px 16px;border-bottom:1px solid #1e1e1e;font-size:13px;">
+      <div style="display:flex;justify-content:space-between;gap:8px;">
+        <b>Masa ${(s.masa && s.masa.no) || s.masaNo || "?"}</b>
+        <span style="color:${renk};font-weight:600;">${tip === "beklemede" ? "BEKLİYOR" : "HAZIRLANIYOR"} · ${dk} dk</span>
+      </div>
+      <div style="color:#999;font-size:12px;margin-top:3px;">${urunler}</div>
+    </div>`;
+  }
+
+  list.innerHTML =
+    bekleyen.map(s => satir(s, "beklemede")).join("") +
+    hazirlanan.map(s => satir(s, "hazirlaniyor")).join("");
+}
+
+window.bildirimPanelAc = function () {
+  const p = document.getElementById("notif-panel");
+  p.style.display = (p.style.display === "block") ? "none" : "block";
+};
+window.bildirimPanelKapat = function () {
+  document.getElementById("notif-panel").style.display = "none";
+};
+
+/* Bekleyen sipariş varken 60 saniyede bir hatırlatma sesi */
+setInterval(function () {
+  const panel = document.getElementById("admin-icerik");
+  if (!panel || panel.style.display === "none") return;
+  const bekleyen = siparisler.filter(s => (s.durum || "beklemede") === "beklemede");
+  if (!bekleyen.length) return;
+  if (Date.now() - sonHatirlatma < 60000) return;
+  sonHatirlatma = Date.now();
+  const ses = document.getElementById("bildirim-ses");
+  if (ses) { ses.volume = 1; ses.currentTime = 0; ses.play().catch(() => {}); }
+}, 15000);
+
 </script>
 
 </body>
