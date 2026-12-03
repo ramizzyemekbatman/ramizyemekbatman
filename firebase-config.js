@@ -45,29 +45,45 @@ const DEFAULT_ADMIN_PASSWORD = 'ramiz2026';
 // ===========================================================
 // STORAGE — FOTOĞRAF YÜKLEME (mevcut, korundu)
 // ===========================================================
+// Fotoğrafı tarayıcıda küçültüp data URL olarak döndürür (Storage gerekmez)
+function gorselKucult(dataUrl, maxKenar = 1000, kalite = 0.82) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        let w = img.width, h = img.height;
+        const oran = Math.min(1, maxKenar / Math.max(w, h));
+        w = Math.max(1, Math.round(w * oran));
+        h = Math.max(1, Math.round(h * oran));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', kalite));
+      } catch (err) { reject(err); }
+    };
+    img.onerror = () => reject(new Error('Görsel açılamadı'));
+    img.src = dataUrl;
+  });
+}
+
 async function uploadImage(dataUrl, path = 'menu') {
   try {
-    const filename = `${path}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
-    const storageRef = ref(storage, filename);
-    const base64 = dataUrl.split(',')[1];
-    await uploadString(storageRef, base64, 'base64', { contentType: 'image/jpeg' });
-    const url = await getDownloadURL(storageRef);
-    return { url, path: filename };
+    // Zaten küçükse olduğu gibi bırak
+    const kucultulmus = await gorselKucult(dataUrl);
+    return { url: kucultulmus, path: null };
   } catch (e) {
-    console.error('Fotoğraf yüklenemedi:', e);
+    console.error('Fotoğraf işlenemedi:', e);
     return null;
   }
 }
 
 async function deleteImage(path) {
-  if (!path) return false;
-  try {
-    await deleteObject(ref(storage, path));
-    return true;
-  } catch (e) {
-    console.error('Fotoğraf silinemedi:', e);
-    return false;
-  }
+  // Data URL kullanıldığı için silinecek dosya yok
+  return true;
 }
 
 // ===========================================================
