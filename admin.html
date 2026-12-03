@@ -85,6 +85,10 @@
   <h1>RAMİZ KÖFTE <span>ADMİN</span></h1>
   <input type="email" id="email-input" placeholder="E-posta" autocomplete="username" />
   <input type="password" id="sifre-input" placeholder="Şifre" autocomplete="current-password" />
+  <label style="display:flex;align-items:center;gap:9px;justify-content:center;font-size:13px;color:#aaa;margin:2px 0 14px;cursor:pointer;">
+    <input type="checkbox" id="beni-hatirla" checked style="width:16px;height:16px;accent-color:#c9a227;cursor:pointer;" />
+    Beni hatırla (bu cihazda açık kal)
+  </label>
   <button onclick="girisYap()">Giriş Yap</button>
   <div class="hata" id="giris-hata"></div>
 </div>
@@ -418,7 +422,8 @@ window.girisYap = async function () {
   hata.textContent = "";
   if (!eposta || !sifre) { hata.textContent = "E-posta ve şifre gerekli."; return; }
   try {
-    const kaliciMi = eposta.toLowerCase() === IZLEYICI_EPOSTA;
+    const hatirla = document.getElementById("beni-hatirla");
+    const kaliciMi = hatirla ? hatirla.checked : true;
     await setPersistence(auth, kaliciMi ? browserLocalPersistence : browserSessionPersistence);
     await signInWithEmailAndPassword(auth, eposta, sifre);
   } catch (e) {
