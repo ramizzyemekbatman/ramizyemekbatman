@@ -983,6 +983,12 @@ function siparisOzetCiz() {
 
 const ODEME_ADI = { nakit: "Nakit", kart: "Kart", yemek_karti: "Yemek Kartı", "": "—" };
 
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
+}
+
 function odemeSecici(s) {
   const sec = s.odeme || "";
   return `<select onchange="odemeSec('${s.id}', this.value)"
@@ -1014,9 +1020,13 @@ function siparisTablosuCiz() {
       ? `<div style="color:#c9a227;font-size:11px;margin-top:3px;">⭐ ${s.puanKayit.musteriAd} · ${s.puanKayit.tutar}₺ → +${s.puanKayit.puan} puan</div>`
       : "";
 
+    const notBilgi = s.not
+      ? `<div style="color:#fc6;font-size:11.5px;margin-top:4px;">📝 ${esc(s.not)}</div>`
+      : "";
+
     return `<tr class="${satirClass}">
       <td>${s.masa?.salon || s.salon || '-'} / ${s.masa?.no || s.masaNo || '-'}</td>
-      <td>${urunAdlari}${puanBilgi}${bolBilgi}</td>
+      <td>${urunAdlari}${notBilgi}${puanBilgi}${bolBilgi}</td>
       <td>${s.toplam || s.total || 0} ₺</td>
       <td>${odemeSecici(s)}</td>
       <td class="${durumClass}">${durum}${gecikmis ? " ⏰" : ""}</td>
@@ -1443,6 +1453,7 @@ function bildirimleriCiz() {
         <span style="color:${renk};font-weight:600;">${tip === "beklemede" ? "BEKLİYOR" : "HAZIRLANIYOR"} · ${dk} dk</span>
       </div>
       <div style="color:#999;font-size:12px;margin-top:3px;">${urunler}</div>
+      ${s.not ? `<div style="color:#fc6;font-size:11.5px;margin-top:3px;">📝 ${esc(s.not)}</div>` : ""}
     </div>`;
   }
 
