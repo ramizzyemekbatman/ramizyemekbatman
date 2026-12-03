@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Satış Raporu — RAMİZ KÖFTE</title>
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<style>
+  :root{--siyah:#0a0a0a;--kart:#1a1a1a;--altin:#c9a227;--metin:#f5f5f5;--gri:#999}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--siyah);color:var(--metin);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;min-height:100vh}
+  .ust{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid #222;flex-wrap:wrap}
+  .ust h1{margin:0;font-size:17px;letter-spacing:2px}
+  .ust h1 span{color:var(--altin)}
+  .ust .sag{display:flex;gap:10px;align-items:center}
+  .ust button{background:transparent;border:1px solid #333;color:#aaa;padding:8px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px}
+  .ust button:hover{border-color:var(--altin);color:var(--altin)}
+  .icerik{max-width:960px;margin:0 auto;padding:22px 16px 60px}
+  .kutu{background:var(--kart);border:1px solid #222;border-radius:14px;padding:20px 22px;margin-bottom:14px}
+  .kutu h2{margin:0 0 14px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#888;font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  .kart{background:var(--kart);border:1px solid #222;border-radius:14px;padding:18px 20px}
+  .kart span{display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#888;margin-bottom:8px}
+  .kart b{display:block;font-size:26px;color:var(--altin);font-weight:800;line-height:1.1}
+  .kart.kucuk b{font-size:20px}
+  .kart.uyari{opacity:.75}
+  #giris{max-width:380px;margin:70px auto;background:var(--kart);border-radius:16px;padding:30px 26px;border:1px solid #222}
+  #giris h1{text-align:center;margin:0 0 22px;font-size:20px;letter-spacing:1px}
+  #giris h1 span{color:var(--altin)}
+  #giris input{width:100%;background:#0f0f0f;color:var(--metin);border:1px solid #333;padding:12px;border-radius:9px;margin-bottom:12px;font-size:14px;font-family:inherit;outline:none}
+  #giris input:focus{border-color:var(--altin)}
+  #giris button{width:100%;background:var(--altin);color:#000;border:none;padding:13px;border-radius:9px;font-weight:800;cursor:pointer;font-size:14px;font-family:inherit;letter-spacing:.04em}
+  #giris label{display:flex;align-items:center;gap:9px;justify-content:center;font-size:13px;color:#aaa;margin:2px 0 14px;cursor:pointer}
+  #giris label input{width:16px;height:16px;margin:0;accent-color:#c9a227}
+  .hata{color:#f66;font-size:13px;text-align:center;margin-top:10px;min-height:16px}
+  #rapor{display:none}
+  .dipnot{color:#666;font-size:11.5px;text-align:center;margin-top:18px;line-height:1.5}
+</style>
+</head>
+<body>
+
+<div id="giris">
+  <h1>SATIŞ RAPORU <span>RAMİZ KÖFTE</span></h1>
+  <input type="email" id="eposta" placeholder="E-posta" autocomplete="username" />
+  <input type="password" id="sifre" placeholder="Şifre" autocomplete="current-password" />
+  <label><input type="checkbox" id="hatirla" checked /> Beni hatırla (bu cihazda açık kal)</label>
+  <button id="girisBtn">Giriş Yap</button>
+  <div class="hata" id="hata"></div>
+</div>
+
+<div id="rapor">
+  <div class="ust">
+    <h1>SATIŞ RAPORU <span>RAMİZ KÖFTE</span></h1>
+    <div class="sag">
+      <span style="font-size:11px;color:#666;" id="guncelleme"></span>
+      <button id="cikisBtn">Çıkış</button>
+    </div>
+  </div>
+
+  <div class="icerik">
+    <div class="kutu">
+      <h2>Bugün</h2>
+      <div class="grid">
+        <div class="kart"><span>Günlük Ciro</span><b id="gunCiro">0 ₺</b></div>
+        <div class="kart"><span>Sipariş</span><b id="gunAdet">0</b></div>
+        <div class="kart kucuk"><span>💰 Nakit</span><b id="gunNakit">0 ₺</b></div>
+        <div class="kart kucuk"><span>💳 Kredi Kartı</span><b id="gunKart">0 ₺</b></div>
+        <div class="kart kucuk"><span>🍽️ Yemek Kartı</span><b id="gunYemek">0 ₺</b></div>
+        <div class="kart kucuk uyari" id="belirsizKart" style="display:none;"><span>Ödeme girilmemiş</span><b id="gunBelirsiz">0 ₺</b></div>
+      </div>
+    </div>
+
+    <div class="kutu">
+      <h2 id="ayBaslik">Bu Ay</h2>
+      <div class="grid">
+        <div class="kart"><span>Aylık Ciro</span><b id="ayCiro">0 ₺</b></div>
+        <div class="kart"><span>Sipariş</span><b id="ayAdet">0</b></div>
+        <div class="kart kucuk"><span>Ortalama Sepet</span><b id="ayOrt">0 ₺</b></div>
+      </div>
+    </div>
+
+    <p class="dipnot">
+      Bu ekran sadece görüntüleme içindir · hiçbir değişiklik yapılamaz<br>
+      Veriler anlık güncellenir
+    </p>
+  </div>
+</div>
+
+<script type="module">
+import {
+  db, auth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
+  setPersistence, browserSessionPersistence, browserLocalPersistence,
+  collection, onSnapshot, query, orderBy
+} from "./firebase-config.js";
+
+const $ = id => document.getElementById(id);
+
+function para(n) { return Number(n || 0).toLocaleString("tr-TR") + " ₺"; }
+
+function odemeDagilimi(liste) {
+  const t = { nakit: 0, kart: 0, yemek_karti: 0, belirsiz: 0 };
+  (liste || []).forEach(s => {
+    const parcalar = s.bolumler || [];
+    const ekle = (tip, tut) => {
+      if (tip === "nakit") t.nakit += tut;
+      else if (tip === "kart") t.kart += tut;
+      else if (tip === "yemek_karti") t.yemek_karti += tut;
+      else t.belirsiz += tut;
+    };
+    if (parcalar.length) parcalar.forEach(b => ekle(b.odeme || s.odeme || "", Number(b.tutar) || 0));
+    else ekle(s.odeme || "", Number(s.toplam != null ? s.toplam : s.total) || 0);
+  });
+  return t;
+}
+
+let siparisler = [];
+
+function ciz() {
+  const t = s => Number(s.toplam != null ? s.toplam : s.total) || 0;
+  const now = new Date();
+  const gunBasi = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const ayBasi = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+
+  const gunluk = siparisler.filter(s => (Number(s.createdAt) || 0) >= gunBasi);
+  const aylik = siparisler.filter(s => (Number(s.createdAt) || 0) >= ayBasi);
+  const dag = odemeDagilimi(gunluk);
+  const ayCiro = aylik.reduce((a, s) => a + t(s), 0);
+
+  $("gunCiro").textContent = para(gunluk.reduce((a, s) => a + t(s), 0));
+  $("gunAdet").textContent = gunluk.length;
+  $("gunNakit").textContent = para(dag.nakit);
+  $("gunKart").textContent = para(dag.kart);
+  $("gunYemek").textContent = para(dag.yemek_karti);
+  $("gunBelirsiz").textContent = para(dag.belirsiz);
+  $("belirsizKart").style.display = dag.belirsiz ? "block" : "none";
+
+  $("ayCiro").textContent = para(ayCiro);
+  $("ayAdet").textContent = aylik.length;
+  $("ayOrt").textContent = para(aylik.length ? Math.round(ayCiro / aylik.length) : 0);
+
+  const ayAdlari = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+                    "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+  $("ayBaslik").textContent = ayAdlari[now.getMonth()] + " " + now.getFullYear();
+  $("guncelleme").textContent = "Son: " + now.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+}
+
+function dinleBaslat() {
+  onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc")), (snap) => {
+    siparisler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    ciz();
+  }, (err) => {
+    $("hata").textContent = "Siparişler okunamadı: " + err.message;
+  });
+}
+
+let dinliyor = false;
+
+$("girisBtn").onclick = async function () {
+  const eposta = $("eposta").value.trim();
+  const sifre = $("sifre").value;
+  $("hata").textContent = "";
+  if (!eposta || !sifre) { $("hata").textContent = "E-posta ve şifre gerekli."; return; }
+  try {
+    await setPersistence(auth, $("hatirla").checked ? browserLocalPersistence : browserSessionPersistence);
+    await signInWithEmailAndPassword(auth, eposta, sifre);
+  } catch (e) {
+    const m = {
+      "auth/invalid-credential": "E-posta veya şifre hatalı.",
+      "auth/wrong-password": "Şifre hatalı.",
+      "auth/user-not-found": "Kullanıcı bulunamadı.",
+      "auth/too-many-requests": "Çok fazla deneme, biraz bekleyin."
+    };
+    $("hata").textContent = m[e.code] || ("Giriş hatası: " + e.message);
+  }
+};
+$("sifre").addEventListener("keydown", e => { if (e.key === "Enter") $("girisBtn").click(); });
+
+$("cikisBtn").onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    $("giris").style.display = "none";
+    $("rapor").style.display = "block";
+    if (!dinliyor) { dinliyor = true; dinleBaslat(); }
+  } else {
+    $("rapor").style.display = "none";
+    $("giris").style.display = "block";
+  }
+});
+</script>
+
+</body>
+</html>
