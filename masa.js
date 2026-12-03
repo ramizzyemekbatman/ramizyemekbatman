@@ -198,7 +198,7 @@
   }
 
   stilEkle();
-  if (!masaOku() || !buOturumdaSecildi()) ac(false);
+  if (window.MASA_HER_ZAMAN || !masaOku() || !buOturumdaSecildi()) ac(false);
 
   document.addEventListener('DOMContentLoaded', badgeGuncelle);
 
