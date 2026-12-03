@@ -191,15 +191,11 @@ document.getElementById("siparis-btn").onclick = async () => {
     return;
   }
 
-  /* --- Aynı masadan çok hızlı sipariş engeli (3 dk) --- */
+  /* --- Aynı masadan tekrar sipariş: engelleme YOK, yönetici onayına düşer --- */
   const sonSiparis = Number(localStorage.getItem("ramiz_son_siparis") || 0);
   const sonMasa = localStorage.getItem("ramiz_son_siparis_masa") || "";
   const masaNo = String(masa.no || "");
-  if (sonMasa === masaNo && Date.now() - sonSiparis < 180000) {
-    const kalan = Math.ceil((180000 - (Date.now() - sonSiparis)) / 1000);
-    alert(`Bu masadan az önce sipariş verildi.\nLütfen ${kalan} saniye sonra tekrar deneyin. ⏳`);
-    return;
-  }
+  const tekrarSiparis = sonMasa === masaNo && (Date.now() - sonSiparis) < 2 * 60 * 60 * 1000;
 
   /* --- Konum durumu --- */
   let konumDurum = "bilinmiyor", konumMesafe = null;
@@ -207,7 +203,7 @@ document.getElementById("siparis-btn").onclick = async () => {
     const kb = JSON.parse(localStorage.getItem("ramiz_konum") || "null");
     if (kb && kb.ok) {
       konumMesafe = kb.mesafe;
-      konumDurum = kb.mesafe <= 500 ? "icerde" : "disarda";
+      konumDurum = kb.mesafe <= 150 ? "icerde" : "disarda";
     }
   } catch (e) {}
 
@@ -231,7 +227,8 @@ document.getElementById("siparis-btn").onclick = async () => {
       not: (document.getElementById("siparis-notu")?.value || "").trim().slice(0, 200),
       konumDurum,
       konumMesafe,
-      durum: konumDurum === "icerde" ? "beklemede" : "onay_bekliyor"
+      tekrarSiparis,
+      durum: (konumDurum === "icerde" && !tekrarSiparis) ? "beklemede" : "onay_bekliyor"
     });
     localStorage.setItem("ramiz_son_siparis", String(Date.now()));
     localStorage.setItem("ramiz_son_siparis_masa", masaNo);
