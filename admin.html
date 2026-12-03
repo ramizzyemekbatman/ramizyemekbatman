@@ -97,7 +97,7 @@
   <button id="sekme-masa" onclick="sekmeAc('masa')">Masalar</button>
   <button id="sekme-siparis" onclick="sekmeAc('siparis')">Siparişler</button>
   <button id="sekme-takvim" onclick="sekmeAc('takvim')">📅 Takvim</button>
-  <button id="sekme-personel" onclick="sekmeAc('personel')">👥 Personel</button>
+  <button id="sekme-personel" onclick="sekmeAc('personel')">👥 Müşteri Puan</button>
   <button id="notif-btn" onclick="bildirimPanelAc()" style="position:relative;">
     🔔 Bildirimler
     <span id="notif-badge" style="display:none;position:absolute;top:-7px;right:-7px;background:#a8322d;color:#fff;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:none;align-items:center;justify-content:center;padding:0 5px;">0</span>
@@ -231,28 +231,24 @@
   </table>
 </div>
 
-<!-- PERSONEL PUAN -->
+<!-- MÜŞTERİ PUAN -->
 <div id="sec-personel" style="display:none;">
-  <h2>Personel Puan</h2>
+  <h2>Müşteri Puan</h2>
   <p style="font-size:13px;color:#888;margin:0 0 14px;">
-    Personelin yediği yemeğin <b>%10'u</b> puan olarak birikir. Puanlar <b>30 gün</b> sonra kendiliğinden silinir.
-    Puan kullanımı ve silme işlemleri yönetici şifresi ister.
+    AVM'de veya dışarıda yiyen müşterilerin yemeğinin <b>%10'u</b> puan olarak birikir.
+    Puanlar <b>30 gün</b> sonra kendiliğinden düşer. Puan kullanımı ve silme yönetici şifresi ister.
   </p>
 
   <form class="form-kutu" id="personel-form" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-    <input id="p-ad" placeholder="Personel adı" required style="flex:2 1 180px;" />
-    <select id="p-bolum" style="flex:1 1 140px;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;">
-      <option value="Salon">Salon</option>
-      <option value="Mutfak">Mutfak</option>
-      <option value="Kasa">Kasa</option>
-      <option value="Kurye">Kurye</option>
-      <option value="Yönetim">Yönetim</option>
-    </select>
-    <button type="submit">Personel Ekle</button>
+    <input id="p-ad" placeholder="Müşteri adı" required style="flex:2 1 160px;" />
+    <input id="p-yer" placeholder="Yer / Bölüm (ör: AVM 2. Kat, Mağaza 14, Dış Müşteri)" style="flex:2 1 240px;" />
+    <button type="submit" style="flex:0 0 auto;">Ekle</button>
   </form>
 
+  <input id="p-ara" placeholder="🔍 İsim veya yere göre ara..." style="width:100%;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px 14px;border-radius:8px;font-family:inherit;font-size:14px;margin-bottom:14px;" />
+
   <table>
-    <thead><tr><th>Ad</th><th>Bölüm</th><th>30 Günlük Puan</th><th>İşlem</th></tr></thead>
+    <thead><tr><th>Ad</th><th>Yer / Bölüm</th><th>30 Günlük Puan</th><th>İşlem</th></tr></thead>
     <tbody id="personel-tablo-body"></tbody>
   </table>
 </div>
@@ -417,7 +413,7 @@ function dinleyicileriBaslat() {
   onSnapshot(collection(db, "users"), (snap) => {
     personeller = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
-      .filter(u => u.tip === "personel")
+      .filter(u => u.tip === "musteri" || u.tip === "personel")
       .sort((a, b) => String(a.ad || "").localeCompare(String(b.ad || ""), "tr"));
     personelCiz();
   });
@@ -1081,16 +1077,23 @@ function personelPuan(p) {
 function personelCiz() {
   const tbody = document.getElementById("personel-tablo-body");
   if (!tbody) return;
-  if (!personeller.length) {
-    tbody.innerHTML = `<tr><td colspan="4" style="color:#888;">Henüz personel yok. Yukarıdan ekleyin.</td></tr>`;
+  const araEl = document.getElementById("p-ara");
+  const ara = (araEl ? araEl.value : "").toLowerCase().trim();
+  const liste = personeller.filter(p => {
+    if (!ara) return true;
+    const yer = String(p.yer || p.bolum || "").toLowerCase();
+    return String(p.ad || "").toLowerCase().includes(ara) || yer.includes(ara);
+  });
+  if (!liste.length) {
+    tbody.innerHTML = `<tr><td colspan="4" style="color:#888;">${personeller.length ? "Aramanıza uygun kayıt yok." : "Henüz müşteri yok. Yukarıdan ekleyin."}</td></tr>`;
     return;
   }
-  tbody.innerHTML = personeller.map(p => {
+  tbody.innerHTML = liste.map(p => {
     const puan = personelPuan(p);
     const gecerli = (p.kayitlar || []).filter(k => Number(k.tarih) >= Date.now() - PUAN_OMRU).length;
     return `<tr>
       <td>${p.ad}</td>
-      <td>${p.bolum || "-"}</td>
+      <td>${p.yer || p.bolum || "-"}</td>
       <td><b style="color:#c9a227;font-size:16px;">${puan}</b> puan
           <span style="color:#666;font-size:11px;">(${gecerli} kayıt)</span></td>
       <td>
@@ -1102,23 +1105,26 @@ function personelCiz() {
   }).join("");
 }
 
+document.getElementById("p-ara").addEventListener("input", personelCiz);
+
 document.getElementById("personel-form").onsubmit = async (e) => {
   e.preventDefault();
   const ad = document.getElementById("p-ad").value.trim();
-  const bolum = document.getElementById("p-bolum").value;
+  const yer = document.getElementById("p-yer").value.trim();
   if (!ad) return;
   try {
-    const id = "personel_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+    const id = "musteri_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
     await setDoc(doc(db, "users", id), {
-      tip: "personel",
+      tip: "musteri",
       ad,
-      bolum,
+      yer,
       kayitlar: [],
       createdAt: Date.now()
     });
     document.getElementById("p-ad").value = "";
+    document.getElementById("p-yer").value = "";
   } catch (err) {
-    alert("Personel eklenemedi: " + err.message);
+    alert("Müşteri eklenemedi: " + err.message);
   }
 };
 
