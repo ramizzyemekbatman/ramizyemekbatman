@@ -12,7 +12,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
 import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
-  setPersistence, browserSessionPersistence
+  setPersistence, browserSessionPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
 const firebaseConfig = {
@@ -443,7 +443,7 @@ export {
 
   // Auth (admin girişi)
   signInWithEmailAndPassword, signOut, onAuthStateChanged,
-  setPersistence, browserSessionPersistence,
+  setPersistence, browserSessionPersistence, browserLocalPersistence,
 
   // Storage
   uploadImage, deleteImage,
