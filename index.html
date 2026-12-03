@@ -94,24 +94,33 @@ kategoriNav.querySelectorAll("button").forEach(btn => {
 
 function urunleriCiz() {
   const grid = document.getElementById("urun-grid");
+  const alan = u => ({
+    ad: u.name || u.ad || "",
+    fiyat: (u.price != null ? u.price : u.fiyat) || 0,
+    foto: u.photo || u.foto || "",
+    aciklama: u.desc || u.aciklama || "",
+    kat: u.category || u.kategoriId || ""
+  });
   const aktifUrunler = urunler.filter(u => u.aktif !== false);
-  const filtre = aktifKategori === "tumu" ? aktifUrunler : aktifUrunler.filter(u => u.category === aktifKategori);
-  
+  const filtre = aktifKategori === "tumu" ? aktifUrunler : aktifUrunler.filter(u => alan(u).kat === aktifKategori);
+
   if (filtre.length === 0) { grid.innerHTML = `<div class="bos-mesaj">Bu kategoride ürün yok.</div>`; return; }
-  
-  grid.innerHTML = filtre.map(u => `
+
+  grid.innerHTML = filtre.map(u => {
+    const a = alan(u);
+    return `
     <div class="urun-karti">
-      <div class="urun-gorsel-alan"><img src="${u.photo || ''}" alt="${u.name}" loading="lazy" /></div>
+      <div class="urun-gorsel-alan"><img src="${a.foto}" alt="${a.ad}" loading="lazy" /></div>
       <div class="urun-icerik">
         <div class="urun-ust">
-          <h3 class="urun-ad">${u.name}</h3>
-          <span class="urun-fiyat">${u.price} ₺</span>
+          <h3 class="urun-ad">${a.ad}</h3>
+          <span class="urun-fiyat">${a.fiyat} ₺</span>
         </div>
-        <p class="urun-aciklama">${u.desc || ''}</p>
+        <p class="urun-aciklama">${a.aciklama}</p>
         <button class="urun-ekle-btn" data-id="${u.id}">Sepete Ekle</button>
       </div>
-    </div>
-  `).join("");
+    </div>`;
+  }).join("");
   
   grid.querySelectorAll(".urun-ekle-btn").forEach(btn => {
     btn.onclick = () => {
@@ -123,7 +132,8 @@ function urunleriCiz() {
 
 // VERİ ÇEKME
 onSnapshot(collection(db, "menu_items"), (snap) => {
-  urunler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  urunler = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => (Number(a.sira) || 0) - (Number(b.sira) || 0));
   urunleriCiz();
 });
 </script>
