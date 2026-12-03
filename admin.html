@@ -114,14 +114,12 @@
 
 <!-- KATEGORİ YÖNETİMİ -->
 <div id="sec-kategori" style="display:none;">
-  <h2>Kategori Yönetimi</h2>
-  <form class="form-kutu" id="kategori-form">
-    <input id="k-ad" placeholder="Kategori adı" required />
-    <input id="k-sira" type="number" placeholder="Sıra" value="0" />
-    <button type="submit">Kategori Ekle</button>
-  </form>
+  <h2>Kategoriler</h2>
+  <p style="font-size:13px;color:#888;margin:0 0 14px;">
+    Müşteri panelindeki kategori sekmeleri sabittir. Ürün eklerken bu listeden seçim yapılır.
+  </p>
   <table>
-    <thead><tr><th>Ad</th><th>Sıra</th><th>İşlem</th></tr></thead>
+    <thead><tr><th>Kategori</th><th>Kod</th><th>Durum</th></tr></thead>
     <tbody id="kategori-tablo-body"></tbody>
   </table>
 </div>
@@ -210,6 +208,24 @@ let yuklenenUrunFoto = "";
 let yuklenenKampanyaGorsel = "";
 let bilinenSiparisler = new Set();
 
+// ===== MÜŞTERİ PANELİ İLE UYUMLU ALANLAR =====
+// Müşteri paneli: name / price / category / photo / desc
+// Eski kayıtlar: ad / fiyat / kategoriId / foto / aciklama  (ikisi de okunur)
+const KATEGORILER = [
+  { id: "kofte",  ad: "Köfteler" },
+  { id: "tavuk",  ad: "Tavuklar" },
+  { id: "sucuk",  ad: "Sucuklar" },
+  { id: "yan",    ad: "Yan Ürünler" },
+  { id: "tatli",  ad: "Tatlılar" },
+  { id: "icecek", ad: "İçecekler" }
+];
+const uAd      = u => (u && (u.name || u.ad)) || "";
+const uFiyat   = u => { const v = u && (u.price != null ? u.price : u.fiyat); return Number(v) || 0; };
+const uFoto    = u => (u && (u.photo || u.foto)) || "";
+const uKategori= u => (u && (u.category || u.kategoriId)) || "";
+const uAciklama= u => (u && (u.desc || u.aciklama)) || "";
+const katEtiket = id => { const k = KATEGORILER.find(x => x.id === id); return k ? k.ad : "-"; };
+
 // ===== GİRİŞ =====
 window.girisYap = async function() {
   const input = document.getElementById("sifre-input").value;
@@ -270,36 +286,24 @@ function dinleyicileriBaslat() {
 }
 
 // ===== KATEGORİ =====
-document.getElementById("kategori-form").onsubmit = async (e) => {
-  e.preventDefault();
-  const ad = document.getElementById("k-ad").value.trim();
-  const sira = Number(document.getElementById("k-sira").value) || 0;
-  if (!ad) return;
-  await addDoc(collection(db, "kategoriler"), { ad, sira, createdAt: Date.now() });
-  document.getElementById("k-ad").value = "";
-  document.getElementById("k-sira").value = 0;
-};
 function kategoriSelectDoldur() {
   const sel = document.getElementById("u-kategori");
   const mevcut = sel.value;
   sel.innerHTML = `<option value="">Kategori seç</option>` +
-    kategoriler.map(k => `<option value="${k.id}">${k.ad}</option>`).join("");
+    KATEGORILER.map(k => `<option value="${k.id}">${k.ad}</option>`).join("");
   if (mevcut) sel.value = mevcut;
 }
 function kategoriTablosuCiz() {
   const tbody = document.getElementById("kategori-tablo-body");
-  tbody.innerHTML = kategoriler.map(k => `
+  if (!tbody) return;
+  tbody.innerHTML = KATEGORILER.map(k => `
     <tr>
       <td>${k.ad}</td>
-      <td>${k.sira || 0}</td>
-      <td><button onclick="kategoriSil('${k.id}')">Sil</button></td>
+      <td>${k.id}</td>
+      <td>sabit</td>
     </tr>
   `).join("");
 }
-window.kategoriSil = async function(id) {
-  if (!confirm("Kategori silinsin mi?")) return;
-  await deleteDoc(doc(db, "kategoriler", id));
-};
 
 // ===== ÜRÜN =====
 document.getElementById("urun-form").onsubmit = async (e) => {
@@ -310,7 +314,15 @@ document.getElementById("urun-form").onsubmit = async (e) => {
   const kategoriId = document.getElementById("u-kategori").value;
   const sira = Number(document.getElementById("u-sira").value) || 0;
   if (!ad || !kategoriId || isNaN(fiyat)) { alert("Ad, kategori ve fiyat zorunlu."); return; }
-  const data = { ad, aciklama, fiyat, kategoriId, sira, foto: yuklenenUrunFoto || "", aktif: true };
+  const data = {
+    name: ad,
+    desc: aciklama,
+    price: fiyat,
+    category: kategoriId,
+    sira,
+    photo: yuklenenUrunFoto || "",
+    aktif: true
+  };
   try {
     if (duzenlenenUrunId) await updateMenuItem(duzenlenenUrunId, data);
     else await addMenuItem(data);
@@ -342,15 +354,15 @@ document.getElementById("u-foto").addEventListener("change", async (e) => {
 window.urunDuzenle = function(id) {
   const u = urunler.find(x => x.id === id);
   if (!u) return;
-  document.getElementById("u-ad").value = u.ad || "";
-  document.getElementById("u-aciklama").value = u.aciklama || "";
-  document.getElementById("u-fiyat").value = u.fiyat || 0;
-  document.getElementById("u-kategori").value = u.kategoriId || "";
+  document.getElementById("u-ad").value = uAd(u);
+  document.getElementById("u-aciklama").value = uAciklama(u);
+  document.getElementById("u-fiyat").value = uFiyat(u);
+  document.getElementById("u-kategori").value = uKategori(u);
   document.getElementById("u-sira").value = u.sira || 0;
-  yuklenenUrunFoto = u.foto || "";
-  if (u.foto) {
+  yuklenenUrunFoto = uFoto(u);
+  if (uFoto(u)) {
     const img = document.getElementById("u-onizleme");
-    img.src = u.foto; img.style.display = "block";
+    img.src = uFoto(u); img.style.display = "block";
   }
   document.getElementById("u-kaydet-btn").textContent = "Güncelle";
   document.getElementById("u-iptal-btn").style.display = "inline-block";
@@ -369,12 +381,11 @@ window.urunPasifYap = async function(id) {
 function urunTablosuCiz() {
   const tbody = document.getElementById("urun-tablo-body");
   tbody.innerHTML = urunler.map(u => {
-    const kat = kategoriler.find(k => k.id === u.kategoriId);
     return `<tr>
-      <td><img src="${u.foto || ''}" alt="" /></td>
-      <td>${u.ad}</td>
-      <td>${u.fiyat} ₺</td>
-      <td>${kat ? kat.ad : "-"}</td>
+      <td><img src="${uFoto(u)}" alt="" /></td>
+      <td>${uAd(u)}</td>
+      <td>${uFiyat(u)} ₺</td>
+      <td>${katEtiket(uKategori(u))}</td>
       <td>${u.aktif === false ? "Pasif" : "Aktif"}</td>
       <td>
         <button onclick="urunDuzenle('${u.id}')">Düzenle</button>
@@ -393,7 +404,7 @@ function kampanyaUrunSecimCiz() {
     urunler.filter(u => u.aktif !== false).map(u => `
       <label>
         <input type="checkbox" value="${u.id}" ${seciliKampanyaUrunleri.includes(u.id) ? "checked" : ""} data-kp-urun="${u.id}" />
-        ${u.ad} — ${u.fiyat} ₺
+        ${uAd(u)} — ${uFiyat(u)} ₺
       </label>
     `).join("");
   sec.querySelectorAll("[data-kp-urun]").forEach(cb => {
@@ -412,7 +423,7 @@ function afisGuncelle() {
   const fiyat = document.getElementById("kp-fiyat")?.value || 0;
   document.getElementById("afis-baslik").textContent = baslik;
   const secili = urunler.filter(u => seciliKampanyaUrunleri.includes(u.id));
-  const urunAdlari = secili.map(u => u.ad).join(" + ");
+  const urunAdlari = secili.map(u => uAd(u)).join(" + ");
   document.getElementById("afis-aciklama").textContent = urunAdlari || aciklama || "Kampanya açıklaması...";
   document.getElementById("afis-fiyat").textContent = fiyat + " ₺";
   const arka = document.getElementById("afis-arka");
@@ -420,8 +431,8 @@ function afisGuncelle() {
   else arka.style.display = "none";
   document.getElementById("afis-urunler").innerHTML = secili.map(u => `
     <div class="afis-urun">
-      <img src="${u.foto || ''}" alt="${u.ad}" />
-      <span>${u.ad}</span>
+      <img src="${uFoto(u)}" alt="${uAd(u)}" />
+      <span>${uAd(u)}</span>
     </div>
   `).join("");
 }
@@ -495,7 +506,7 @@ window.kampanyaYayinToggle = async function(id) {
 function kampanyaTablosuCiz() {
   const tbody = document.getElementById("kampanya-tablo-body");
   tbody.innerHTML = kampanyalar.map(k => {
-    const adlar = (k.urunler || []).map(id => urunler.find(u => u.id === id)?.ad).filter(Boolean).join(" + ");
+    const adlar = (k.urunler || []).map(id => uAd(urunler.find(u => u.id === id))).filter(Boolean).join(" + ");
     return `<tr>
       <td>${k.baslik}</td>
       <td>${adlar || "-"}</td>
