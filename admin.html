@@ -1061,7 +1061,7 @@ function esc(s) {
 
 function odemeSecici(s) {
   const sec = s.odeme || "";
-  return `<select onchange="odemeSec('${s.id}', this.value)"
+  return `<select onchange="odemeSec('${s.id}', this.value, this)"
     style="background:#0f0f0f;color:#f5f5f5;border:1px solid #333;border-radius:7px;padding:7px 8px;font-family:inherit;font-size:12px;">
     <option value=""${sec === "" ? " selected" : ""}>—</option>
     <option value="nakit"${sec === "nakit" ? " selected" : ""}>Nakit</option>
@@ -1134,9 +1134,23 @@ function siparisTablosuCiz() {
   bildirimleriCiz();
 }
 
-window.odemeSec = async function (id, tip) {
-  try { await updateOrder(id, { odeme: tip }); }
-  catch (e) { alert("Ödeme tipi kaydedilemedi: " + e.message); }
+window.odemeSec = async function (id, tip, el) {
+  const s = siparisler.find(x => x.id === id);
+  const eski = (s && (s.odeme || "")) || "";
+  if (tip === eski) return;
+
+  const onay = await sifreSor("Ödeme tipi değiştirme");
+  if (!onay) {
+    if (el) el.value = eski;
+    return;
+  }
+
+  try {
+    await updateOrder(id, { odeme: tip });
+  } catch (e) {
+    alert("Ödeme tipi kaydedilemedi: " + e.message);
+    if (el) el.value = eski;
+  }
 };
 
 /* ---- PUAN İŞLE ---- */
