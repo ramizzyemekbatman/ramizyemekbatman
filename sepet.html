@@ -103,6 +103,17 @@ import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase
 
 let sepet = JSON.parse(localStorage.getItem("sepet") || "[]");
 
+/* Yönetici sipariş alımını elle açtı mı? */
+let manuelSiparisAcik = false;
+(async function siparisAyariniYukle() {
+  try {
+    const snap = await getDoc(doc(db, "ayarlar", "siparis"));
+    manuelSiparisAcik = snap.exists() && snap.data().acik === true;
+  } catch (e) {
+    manuelSiparisAcik = false;
+  }
+})();
+
 function masaAl() {
   const m = localStorage.getItem("masa");
   if (!m) return null;
@@ -187,11 +198,13 @@ document.getElementById("siparis-btn").onclick = async () => {
     return;
   }
 
-  /* --- Servis saati --- */
-  const saat = new Date().getHours();
-  if (saat < 10 || saat >= 22) {
-    alert("Şu an sipariş saatleri dışındayız.\nHer gün 10:00 – 22:00 arası sipariş alıyoruz. 🕙");
-    return;
+  /* --- Servis saati (yönetici sipariş alımını açtıysa atlanır) --- */
+  if (!manuelSiparisAcik) {
+    const saat = new Date().getHours();
+    if (saat < 10 || saat >= 22) {
+      alert("Şu an sipariş saatleri dışındayız.\nHer gün 10:00 – 22:00 arası sipariş alıyoruz. 🕙");
+      return;
+    }
   }
 
   /* --- Aynı masadan tekrar sipariş: engelleme YOK, yönetici onayına düşer --- */
