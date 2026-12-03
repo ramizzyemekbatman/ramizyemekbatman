@@ -43,6 +43,13 @@
   .afis-alt .marka{font-weight:800;letter-spacing:2px;color:var(--altin);font-size:14px}
   .afis-alt .fiyat{font-size:26px;font-weight:800;color:#fff}
   .siparis-yeni{background:#2a2010!important;animation:pulse 1s infinite}
+  .ozet-kutu{flex:1 1 150px;background:var(--kart);border:1px solid #222;border-radius:12px;padding:14px 16px}
+  .ozet-kutu span{display:block;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:#888;margin-bottom:6px}
+  .ozet-kutu b{font-size:21px;color:var(--altin);font-weight:800}
+  .ozet-kutu.uyari{border-color:#a8322d}
+  .ozet-kutu.uyari b{color:#ff6b6b}
+  tr.siparis-gecikmis{background:#3a1212!important}
+  tr.siparis-gecikmis td{color:#ffb3ae}
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
   .durum-beklemede{color:#fc6}
   .durum-hazirlaniyor{color:#6cf}
@@ -177,6 +184,17 @@
 <!-- SİPARİŞLER -->
 <div id="sec-siparis" style="display:none;">
   <h2>Siparişler</h2>
+
+  <div id="siparis-ozet" style="display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px;">
+    <div class="ozet-kutu"><span>Bugünkü Ciro</span><b id="ozet-ciro">0 ₺</b></div>
+    <div class="ozet-kutu"><span>Bugünkü Sipariş</span><b id="ozet-adet">0</b></div>
+    <div class="ozet-kutu"><span>Bekleyen</span><b id="ozet-bekleyen">0</b></div>
+    <div class="ozet-kutu uyari" id="ozet-gecikmis-kutu"><span>10+ dk bekleyen</span><b id="ozet-gecikmis">0</b></div>
+  </div>
+
+  <div id="siparis-uyari" style="display:none;background:#3a1212;border:1px solid #a8322d;color:#ffb3ae;padding:12px 16px;border-radius:10px;margin-bottom:14px;font-size:14px;font-weight:600;">
+  </div>
+
   <table>
     <thead><tr><th>Masa</th><th>Ürünler</th><th>Toplam</th><th>Durum</th><th>Tarih</th><th>İşlem</th></tr></thead>
     <tbody id="siparis-tablo-body"></tbody>
@@ -609,33 +627,98 @@ window.masaSil = async function(id) {
 };
 
 // ===== SİPARİŞLER =====
+const GECIKME_MS = 10 * 60 * 1000;   // 10 dakika
+const SILME_SIFRESI = "4050";        // sipariş silme şifresi (4 hane)
+
+function siparisBekleyenler() {
+  return siparisler.filter(s => (s.durum || "beklemede") === "beklemede");
+}
+
+function siparisOzetCiz() {
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  const gunBasi = now.getTime();
+
+  const gunluk = siparisler.filter(s => (Number(s.createdAt) || 0) >= gunBasi);
+  const ciro = gunluk.reduce((t, s) => t + (Number(s.toplam != null ? s.toplam : s.total) || 0), 0);
+  const bekleyen = siparisBekleyenler();
+  const gecikmis = bekleyen.filter(s => s.createdAt && (Date.now() - Number(s.createdAt)) > GECIKME_MS);
+
+  const el = (id) => document.getElementById(id);
+  if (el("ozet-ciro")) {
+    el("ozet-ciro").textContent = ciro.toLocaleString("tr-TR") + " ₺";
+    el("ozet-adet").textContent = gunluk.length;
+    el("ozet-bekleyen").textContent = bekleyen.length;
+    el("ozet-gecikmis").textContent = gecikmis.length;
+    el("ozet-gecikmis-kutu").style.display = gecikmis.length ? "block" : "none";
+  }
+
+  const uyari = el("siparis-uyari");
+  if (uyari) {
+    if (gecikmis.length) {
+      const listesi = gecikmis.map(s => {
+        const dk = Math.floor((Date.now() - Number(s.createdAt)) / 60000);
+        return `Masa ${(s.masa && s.masa.no) || s.masaNo || "?"} (${dk} dk)`;
+      }).join(" · ");
+      uyari.textContent = "⚠️ " + gecikmis.length + " sipariş 10 dakikadır hazır bekliyor: " + listesi;
+      uyari.style.display = "block";
+    } else {
+      uyari.style.display = "none";
+    }
+  }
+}
+
 function siparisTablosuCiz() {
   const tbody = document.getElementById("siparis-tablo-body");
   tbody.innerHTML = siparisler.map(s => {
     const urunAdlari = (s.urunler || s.items || []).map(u => `${u.ad || u.name} x${u.adet || u.qty || 1}`).join(", ");
     const tarih = s.createdAt ? new Date(s.createdAt).toLocaleString('tr-TR') : (s.tarih ? new Date(s.tarih).toLocaleString('tr-TR') : '-');
-    const durumClass = s.durum === 'tamamlandi' ? 'durum-tamamlandi' : s.durum === 'hazirlaniyor' ? 'durum-hazirlaniyor' : 'durum-beklemede';
-    return `<tr class="${s.durum === 'beklemede' ? 'siparis-yeni' : ''}">
+    const durum = s.durum || "beklemede";
+    const durumClass = durum === 'tamamlandi' ? 'durum-tamamlandi' : durum === 'hazirlaniyor' ? 'durum-hazirlaniyor' : 'durum-beklemede';
+    const gecikmis = durum === 'beklemede' && s.createdAt && (Date.now() - Number(s.createdAt)) > GECIKME_MS;
+    const satirClass = gecikmis ? 'siparis-gecikmis' : (durum === 'beklemede' ? 'siparis-yeni' : '');
+    return `<tr class="${satirClass}">
       <td>${s.masa?.salon || s.salon || '-'} / ${s.masa?.no || s.masaNo || '-'}</td>
       <td>${urunAdlari}</td>
       <td>${s.toplam || s.total || 0} ₺</td>
-      <td class="${durumClass}">${s.durum || 'beklemede'}</td>
+      <td class="${durumClass}">${durum}${gecikmis ? " ⏰" : ""}</td>
       <td>${tarih}</td>
       <td>
-        ${s.durum === 'beklemede' ? `<button onclick="siparisDurum('${s.id}','hazirlaniyor')">Hazırlanıyor</button>` : ''}
-        ${s.durum === 'hazirlaniyor' ? `<button onclick="siparisDurum('${s.id}','tamamlandi')">Tamamla</button>` : ''}
+        ${durum === 'beklemede' ? `<button onclick="siparisDurum('${s.id}','hazirlaniyor')">Hazırlanıyor</button>` : ''}
+        ${durum === 'hazirlaniyor' ? `<button onclick="siparisDurum('${s.id}','tamamlandi')">Tamamla</button>` : ''}
         <button onclick="siparisSil('${s.id}')">Sil</button>
       </td>
     </tr>`;
   }).join("");
+  siparisOzetCiz();
 }
+
 window.siparisDurum = async function(id, durum) {
   await updateOrder(id, { durum });
 };
 window.siparisSil = async function(id) {
-  if (!confirm("Sipariş silinsin mi?")) return;
+  const kod = prompt("Siparişi silmek için 4 haneli şifre:");
+  if (kod === null) return;
+  if (String(kod).trim() !== SILME_SIFRESI) {
+    alert("Hatalı şifre. Sipariş silinmedi.");
+    return;
+  }
+  if (!confirm("Sipariş kalıcı olarak silinsin mi?")) return;
   await deleteOrder(id);
 };
+
+/* Geciken sipariş uyarısı: panelde 30 saniyede bir tazele */
+setInterval(function () {
+  const panel = document.getElementById("admin-icerik");
+  if (!panel || panel.style.display === "none") return;
+  siparisTablosuCiz();
+}, 30000);
+
+/* İlk açılışta da süreyi başlat */
+setTimeout(function () {
+  const panel = document.getElementById("admin-icerik");
+  if (panel && panel.style.display !== "none") siparisTablosuCiz();
+}, 1500);
 </script>
 
 </body>
