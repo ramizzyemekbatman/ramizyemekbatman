@@ -52,6 +52,8 @@
 
 <div class="sepet-liste" id="sepet-liste"></div>
 
+<div id="siparis-durum-bilgi" style="display:none;max-width:800px;margin:14px auto 0;padding:12px 16px;border-radius:10px;background:#1a1a1a;border:1px solid #333;color:#ddd;font-size:13px;line-height:1.5;"></div>
+
 <div style="max-width:800px;margin:16px auto 0;padding:0 16px;">
   <label for="siparis-notu" style="display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#888;margin-bottom:7px;">
     Sipariş Notu <span style="text-transform:none;letter-spacing:0;color:#666;">(isteğe bağlı)</span>
@@ -96,7 +98,8 @@
 </div>
 
 <script type="module">
-import { addOrder } from "./firebase-config.js";
+import { addOrder, db } from "./firebase-config.js";
+import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 let sepet = JSON.parse(localStorage.getItem("sepet") || "[]");
 
@@ -203,7 +206,7 @@ document.getElementById("siparis-btn").onclick = async () => {
     const kb = JSON.parse(localStorage.getItem("ramiz_konum") || "null");
     if (kb && kb.ok) {
       konumMesafe = kb.mesafe;
-      konumDurum = kb.mesafe <= 150 ? "icerde" : "disarda";
+      konumDurum = kb.mesafe <= 90 ? "icerde" : "disarda";
     }
   } catch (e) {}
 
@@ -220,7 +223,7 @@ document.getElementById("siparis-btn").onclick = async () => {
   }));
 
   try {
-    await addOrder({
+    const yeniId = await addOrder({
       masa,
       urunler: siparisUrunleri,
       toplam,
@@ -232,6 +235,7 @@ document.getElementById("siparis-btn").onclick = async () => {
     });
     localStorage.setItem("ramiz_son_siparis", String(Date.now()));
     localStorage.setItem("ramiz_son_siparis_masa", masaNo);
+    if (yeniId) localStorage.setItem("ramiz_son_siparis_id", yeniId);
     sepet = [];
     localStorage.setItem("sepet", "[]");
     sepetCiz();
@@ -245,6 +249,72 @@ document.getElementById("siparis-btn").onclick = async () => {
 
 masaGoster();
 sepetCiz();
+
+/* ===== SİPARİŞ SONRASI GERİ SAYIM + ONAY DURUMU ===== */
+const BEKLEME_SN = 300; // 5 dakika
+
+function geriSayimGuncelle() {
+  const t = Number(localStorage.getItem("ramiz_son_siparis") || 0);
+  const btn = document.getElementById("siparis-btn");
+  if (!btn) return;
+  const kalan = Math.max(0, BEKLEME_SN - Math.floor((Date.now() - t) / 1000));
+  if (t && kalan > 0) {
+    const dk = Math.floor(kalan / 60);
+    const sn = String(kalan % 60).padStart(2, "0");
+    btn.textContent = `⏳ ${dk}:${sn} sonra yeni sipariş`;
+    btn.disabled = true;
+    btn.style.opacity = "0.6";
+  } else {
+    btn.textContent = "Siparişi Tamamla";
+    btn.disabled = false;
+    btn.style.opacity = "1";
+  }
+}
+
+async function sonSiparisDurumKontrol() {
+  const id = localStorage.getItem("ramiz_son_siparis_id");
+  const el = document.getElementById("siparis-durum-bilgi");
+  if (!id || !el) return;
+  try {
+    const snap = await getDoc(doc(db, "orders", id));
+    if (!snap.exists()) return;
+    const d = snap.data() || {};
+
+    if (d.durum === "reddedildi") {
+      el.style.display = "block";
+      el.style.borderColor = "#a8322d";
+      el.style.color = "#ffb3ae";
+      el.textContent = "❌ Siparişiniz onaylanmadı. Lütfen görevliye başvurun.";
+      localStorage.removeItem("ramiz_son_siparis");
+      localStorage.removeItem("ramiz_son_siparis_id");
+      geriSayimGuncelle();
+      return;
+    }
+
+    if (d.durum === "onay_bekliyor") {
+      el.style.display = "block";
+      el.style.borderColor = "#c9a227";
+      el.style.color = "#f0dfae";
+      el.textContent = "⏳ Siparişiniz onay bekliyor — görevli onayladığında yeni sipariş verebilirsiniz.";
+      return;
+    }
+
+    // onaylandı (beklemede / hazirlaniyor / tamamlandi)
+    el.style.display = "block";
+    el.style.borderColor = "#2a5040";
+    el.style.color = "#9fe0b8";
+    el.textContent = "✔ Siparişiniz onaylandı. Afiyet olsun!";
+    localStorage.setItem("ramiz_son_siparis", "0");
+    geriSayimGuncelle();
+  } catch (e) {
+    // sessiz geç
+  }
+}
+
+geriSayimGuncelle();
+setInterval(geriSayimGuncelle, 1000);
+sonSiparisDurumKontrol();
+setInterval(sonSiparisDurumKontrol, 15000);
 </script>
 
 </body>
