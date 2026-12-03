@@ -143,14 +143,42 @@ function sepeteEkle(urun) {
 }
 
 const kategoriNav = document.getElementById("kategori-nav");
-kategoriNav.querySelectorAll("button").forEach(btn => {
-  btn.onclick = () => {
-    kategoriNav.querySelectorAll("button").forEach(b => b.classList.remove("aktif"));
-    btn.classList.add("aktif");
-    aktifKategori = btn.dataset.kat;
-    gorunumGuncelle();
-  };
-});
+
+const VARSAYILAN_KAT = [
+  { kod: "kofte", ad: "Köfteler" },
+  { kod: "tavuk", ad: "Tavuklar" },
+  { kod: "sucuk", ad: "Sucuklar" },
+  { kod: "yan", ad: "Yan Ürünler" },
+  { kod: "tatli", ad: "Tatlılar" },
+  { kod: "icecek", ad: "İçecekler" }
+];
+let kategoriler = [];
+
+function kategoriListesi() {
+  const liste = kategoriler.length
+    ? kategoriler.map(k => ({ kod: k.kod || k.id, ad: k.ad, sira: Number(k.sira) || 0 }))
+    : VARSAYILAN_KAT.map(k => ({ kod: k.kod, ad: k.ad, sira: 0 }));
+  return liste.sort((a, b) => a.sira - b.sira || a.ad.localeCompare(b.ad, "tr"));
+}
+
+function kategoriNavCiz() {
+  const liste = kategoriListesi();
+  if (!liste.some(k => k.kod === aktifKategori) && aktifKategori !== "kampanyalar") {
+    aktifKategori = liste.length ? liste[0].kod : "kofte";
+  }
+  kategoriNav.innerHTML =
+    liste.map(k => `<button data-kat="${k.kod}" class="${k.kod === aktifKategori ? "aktif" : ""}">${k.ad}</button>`).join("") +
+    `<button data-kat="kampanyalar" class="${aktifKategori === "kampanyalar" ? "aktif" : ""}">🎯 Kampanyalar</button>`;
+
+  kategoriNav.querySelectorAll("button").forEach(btn => {
+    btn.onclick = () => {
+      kategoriNav.querySelectorAll("button").forEach(b => b.classList.remove("aktif"));
+      btn.classList.add("aktif");
+      aktifKategori = btn.dataset.kat;
+      gorunumGuncelle();
+    };
+  });
+}
 
 function urunleriCiz() {
   const grid = document.getElementById("urun-grid");
@@ -191,6 +219,14 @@ function urunleriCiz() {
 }
 
 // VERİ ÇEKME
+kategoriNavCiz();
+
+onSnapshot(collection(db, "kategoriler"), (snap) => {
+  kategoriler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  kategoriNavCiz();
+  if (aktifKategori !== "kampanyalar") urunleriCiz();
+});
+
 onSnapshot(collection(db, "menu_items"), (snap) => {
   urunler = snap.docs.map(d => ({ id: d.id, ...d.data() }))
     .sort((a, b) => (Number(a.sira) || 0) - (Number(b.sira) || 0));
