@@ -126,10 +126,15 @@
 <div id="sec-kategori" style="display:none;">
   <h2>Kategoriler</h2>
   <p style="font-size:13px;color:#888;margin:0 0 14px;">
-    Müşteri panelindeki kategori sekmeleri sabittir. Ürün eklerken bu listeden seçim yapılır.
+    Buradaki kategoriler müşteri panelinde sekme olarak görünür. Sıra numarası küçük olan önce gelir.
   </p>
+  <form class="form-kutu" id="kategori-form">
+    <input id="k-ad" placeholder="Kategori adı (ör: Çorbalar)" required />
+    <input id="k-sira" type="number" placeholder="Sıra" value="10" />
+    <button type="submit">Kategori Ekle</button>
+  </form>
   <table>
-    <thead><tr><th>Kategori</th><th>Kod</th><th>Durum</th></tr></thead>
+    <thead><tr><th>Kategori</th><th>Kod</th><th>Sıra</th><th>Ürün</th><th>İşlem</th></tr></thead>
     <tbody id="kategori-tablo-body"></tbody>
   </table>
 </div>
@@ -246,7 +251,7 @@ const uFiyat   = u => { const v = u && (u.price != null ? u.price : u.fiyat); re
 const uFoto    = u => (u && (u.photo || u.foto)) || "";
 const uKategori= u => (u && (u.category || u.kategoriId)) || "";
 const uAciklama= u => (u && (u.desc || u.aciklama)) || "";
-const katEtiket = id => { const k = KATEGORILER.find(x => x.id === id); return k ? k.ad : "-"; };
+const katEtiket = id => { const k = kategoriListesi().find(x => x.kod === id); return k ? k.ad : "-"; };
 
 // ===== GİRİŞ (Firebase Authentication) =====
 let dinleyiciBasladi = false;
@@ -318,6 +323,7 @@ function dinleyicileriBaslat() {
                       uAd(a).localeCompare(uAd(b), "tr"));
     urunTablosuCiz();
     kampanyaUrunSecimCiz();
+    kategoriTablosuCiz();
   });
   onSnapshot(collection(db, "kategoriler"), (snap) => {
     kategoriler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -395,24 +401,85 @@ function gecikmeAlarmi() {
 }
 
 // ===== KATEGORİ =====
+function slugYap(metin) {
+  const harf = { 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u',
+                 'Ç': 'c', 'Ğ': 'g', 'İ': 'i', 'Ö': 'o', 'Ş': 's', 'Ü': 'u' };
+  return String(metin).split('').map(h => harf[h] || h).join('')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'kategori';
+}
+
+function kategoriListesi() {
+  const liste = (kategoriler && kategoriler.length)
+    ? kategoriler.map(k => ({ id: k.id, kod: k.kod || k.id, ad: k.ad, sira: Number(k.sira) || 0 }))
+    : KATEGORILER.map(k => ({ id: k.id, kod: k.id, ad: k.ad, sira: 0 }));
+  return liste.sort((a, b) => a.sira - b.sira || a.ad.localeCompare(b.ad, 'tr'));
+}
+
+document.getElementById("kategori-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const ad = document.getElementById("k-ad").value.trim();
+  const sira = Number(document.getElementById("k-sira").value) || 10;
+  if (!ad) return;
+  const kod = slugYap(ad);
+  if (kategoriListesi().some(k => k.kod === kod)) {
+    alert("Bu isimde bir kategori zaten var.");
+    return;
+  }
+  try {
+    await addDoc(collection(db, "kategoriler"), { ad, kod, sira, createdAt: Date.now() });
+    document.getElementById("k-ad").value = "";
+    document.getElementById("k-sira").value = 10;
+  } catch (err) {
+    alert("Kategori eklenemedi: " + err.message);
+  }
+};
+
 function kategoriSelectDoldur() {
   const sel = document.getElementById("u-kategori");
+  if (!sel) return;
   const mevcut = sel.value;
   sel.innerHTML = `<option value="">Kategori seç</option>` +
-    KATEGORILER.map(k => `<option value="${k.id}">${k.ad}</option>`).join("");
+    kategoriListesi().map(k => `<option value="${k.kod}">${k.ad}</option>`).join("");
   if (mevcut) sel.value = mevcut;
 }
+
 function kategoriTablosuCiz() {
   const tbody = document.getElementById("kategori-tablo-body");
   if (!tbody) return;
-  tbody.innerHTML = KATEGORILER.map(k => `
-    <tr>
+  const liste = kategoriListesi();
+  if (!liste.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="color:#888;">Henüz kategori yok.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = liste.map(k => {
+    const adet = urunler.filter(u => (u.category || u.kategoriId) === k.kod).length;
+    return `<tr>
       <td>${k.ad}</td>
-      <td>${k.id}</td>
-      <td>sabit</td>
-    </tr>
-  `).join("");
+      <td>${k.kod}</td>
+      <td>${k.sira}</td>
+      <td>${adet}</td>
+      <td><button onclick="kategoriSil('${k.id}')">Sil</button></td>
+    </tr>`;
+  }).join("");
 }
+
+window.kategoriSil = async function (id) {
+  const k = kategoriListesi().find(x => x.id === id);
+  if (!k) return;
+  const adet = urunler.filter(u => (u.category || u.kategoriId) === k.kod).length;
+  if (adet > 0) {
+    alert(`"${k.ad}" kategorisinde ${adet} ürün var. Önce o ürünleri başka kategoriye taşı veya sil.`);
+    return;
+  }
+  if (!confirm(`"${k.ad}" kategorisi silinsin mi?`)) return;
+  try {
+    await deleteDoc(doc(db, "kategoriler", id));
+  } catch (err) {
+    alert("Silinemedi: " + err.message);
+  }
+};
 
 // ===== ÜRÜN =====
 document.getElementById("urun-form").onsubmit = async (e) => {
