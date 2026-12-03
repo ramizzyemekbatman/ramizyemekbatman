@@ -632,7 +632,7 @@ const GECIKME_MS = 10 * 60 * 1000;   // 10 dakika
 
 // Silme şifresi Firestore'da kilitli tutulur (koleksiyon: users, doküman: _ayar)
 // Sadece giriş yapmış admin okuyabilir; sayfa kaynağında görünmez.
-let silmeSifresi = "4050";
+let silmeSifresi = "";
 
 async function silmeSifresiniYukle() {
   try {
@@ -641,7 +641,7 @@ async function silmeSifresiniYukle() {
       silmeSifresi = String(snap.data().kod).trim();
     }
   } catch (e) {
-    console.warn("Silme şifresi okunamadı, varsayılan kullanılıyor.");
+    console.warn("Silme şifresi okunamadı.");
   }
 }
 
@@ -712,6 +712,10 @@ window.siparisDurum = async function(id, durum) {
   await updateOrder(id, { durum });
 };
 window.siparisSil = async function(id) {
+  if (!silmeSifresi) {
+    alert("Silme şifresi yüklenemedi. Sayfayı yenileyip tekrar deneyin.");
+    return;
+  }
   const kod = prompt("Siparişi silmek için 4 haneli şifre:");
   if (kod === null) return;
   if (String(kod).trim() !== silmeSifresi) {
