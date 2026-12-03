@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Puanlarım — RAMİZ KÖFTE</title>
+<link rel="icon" href="favicon-32x32.png" />
+<style>
+  :root{--siyah:#0a0a0a;--kart:#1a1a1a;--altin:#c9a227;--metin:#f5f5f5;--gri:#999}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--siyah);color:var(--metin);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;min-height:100vh}
+  .menu-header{text-align:center;padding:24px 16px;border-bottom:1px solid #222}
+  .menu-header h1{margin:0;font-size:22px;letter-spacing:2px}
+  .menu-header h1 span{color:var(--altin)}
+  .menu-header a{color:var(--altin);text-decoration:none;font-size:14px;display:inline-block;margin-top:8px}
+  .wrap{max-width:420px;margin:0 auto;padding:24px 16px 60px}
+  .aciklama{color:var(--gri);font-size:13px;line-height:1.6;text-align:center;margin:0 0 18px}
+  #kod{width:100%;text-align:center;font-size:22px;letter-spacing:8px;padding:14px;background:#0f0f0f;color:#fff;border:1px solid #333;border-radius:10px;text-transform:uppercase;outline:none;font-family:inherit}
+  #kod:focus{border-color:var(--altin)}
+  #sorgula{width:100%;margin-top:12px;padding:14px;background:var(--altin);color:#000;border:none;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;letter-spacing:.08em;text-transform:uppercase;font-family:inherit}
+  #sorgula:active{transform:translateY(1px)}
+  .hata{color:#f66;text-align:center;margin-top:14px;font-size:13px;min-height:18px}
+  .kart{background:var(--kart);border:1px solid #222;border-radius:14px;padding:22px 20px;margin-top:18px}
+  .ad{font-size:16px;font-weight:600;text-align:center}
+  .yer{font-size:12px;color:var(--gri);text-align:center;margin-top:4px}
+  .puan{font-size:54px;font-weight:800;color:var(--altin);text-align:center;line-height:1;margin:16px 0 4px;letter-spacing:-1px}
+  .puan-alt{text-align:center;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gri)}
+  .gecmis{margin-top:22px;border-top:1px solid #222;padding-top:14px}
+  .gecmis h4{margin:0 0 10px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gri);font-weight:600}
+  .satir{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #1d1d1d;font-size:13px}
+  .satir:last-child{border-bottom:none}
+  .satir .t{color:var(--gri);font-size:12px}
+  .satir .p{color:var(--altin);font-weight:700}
+  .not{color:#666;font-size:11.5px;line-height:1.5;text-align:center;margin-top:16px}
+</style>
+</head>
+<body>
+
+<header class="menu-header">
+  <h1>PUANLARIM <span>RAMİZ KÖFTE</span></h1>
+  <a href="index.html">← Menüye Dön</a>
+</header>
+
+<div class="wrap">
+  <p class="aciklama">
+    Yöneticinin size verdiği <b>6 haneli kodu</b> girin,<br>biriken puanınızı görün.
+  </p>
+  <input id="kod" placeholder="KOD" maxlength="8" autocomplete="off" inputmode="text" />
+  <button id="sorgula">Puanımı Gör</button>
+  <div class="hata" id="hata"></div>
+  <div id="sonuc"></div>
+</div>
+
+<script type="module">
+import { db } from "./firebase-config.js";
+import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const kodEl = document.getElementById("kod");
+const hataEl = document.getElementById("hata");
+const sonucEl = document.getElementById("sonuc");
+const btn = document.getElementById("sorgula");
+
+function tarihYaz(ms) {
+  try { return new Date(Number(ms)).toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric" }); }
+  catch (e) { return "-"; }
+}
+
+async function sorgula() {
+  const kod = kodEl.value.trim().toUpperCase();
+  hataEl.textContent = "";
+  sonucEl.innerHTML = "";
+  if (!kod) { hataEl.textContent = "Lütfen kodunuzu girin."; return; }
+
+  btn.disabled = true;
+  btn.textContent = "Aranıyor...";
+  try {
+    const snap = await getDoc(doc(db, "puanlar", kod));
+    if (!snap.exists()) {
+      hataEl.textContent = "Bu koda ait kayıt bulunamadı.";
+      return;
+    }
+    const d = snap.data();
+    const gecmis = (d.gecmis || []).slice().reverse();
+
+    sonucEl.innerHTML = `
+      <div class="kart">
+        <div class="ad">${d.ad || "-"}</div>
+        <div class="yer">${d.yer || ""}</div>
+        <div class="puan">${d.puan || 0}</div>
+        <div class="puan-alt">Puanınız</div>
+        ${gecmis.length ? `
+          <div class="gecmis">
+            <h4>Son Kazanımlar</h4>
+            ${gecmis.map(k => `
+              <div class="satir">
+                <span class="t">${tarihYaz(k.tarih)} · ${k.tutar} ₺</span>
+                <span class="p">+${k.puan}</span>
+              </div>`).join("")}
+          </div>` : ""}
+        <div class="not">
+          Puanlar 30 gün sonra kendiliğinden düşer.<br>
+          Yemek tutarının %10'u puan olarak eklenir.
+        </div>
+      </div>`;
+  } catch (e) {
+    hataEl.textContent = "Sorgu yapılamadı. Tekrar deneyin.";
+    console.error(e);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Puanımı Gör";
+  }
+}
+
+btn.addEventListener("click", sorgula);
+kodEl.addEventListener("keydown", e => { if (e.key === "Enter") sorgula(); });
+</script>
+
+</body>
+</html>
