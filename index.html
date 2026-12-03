@@ -69,8 +69,7 @@
 </header>
 
 <nav class="kategori-nav" id="kategori-nav">
-  <button class="aktif" data-kat="tumu">Tümü</button>
-  <button data-kat="kofte">Köfteler</button>
+  <button class="aktif" data-kat="kofte">Köfteler</button>
   <button data-kat="tavuk">Tavuklar</button>
   <button data-kat="sucuk">Sucuklar</button>
   <button data-kat="yan">Yan Ürünler</button>
@@ -105,7 +104,7 @@
 import { db, collection, onSnapshot } from "./firebase-config.js";
 
 let urunler = [];
-let aktifKategori = "tumu";
+let aktifKategori = "kofte";
 let sepet = JSON.parse(localStorage.getItem("sepet") || "[]");
 
 function sepetBarGuncelle() {
