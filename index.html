@@ -31,6 +31,30 @@
   .sepet-bar strong{color:var(--altin)}
   .sepet-bar a{background:var(--altin);color:#000;padding:10px 20px;border-radius:8px;font-weight:600;text-decoration:none}
   .bos-mesaj{text-align:center;color:var(--gri);padding:40px 20px}
+
+  /* ===== KAMPANYALAR ===== */
+  .kampanya-karti{background:var(--kart);border:1px solid #222;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+  .kampanya-gorsel{aspect-ratio:16/10;background-size:cover;background-position:center;background-color:#000}
+  .kampanya-icerik{padding:14px 16px 18px}
+  .kampanya-karti h3{margin:0 0 6px;font-size:17px}
+  .kampanya-karti p{margin:0 0 12px;color:var(--gri);font-size:13px;line-height:1.45}
+  .kampanya-alt{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .kampanya-fiyat{color:var(--altin);font-weight:800;font-size:18px}
+  .kampanya-alt button{background:var(--altin);color:#000;border:none;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer}
+
+  /* ===== KAMPANYA AFİŞİ (açılış penceresi) ===== */
+  #kampanyaPoster{position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.86);display:none;align-items:center;justify-content:center;padding:18px}
+  #kampanyaPoster.aktif{display:flex}
+  .poster-kart{position:relative;width:100%;max-width:400px;border-radius:18px;overflow:hidden;border:1px solid var(--altin);background:#111;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+  .poster-gorsel{aspect-ratio:3/4;background-size:cover;background-position:center;background-image:linear-gradient(160deg,#3a2f10,#0a0a0a)}
+  .poster-icerik{position:absolute;left:0;right:0;bottom:0;padding:22px 20px 20px;background:linear-gradient(transparent,rgba(0,0,0,.55) 25%,rgba(0,0,0,.95))}
+  .poster-ust{font-size:10px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--altin);margin-bottom:6px}
+  .poster-baslik{font-size:24px;font-weight:800;line-height:1.2;margin:0 0 6px;color:#fff}
+  .poster-aciklama{font-size:13px;line-height:1.5;color:#ddd;margin:0 0 14px}
+  .poster-fiyat{font-size:22px;font-weight:800;color:var(--altin);margin-bottom:14px}
+  .poster-btn{display:block;width:100%;padding:14px;background:var(--altin);color:#000;border:none;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;letter-spacing:.04em}
+  .poster-kapat{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:none;background:rgba(0,0,0,.55);color:#fff;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+  .poster-kapat:hover{background:rgba(0,0,0,.8)}
   @media(max-width:600px){.urun-grid{grid-template-columns:repeat(2,1fr);gap:10px}.urun-aciklama{display:none}.menu-header h1{font-size:20px}}
 </style>
 </head>
@@ -52,12 +76,29 @@
   <button data-kat="yan">Yan Ürünler</button>
   <button data-kat="tatli">Tatlılar</button>
   <button data-kat="icecek">İçecekler</button>
+  <button data-kat="kampanyalar">🎯 Kampanyalar</button>
 </nav>
 <section class="urun-grid" id="urun-grid"></section>
+<section class="urun-grid" id="kampanya-grid" style="display:none;"></section>
 
 <div class="sepet-bar">
   <span>Sepet: <strong id="sepet-adet">0</strong> — <strong id="sepet-toplam">0</strong> ₺</span>
   <a href="sepet.html">Sepete Git</a>
+</div>
+
+<!-- KAMPANYA AFİŞİ -->
+<div id="kampanyaPoster">
+  <div class="poster-kart">
+    <button class="poster-kapat" id="posterKapat" aria-label="Kapat">×</button>
+    <div class="poster-gorsel" id="posterGorsel"></div>
+    <div class="poster-icerik">
+      <div class="poster-ust">Günün Kampanyası</div>
+      <h2 class="poster-baslik" id="posterBaslik">Kampanya</h2>
+      <p class="poster-aciklama" id="posterAciklama"></p>
+      <div class="poster-fiyat" id="posterFiyat"></div>
+      <button class="poster-btn" id="posterGit">Kampanyaları Gör →</button>
+    </div>
+  </div>
 </div>
 
 <script type="module">
@@ -88,7 +129,7 @@ kategoriNav.querySelectorAll("button").forEach(btn => {
     kategoriNav.querySelectorAll("button").forEach(b => b.classList.remove("aktif"));
     btn.classList.add("aktif");
     aktifKategori = btn.dataset.kat;
-    urunleriCiz();
+    gorunumGuncelle();
   };
 });
 
@@ -134,7 +175,117 @@ function urunleriCiz() {
 onSnapshot(collection(db, "menu_items"), (snap) => {
   urunler = snap.docs.map(d => ({ id: d.id, ...d.data() }))
     .sort((a, b) => (Number(a.sira) || 0) - (Number(b.sira) || 0));
-  urunleriCiz();
+  if (aktifKategori === "kampanyalar") kampanyaCiz(); else urunleriCiz();
+});
+
+// ===== KAMPANYALAR =====
+let kampanyalar = [];
+const kampanyaGrid = document.getElementById("kampanya-grid");
+const urunGridEl = document.getElementById("urun-grid");
+const posterEl = document.getElementById("kampanyaPoster");
+
+function gorunumGuncelle() {
+  const kamp = aktifKategori === "kampanyalar";
+  urunGridEl.style.display = kamp ? "none" : "";
+  kampanyaGrid.style.display = kamp ? "" : "none";
+  if (kamp) kampanyaCiz(); else urunleriCiz();
+}
+
+function kampanyaAktif(k) { return k && k.yayinda !== false; }
+
+function kampanyaUrunAdlari(k) {
+  return (k.urunler || []).map(id => {
+    const u = urunler.find(x => x.id === id);
+    return u ? (u.name || u.ad) : null;
+  }).filter(Boolean);
+}
+
+function kampanyaCiz() {
+  const liste = kampanyalar.filter(kampanyaAktif);
+  if (!liste.length) {
+    kampanyaGrid.innerHTML = `<div class="bos-mesaj">Şu an aktif kampanya yok.</div>`;
+    return;
+  }
+  kampanyaGrid.innerHTML = liste.map(k => {
+    const adlar = kampanyaUrunAdlari(k).join(" + ");
+    const gorsel = k.gorsel ? `style="background-image:url('${k.gorsel}')"` : "";
+    return `<div class="kampanya-karti">
+      <div class="kampanya-gorsel" ${gorsel}></div>
+      <div class="kampanya-icerik">
+        <h3>${k.baslik || "Kampanya"}</h3>
+        <p>${k.aciklama || adlar || ""}</p>
+        <div class="kampanya-alt">
+          <span class="kampanya-fiyat">${k.fiyat || 0} ₺</span>
+          <button data-kamp="${k.id}">Sepete Ekle</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+  kampanyaGrid.querySelectorAll("[data-kamp]").forEach(b => {
+    b.onclick = () => kampanyaSepeteEkle(b.dataset.kamp, b);
+  });
+}
+
+function kampanyaSepeteEkle(id, btn) {
+  const k = kampanyalar.find(x => x.id === id);
+  if (!k) return;
+  const urunlerAd = kampanyaUrunAdlari(k).map(ad => ({ ad }));
+  const item = { id: "kamp_" + id, ad: k.baslik || "Kampanya", fiyat: k.fiyat || 0, adet: 1, kampanya: true, urunler: urunlerAd };
+  const mevcut = sepet.find(x => x.id === item.id && x.kampanya);
+  if (mevcut) mevcut.adet = (mevcut.adet || 1) + 1;
+  else sepet.push(item);
+  localStorage.setItem("sepet", JSON.stringify(sepet));
+  sepetBarGuncelle();
+  if (btn) {
+    const eski = btn.textContent;
+    btn.textContent = "Eklendi ✓";
+    setTimeout(() => { btn.textContent = eski; }, 1200);
+  }
+}
+
+/* ---- KAMPANYA AFİŞİ (masa seçiminden sonra) ---- */
+let posterDenendi = false;
+
+function posterKapat() {
+  posterEl.classList.remove("aktif");
+  try { sessionStorage.setItem("kampanya_gosterildi", "1"); } catch (e) {}
+}
+
+function posterGoster(k) {
+  document.getElementById("posterBaslik").textContent = k.baslik || "Kampanya";
+  document.getElementById("posterAciklama").textContent = k.aciklama || kampanyaUrunAdlari(k).join(" + ");
+  document.getElementById("posterFiyat").textContent = (k.fiyat || 0) + " ₺";
+  const g = document.getElementById("posterGorsel");
+  g.style.backgroundImage = k.gorsel ? `url('${k.gorsel}')` : "";
+  posterEl.classList.add("aktif");
+}
+
+function posterDene() {
+  if (posterDenendi) return;
+  try { if (sessionStorage.getItem("kampanya_gosterildi") === "1") { posterDenendi = true; return; } } catch (e) {}
+  const liste = kampanyalar.filter(kampanyaAktif);
+  if (!liste.length) return;
+  posterDenendi = true;
+  posterGoster(liste[0]);
+}
+
+document.getElementById("posterKapat").onclick = posterKapat;
+document.getElementById("posterGit").onclick = () => {
+  posterKapat();
+  const btn = document.querySelector('[data-kat="kampanyalar"]');
+  if (btn) btn.click();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+posterEl.addEventListener("click", e => { if (e.target === posterEl) posterKapat(); });
+
+document.addEventListener("ramiz:masa", () => setTimeout(posterDene, 600));
+
+onSnapshot(collection(db, "kampanyalar"), (snap) => {
+  kampanyalar = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    .filter(kampanyaAktif)
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  if (aktifKategori === "kampanyalar") kampanyaCiz();
+  if (window.ramizMasa && window.ramizMasa.get()) setTimeout(posterDene, 800);
 });
 </script>
 
