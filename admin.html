@@ -202,6 +202,10 @@
     <div class="ozet-kutu"><span>Bugünkü Sipariş</span><b id="ozet-adet">0</b></div>
     <div class="ozet-kutu"><span>Bekleyen</span><b id="ozet-bekleyen">0</b></div>
     <div class="ozet-kutu uyari" id="ozet-gecikmis-kutu"><span>10+ dk bekleyen</span><b id="ozet-gecikmis">0</b></div>
+    <div class="ozet-kutu"><span>💰 Nakit</span><b id="ozet-nakit">0 ₺</b></div>
+    <div class="ozet-kutu"><span>💳 Kredi Kartı</span><b id="ozet-kart">0 ₺</b></div>
+    <div class="ozet-kutu"><span>🍽️ Yemek Kartı</span><b id="ozet-yemek">0 ₺</b></div>
+    <div class="ozet-kutu" id="ozet-belirsiz-kutu" style="display:none;"><span>Ödeme girilmemiş</span><b id="ozet-belirsiz">0 ₺</b></div>
   </div>
 
   <div id="siparis-uyari" style="display:none;background:#3a1212;border:1px solid #a8322d;color:#ffb3ae;padding:12px 16px;border-radius:10px;margin-bottom:14px;font-size:14px;font-weight:600;">
@@ -976,6 +980,26 @@ function siparisBekleyenler() {
   return siparisler.filter(s => (s.durum || "beklemede") === "beklemede");
 }
 
+/* Ödeme tipine göre ciro kırılımı (bölünen siparişlerde parça bazlı) */
+function odemeDagilimi(liste) {
+  const t = { nakit: 0, kart: 0, yemek_karti: 0, belirsiz: 0 };
+  (liste || []).forEach(s => {
+    const parcalar = s.bolumler || [];
+    const ekle = (tip, tut) => {
+      if (tip === "nakit") t.nakit += tut;
+      else if (tip === "kart") t.kart += tut;
+      else if (tip === "yemek_karti") t.yemek_karti += tut;
+      else t.belirsiz += tut;
+    };
+    if (parcalar.length) {
+      parcalar.forEach(b => ekle(b.odeme || s.odeme || "", Number(b.tutar) || 0));
+    } else {
+      ekle(s.odeme || "", Number(s.toplam != null ? s.toplam : s.total) || 0);
+    }
+  });
+  return t;
+}
+
 function siparisOzetCiz() {
   const now = new Date();
   now.setHours(0, 0, 0, 0);
@@ -985,6 +1009,7 @@ function siparisOzetCiz() {
   const ciro = gunluk.reduce((t, s) => t + (Number(s.toplam != null ? s.toplam : s.total) || 0), 0);
   const bekleyen = siparisBekleyenler();
   const gecikmis = bekleyen.filter(s => s.createdAt && (Date.now() - Number(s.createdAt)) > GECIKME_MS);
+  const dagilim = odemeDagilimi(gunluk);
 
   /* Gecikme alarmı: yeni gecikmiş sipariş geldiğinde veya 2 dakikada bir */
   if (gecikmis.length > sonGecikmisSayi ||
@@ -1001,6 +1026,13 @@ function siparisOzetCiz() {
     el("ozet-bekleyen").textContent = bekleyen.length;
     el("ozet-gecikmis").textContent = gecikmis.length;
     el("ozet-gecikmis-kutu").style.display = gecikmis.length ? "block" : "none";
+
+    el("ozet-nakit").textContent = dagilim.nakit.toLocaleString("tr-TR") + " ₺";
+    el("ozet-kart").textContent = dagilim.kart.toLocaleString("tr-TR") + " ₺";
+    el("ozet-yemek").textContent = dagilim.yemek_karti.toLocaleString("tr-TR") + " ₺";
+    const bKutu = el("ozet-belirsiz-kutu");
+    if (bKutu) bKutu.style.display = dagilim.belirsiz ? "block" : "none";
+    if (el("ozet-belirsiz")) el("ozet-belirsiz").textContent = dagilim.belirsiz.toLocaleString("tr-TR") + " ₺";
   }
 
   const uyari = el("siparis-uyari");
@@ -1286,11 +1318,16 @@ function takvimCiz() {
   const aylikCiro = aylik.reduce((t, s) => t + tutar(s), 0);
 
   const kutu = (baslik, deger) => `<div class="ozet-kutu"><span>${baslik}</span><b>${deger}</b></div>`;
+  const dag = odemeDagilimi(gunluk);
   document.getElementById("takvim-ozet").innerHTML =
     kutu("Günlük Ciro", ciro.toLocaleString("tr-TR") + " ₺") +
     kutu("Sipariş Sayısı", gunluk.length) +
     kutu("Ürün Adedi", urunAdedi) +
-    kutu("Ortalama Sepet", ort.toLocaleString("tr-TR") + " ₺");
+    kutu("Ortalama Sepet", ort.toLocaleString("tr-TR") + " ₺") +
+    kutu("💰 Nakit", dag.nakit.toLocaleString("tr-TR") + " ₺") +
+    kutu("💳 Kredi Kartı", dag.kart.toLocaleString("tr-TR") + " ₺") +
+    kutu("🍽️ Yemek Kartı", dag.yemek_karti.toLocaleString("tr-TR") + " ₺") +
+    (dag.belirsiz ? kutu("Ödeme girilmemiş", dag.belirsiz.toLocaleString("tr-TR") + " ₺") : "");
 
   const aylikEl = document.getElementById("takvim-aylik");
   if (aylikEl) aylikEl.textContent = "Bu ay: " + aylik.length + " sipariş · " + aylikCiro.toLocaleString("tr-TR") + " ₺";
