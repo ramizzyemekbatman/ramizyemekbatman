@@ -100,10 +100,10 @@
   <button id="sekme-siparis" onclick="sekmeAc('siparis')">Siparişler</button>
   <button id="sekme-takvim" onclick="sekmeAc('takvim')">📅 Takvim</button>
   <button id="sekme-personel" onclick="sekmeAc('personel')">👥 Müşteri Puan</button>
-  <button id="notif-btn" onclick="bildirimPanelAc()" style="position:relative;">
-    🔔 Bildirimler
+  <button id="notif-btn" onclick="bildirimPanelAc()" style="position:relative;">    🔔 Bildirimler
     <span id="notif-badge" style="display:none;position:absolute;top:-7px;right:-7px;background:#a8322d;color:#fff;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:none;align-items:center;justify-content:center;padding:0 5px;">0</span>
   </button>
+  <button id="siparis-acma-btn" onclick="siparisAlimToggle()" style="color:#f66;">🔴 Sipariş Alımı KAPALI</button>
   <a href="index.html">← Siteye Dön</a>
   <button onclick="cikisYap()" style="color:#f66;">Çıkış</button>
 </nav>
@@ -376,6 +376,7 @@ function panelAc() {
     dinleyiciBasladi = true;
     dinleyicileriBaslat();
     silmeSifresiniYukle();
+    siparisAlimYukle();
   }
 }
 
@@ -1521,6 +1522,40 @@ window.personelSil = async function (id) {
     await deleteDoc(doc(db, "users", id));
   } catch (err) {
     alert("Silinemedi: " + err.message);
+  }
+};
+
+/* ===== SİPARİŞ ALIMI AÇ / KAPA ===== */
+let siparisAlimAcik = false;
+
+function siparisButonGuncelle() {
+  const b = document.getElementById("siparis-acma-btn");
+  if (!b) return;
+  b.textContent = siparisAlimAcik ? "🟢 Sipariş Alımı AÇIK" : "🔴 Sipariş Alımı KAPALI";
+  b.style.color = siparisAlimAcik ? "#6ac" : "#f66";
+}
+
+async function siparisAlimYukle() {
+  try {
+    const snap = await getDoc(doc(db, "ayarlar", "siparis"));
+    siparisAlimAcik = snap.exists() && snap.data().acik === true;
+  } catch (e) {
+    siparisAlimAcik = false;
+  }
+  siparisButonGuncelle();
+}
+
+window.siparisAlimToggle = async function () {
+  const yeni = !siparisAlimAcik;
+  try {
+    await setDoc(doc(db, "ayarlar", "siparis"), { acik: yeni, guncelleme: Date.now() });
+    siparisAlimAcik = yeni;
+    siparisButonGuncelle();
+    alert(yeni
+      ? "Sipariş alımı AÇILDI.\nMüşteriler şu an çalışma saati dışında bile sipariş verebilir."
+      : "Sipariş alımı KAPATILDI.\nSadece 10:00 – 22:00 arası sipariş alınacak.");
+  } catch (e) {
+    alert("Değiştirilemedi: " + e.message);
   }
 };
 
