@@ -53,31 +53,38 @@
   /* ===== KAMPANYA AFİŞİ (açılış penceresi) ===== */
   #kampanyaPoster{position:fixed;inset:0;z-index:100001;background:rgba(4,4,4,.92);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
   #kampanyaPoster.aktif{display:flex}
-  .poster-kart{position:relative;width:100%;max-width:392px;margin:auto;border-radius:6px;overflow:hidden;background:#0b0b0b;border:1px solid rgba(201,162,39,.5);box-shadow:0 34px 90px rgba(0,0,0,.8),0 0 0 1px rgba(0,0,0,.6);animation:posterIn .5s cubic-bezier(.2,.8,.3,1)}
+  .poster-kart{position:relative;width:100%;max-width:392px;margin:auto;border-radius:6px;overflow:hidden;background:#0a0a0a;border:1px solid rgba(201,162,39,.5);box-shadow:0 34px 90px rgba(0,0,0,.8);animation:posterIn .5s cubic-bezier(.2,.8,.3,1)}
   @keyframes posterIn{from{opacity:0;transform:translateY(22px) scale(.965)}to{opacity:1;transform:none}}
-  .poster-icerik{position:relative;aspect-ratio:4/5.15;overflow:hidden}
-  .poster-hero{position:absolute;inset:0;background:#101010 center/cover no-repeat}
-  .poster-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.72) 0%,rgba(0,0,0,.18) 26%,rgba(0,0,0,.30) 48%,rgba(6,6,6,.86) 74%,#070707 100%)}
-  .poster-cerceve{position:absolute;inset:9px;border:1px solid rgba(201,162,39,.28);pointer-events:none;z-index:4}
-  .poster-marka{position:absolute;top:22px;left:0;right:0;text-align:center;z-index:5}
+  .poster-icerik{position:relative;display:flex;flex-direction:column;aspect-ratio:4/5.15;padding:20px 20px 18px;overflow:hidden}
+  .poster-zemin{position:absolute;inset:-24px;background:#111 center/cover no-repeat;filter:blur(22px) brightness(.38) saturate(1.1);transform:scale(1.18)}
+  .poster-icerik::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.82) 0%,rgba(0,0,0,.45) 38%,rgba(0,0,0,.72) 72%,#070707 100%);z-index:1}
+  .poster-cerceve{position:absolute;inset:9px;border:1px solid rgba(201,162,39,.26);pointer-events:none;z-index:6}
+  .poster-marka{position:relative;z-index:5;text-align:center;flex:0 0 auto}
   .poster-marka b{display:block;font-size:11px;font-weight:800;letter-spacing:.44em;color:#f0dfae;text-indent:.44em}
   .poster-marka span{display:block;font-size:8px;font-weight:600;letter-spacing:.3em;color:rgba(255,255,255,.55);margin-top:6px;text-indent:.3em}
   .poster-marka i{display:block;width:36px;height:1px;background:linear-gradient(90deg,transparent,#c9a227,transparent);margin:11px auto 0}
-  .poster-rozet{position:absolute;top:84px;right:20px;width:84px;height:84px;border-radius:50%;background:#111 center/cover no-repeat;border:2px solid #c9a227;box-shadow:0 12px 30px rgba(0,0,0,.65);z-index:5}
-  .poster-rozet.kucuk{width:58px;height:58px;top:152px;right:74px;border-width:2px}
-  .poster-alt{position:absolute;left:0;right:0;bottom:0;padding:0 22px 22px;z-index:6;text-align:center}
-  .poster-etiket{display:inline-block;font-size:8.5px;font-weight:800;letter-spacing:.3em;text-transform:uppercase;color:#0a0a0a;background:linear-gradient(180deg,#e2bd4d,#c9a227);padding:5px 13px;border-radius:2px;margin-bottom:13px;text-indent:.3em}
-  .poster-baslik{font-family:Georgia,'Playfair Display',serif;font-size:26px;line-height:1.16;margin:0 0 9px;color:#fff;letter-spacing:-.015em;text-shadow:0 2px 18px rgba(0,0,0,.6)}
-  .poster-aciklama{font-size:12.5px;line-height:1.55;color:rgba(255,255,255,.74);margin:0 auto 15px;max-width:290px}
-  .poster-fiyat-satir{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:17px}
+
+  .poster-sahne{position:relative;z-index:3;flex:1 1 auto;margin:16px 0 26px;min-height:150px}
+  .poster-ana{position:absolute;left:26px;right:26px;top:0;bottom:0;border-radius:8px;overflow:hidden;border:1px solid rgba(201,162,39,.6);box-shadow:0 20px 46px rgba(0,0,0,.75),inset 0 0 60px rgba(0,0,0,.35)}
+  .poster-ana-foto{position:absolute;inset:0;background:#141414 center/cover no-repeat}
+  .poster-ana::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.28));pointer-events:none}
+  .poster-yan{position:absolute;bottom:-20px;width:78px;height:78px;border-radius:50%;background:#111 center/cover no-repeat;border:2px solid #c9a227;box-shadow:0 14px 30px rgba(0,0,0,.75);z-index:4}
+  .poster-yan.sol{left:-4px}
+  .poster-yan.sag{right:-4px}
+
+  .poster-alt{position:relative;z-index:5;text-align:center;flex:0 0 auto}
+  .poster-etiket{display:inline-block;font-size:8.5px;font-weight:800;letter-spacing:.3em;text-transform:uppercase;color:#0a0a0a;background:linear-gradient(180deg,#e2bd4d,#c9a227);padding:5px 13px;border-radius:2px;margin-bottom:12px;text-indent:.3em}
+  .poster-baslik{font-family:Georgia,'Playfair Display',serif;font-size:25px;line-height:1.16;margin:0 0 8px;color:#fff;letter-spacing:-.015em;text-shadow:0 2px 18px rgba(0,0,0,.7)}
+  .poster-aciklama{font-size:12px;line-height:1.5;color:rgba(255,255,255,.72);margin:0 auto 13px;max-width:290px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .poster-fiyat-satir{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:15px}
   .poster-fiyat-satir em{flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(201,162,39,.55),transparent)}
-  .poster-fiyat{font-size:31px;font-weight:800;color:#f2e0ad;letter-spacing:-.02em;line-height:1}
+  .poster-fiyat{font-size:30px;font-weight:800;color:#f2e0ad;letter-spacing:-.02em;line-height:1}
   .poster-fiyat small{font-size:12px;font-weight:600;opacity:.8;margin-left:3px}
   .poster-btn{display:block;width:100%;padding:15px;background:linear-gradient(180deg,#e0ba46,#c9a227);color:#0a0a0a;border:none;border-radius:5px;font-weight:800;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;box-shadow:0 10px 26px rgba(201,162,39,.22)}
   .poster-btn:active{transform:translateY(1px)}
   .poster-kapat{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.5);color:#fff;font-size:19px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:7;backdrop-filter:blur(4px)}
   .poster-kapat:hover{background:rgba(0,0,0,.85)}
-  @media(max-height:700px){.poster-icerik{aspect-ratio:4/4.5}.poster-baslik{font-size:22px}.poster-fiyat{font-size:26px}}
+  @media(max-height:720px){.poster-icerik{aspect-ratio:4/4.6}.poster-baslik{font-size:21px}.poster-fiyat{font-size:25px}.poster-yan{width:66px;height:66px}}
   @media(max-width:600px){.urun-grid{grid-template-columns:repeat(2,1fr);gap:10px}.urun-aciklama{display:none}.menu-header h1{font-size:20px}}
 </style>
 </head>
@@ -298,15 +305,18 @@ function posterGoster(k) {
   kart.innerHTML = `
     <button class="poster-kapat" id="posterKapat" aria-label="Kapat">×</button>
     <div class="poster-icerik">
-      <div class="poster-hero" style="${hero ? `background-image:url('${hero}')` : ""}"></div>
+      <div class="poster-zemin"${hero ? ` style="background-image:url('${hero}')"` : ""}></div>
       <div class="poster-cerceve"></div>
       <div class="poster-marka">
         <b>RAMİZ KÖFTE</b>
         <span>BATMAN · EST. 1928</span>
         <i></i>
       </div>
-      ${rozet1 ? `<div class="poster-rozet" style="background-image:url('${rozet1}')"></div>` : ""}
-      ${rozet2 ? `<div class="poster-rozet kucuk" style="background-image:url('${rozet2}')"></div>` : ""}
+      <div class="poster-sahne">
+        <div class="poster-ana"><div class="poster-ana-foto"${hero ? ` style="background-image:url('${hero}')"` : ""}></div></div>
+        ${rozet1 ? `<div class="poster-yan sol" style="background-image:url('${rozet1}')"></div>` : ""}
+        ${rozet2 ? `<div class="poster-yan sag" style="background-image:url('${rozet2}')"></div>` : ""}
+      </div>
       <div class="poster-alt">
         <div class="poster-etiket">${k.etiket || "Günün Kampanyası"}</div>
         <h2 class="poster-baslik">${k.baslik || "Kampanya"}</h2>
