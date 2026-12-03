@@ -122,8 +122,7 @@
     var kayitli = masaOku();
     if (kayitli && kayitli.salon) seciliSalon = kayitli.salon;
 
-    overlay = document.createElement('div');
-    overlay.id = 'ramizMasaOverlay';
+    overlay = document.createElement('div');    overlay.id = 'ramizMasaOverlay';
     overlay.innerHTML =
       '<div class="rm-card">' +
         '<img src="favicon-source.png" alt="Ramiz Köfte" class="rm-logo" onerror="this.style.display=\'none\'">' +
@@ -161,6 +160,7 @@
       if (masaBtn) {
         var m = { salon: seciliSalon, no: parseInt(masaBtn.getAttribute('data-no'), 10) };
         masaYaz(m);
+        try { sessionStorage.setItem('masa_oturum', '1'); } catch (err) {}
         try { document.dispatchEvent(new CustomEvent('ramiz:masa', { detail: m })); } catch (err) {}
         masaBtn.classList.add('secili');
         setTimeout(function () { kapat(); badgeGuncelle(); }, 220);
@@ -192,8 +192,13 @@
     slot.querySelector('.rm-badge').addEventListener('click', function () { ac(true); });
   }
 
+  /* Her yeni ziyarette masa sorulur (aynı oturumda tekrar sorulmaz) */
+  function buOturumdaSecildi() {
+    try { return sessionStorage.getItem('masa_oturum') === '1'; } catch (e) { return false; }
+  }
+
   stilEkle();
-  if (!masaOku()) ac(false);
+  if (!masaOku() || !buOturumdaSecildi()) ac(false);
 
   document.addEventListener('DOMContentLoaded', badgeGuncelle);
 
