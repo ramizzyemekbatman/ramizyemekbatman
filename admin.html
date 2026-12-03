@@ -211,6 +211,20 @@
 
 </div><!-- admin-icerik -->
 
+<!-- ŞİFRE KUTUSU (gizli karakterli) -->
+<div id="pin-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:3000;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:26px 22px;width:100%;max-width:320px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.7);">
+    <div id="pin-baslik" style="font-size:14px;font-weight:600;margin-bottom:16px;color:#f5f5f5;"></div>
+    <input id="pin-input" type="password" inputmode="numeric" maxlength="4" autocomplete="off"
+      style="width:100%;text-align:center;font-size:26px;letter-spacing:12px;padding:12px 6px 12px 18px;background:#0f0f0f;color:#fff;border:1px solid #333;border-radius:10px;outline:none;" />
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button id="pin-iptal" style="flex:1;background:transparent;color:#888;border:1px solid #333;padding:11px;border-radius:8px;cursor:pointer;font-family:inherit;">İptal</button>
+      <button id="pin-tamam" style="flex:1;background:var(--altin);color:#000;border:none;padding:11px;border-radius:8px;font-weight:700;cursor:pointer;font-family:inherit;">Tamam</button>
+    </div>
+    <div id="pin-hata" style="color:#f66;font-size:12px;margin-top:10px;min-height:15px;"></div>
+  </div>
+</div>
+
 <!-- BİLDİRİM PANELİ -->
 <div id="notif-panel" style="display:none;position:fixed;top:70px;right:20px;width:330px;max-height:65vh;overflow:auto;background:var(--kart);border:1px solid #333;border-radius:12px;z-index:900;box-shadow:0 18px 40px rgba(0,0,0,.5);">
   <div style="padding:14px 16px;border-bottom:1px solid #222;display:flex;justify-content:space-between;align-items:center;">
@@ -440,7 +454,7 @@ document.getElementById("kategori-form").onsubmit = async (e) => {
     alert("Bu isimde bir kategori zaten var.");
     return;
   }
-  if (!sifreSor("Kategori ekleme")) return;
+  if (!await sifreSor("Kategori ekleme")) return;
   try {
     await addDoc(collection(db, "kategoriler"), { ad, kod, sira, createdAt: Date.now() });
     document.getElementById("k-ad").value = "";
@@ -487,7 +501,7 @@ window.kategoriSil = async function (id) {
     alert(`"${k.ad}" kategorisinde ${adet} ürün var. Önce o ürünleri başka kategoriye taşı veya sil.`);
     return;
   }
-  if (!sifreSor("Kategori silme")) return;
+  if (!await sifreSor("Kategori silme")) return;
   if (!confirm(`"${k.ad}" kategorisi silinsin mi?`)) return;
   try {
     await deleteDoc(doc(db, "kategoriler", id));
@@ -505,7 +519,7 @@ document.getElementById("urun-form").onsubmit = async (e) => {
   const kategoriId = document.getElementById("u-kategori").value;
   const sira = Number(document.getElementById("u-sira").value) || 0;
   if (!ad || !kategoriId || isNaN(fiyat)) { alert("Ad, kategori ve fiyat zorunlu."); return; }
-  if (!sifreSor(duzenlenenUrunId ? "Ürün güncelleme" : "Ürün ekleme")) return;
+  if (!await sifreSor(duzenlenenUrunId ? "Ürün güncelleme" : "Ürün ekleme")) return;
   const mevcutUrun = duzenlenenUrunId ? urunler.find(x => x.id === duzenlenenUrunId) : null;
   const data = {
     name: ad,
@@ -563,7 +577,7 @@ window.urunDuzenle = function(id) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 };
 window.urunSil = async function(id) {
-  if (!sifreSor("Ürün silme")) return;
+  if (!await sifreSor("Ürün silme")) return;
   if (!confirm("Bu ürün kalıcı olarak silinsin mi?")) return;
   await deleteMenuItem(id);
 };
@@ -777,13 +791,52 @@ async function silmeSifresiniYukle() {
   }
 }
 
+/* Gizli karakterli şifre kutusu — yazarken nokta görünür */
+function pinSor(baslik) {
+  return new Promise(function (resolve) {
+    const modal = document.getElementById("pin-modal");
+    const input = document.getElementById("pin-input");
+    const hata = document.getElementById("pin-hata");
+    const tamam = document.getElementById("pin-tamam");
+    const iptal = document.getElementById("pin-iptal");
+
+    document.getElementById("pin-baslik").textContent = baslik;
+    hata.textContent = "";
+    input.value = "";
+    modal.style.display = "flex";
+    setTimeout(function () { input.focus(); }, 60);
+
+    function temizle() {
+      modal.style.display = "none";
+      document.removeEventListener("keydown", tus);
+      tamam.onclick = null;
+      iptal.onclick = null;
+    }
+    function kapat(sonuc) { temizle(); resolve(sonuc); }
+    function onayla() {
+      const v = input.value.trim();
+      if (!v) { hata.textContent = "Şifre girin."; return; }
+      kapat(v);
+    }
+    function tus(e) {
+      if (e.key === "Enter") { e.preventDefault(); onayla(); }
+      else if (e.key === "Escape") { e.preventDefault(); kapat(null); }
+    }
+
+    tamam.onclick = onayla;
+    iptal.onclick = function () { kapat(null); };
+    input.oninput = function () { hata.textContent = ""; };
+    document.addEventListener("keydown", tus);
+  });
+}
+
 /* İşlem öncesi şifre sorar. Doğruysa true döner. */
-function sifreSor(islemAdi) {
+async function sifreSor(islemAdi) {
   if (!silmeSifresi) {
     alert("Şifre yüklenemedi. Sayfayı yenileyip tekrar deneyin.");
     return false;
   }
-  const kod = prompt(islemAdi + " için 4 haneli şifre:");
+  const kod = await pinSor(islemAdi + " — 4 haneli şifre");
   if (kod === null) return false;
   if (String(kod).trim() !== silmeSifresi) {
     alert("Hatalı şifre. İşlem yapılmadı.");
@@ -868,16 +921,7 @@ window.siparisDurum = async function(id, durum) {
   await updateOrder(id, { durum });
 };
 window.siparisSil = async function(id) {
-  if (!silmeSifresi) {
-    alert("Silme şifresi yüklenemedi. Sayfayı yenileyip tekrar deneyin.");
-    return;
-  }
-  const kod = prompt("Siparişi silmek için 4 haneli şifre:");
-  if (kod === null) return;
-  if (String(kod).trim() !== silmeSifresi) {
-    alert("Hatalı şifre. Sipariş silinmedi.");
-    return;
-  }
+  if (!await sifreSor("Sipariş silme")) return;
   if (!confirm("Sipariş kalıcı olarak silinsin mi?")) return;
   await deleteOrder(id);
 };
