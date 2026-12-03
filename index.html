@@ -222,6 +222,41 @@ function urunleriCiz() {
 // VERİ ÇEKME
 kategoriNavCiz();
 
+/* ===== KONUM (restoranda mı?) ===== */
+const RESTORAN = { lat: 37.9200999, lng: 41.1362604, yaricap: 500 };
+
+function mesafeMetre(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = d => d * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+function konumAl() {
+  if (!navigator.geolocation) {
+    localStorage.setItem("ramiz_konum", JSON.stringify({ ok: false, sebep: "desteklenmiyor", tarih: Date.now() }));
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      const m = Math.round(mesafeMetre(pos.coords.latitude, pos.coords.longitude, RESTORAN.lat, RESTORAN.lng));
+      localStorage.setItem("ramiz_konum", JSON.stringify({
+        ok: true, lat: pos.coords.latitude, lng: pos.coords.longitude, mesafe: m, tarih: Date.now()
+      }));
+    },
+    err => {
+      localStorage.setItem("ramiz_konum", JSON.stringify({ ok: false, sebep: err.code || "hata", tarih: Date.now() }));
+    },
+    { enableHighAccuracy: true, timeout: 9000, maximumAge: 300000 }
+  );
+}
+
+konumAl();
+document.addEventListener("ramiz:masa", konumAl);
+
 onSnapshot(collection(db, "kategoriler"), (snap) => {
   kategoriler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   kategoriNavCiz();
