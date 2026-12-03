@@ -701,16 +701,51 @@ function urunTablosuCiz() {
 }
 
 // ===== KAMPANYA =====
+/* Ürünü menü sırasına göre puanla: kategori sırası * 10000 + ürün sırası */
+function urunMenuSirasi(u) {
+  const katlar = kategoriListesi();
+  const idx = katlar.findIndex(k => k.kod === (u.category || u.kategoriId));
+  return (idx === -1 ? 999 : idx) * 10000 + (Number(u.sira) || 0);
+}
+
+function urunleriMenuSirala(liste) {
+  return liste.slice().sort((a, b) => urunMenuSirasi(a) - urunMenuSirasi(b) ||
+    uAd(a).localeCompare(uAd(b), "tr"));
+}
+
 function kampanyaUrunSecimCiz() {
   const sec = document.getElementById("kp-urun-secim");
   if (!sec) return;
-  sec.innerHTML = `<p style="width:100%;margin:0;font-size:13px;color:#aaa;">Kampanyaya dahil edilecek ürünleri seç:</p>` +
-    urunler.filter(u => u.aktif !== false).map(u => `
-      <label>
-        <input type="checkbox" value="${u.id}" ${seciliKampanyaUrunleri.includes(u.id) ? "checked" : ""} data-kp-urun="${u.id}" />
-        ${uAd(u)} — ${uFiyat(u)} ₺
-      </label>
+
+  const katlar = kategoriListesi();
+  const gruplar = katlar
+    .map(k => ({
+      ad: k.ad,
+      urunler: urunleriMenuSirala(urunler.filter(u =>
+        (u.category || u.kategoriId) === k.kod && u.aktif !== false))
+    }))
+    .filter(g => g.urunler.length);
+
+  const digerleri = urunleriMenuSirala(urunler.filter(u =>
+    u.aktif !== false && !katlar.some(k => k.kod === (u.category || u.kategoriId))));
+  if (digerleri.length) gruplar.push({ ad: "Diğer", urunler: digerleri });
+
+  if (!gruplar.length) {
+    sec.innerHTML = `<p style="color:#888;margin:0;">Önce menüye ürün ekleyin.</p>`;
+    return;
+  }
+
+  sec.innerHTML =
+    `<p style="width:100%;margin:0 0 10px;font-size:13px;color:#aaa;">Kampanyaya dahil edilecek ürünleri seç (menü sırasına göre):</p>` +
+    gruplar.map(g => `
+      <div style="width:100%;margin:8px 0 4px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#c9a227;border-bottom:1px solid #2a2a2a;padding-bottom:5px;">${g.ad}</div>
+      ${g.urunler.map(u => `
+        <label style="display:flex;align-items:center;gap:8px;">
+          <input type="checkbox" value="${u.id}" ${seciliKampanyaUrunleri.includes(u.id) ? "checked" : ""} data-kp-urun="${u.id}" />
+          ${uAd(u)} — ${uFiyat(u)} ₺
+        </label>`).join("")}
     `).join("");
+
   sec.querySelectorAll("[data-kp-urun]").forEach(cb => {
     cb.onchange = () => {
       const id = cb.dataset.kpUrun;
@@ -726,7 +761,7 @@ function afisGuncelle() {
   const aciklama = document.getElementById("kp-aciklama")?.value || "";
   const fiyat = document.getElementById("kp-fiyat")?.value || 0;
   document.getElementById("afis-baslik").textContent = baslik;
-  const secili = urunler.filter(u => seciliKampanyaUrunleri.includes(u.id));
+  const secili = urunleriMenuSirala(urunler.filter(u => seciliKampanyaUrunleri.includes(u.id)));
   const urunAdlari = secili.map(u => uAd(u)).join(" + ");
   document.getElementById("afis-aciklama").textContent = urunAdlari || aciklama || "Kampanya açıklaması...";
   document.getElementById("afis-fiyat").textContent = fiyat + " ₺";
@@ -765,7 +800,7 @@ document.getElementById("kampanya-form").onsubmit = async (e) => {
   }
   const data = {
     baslik, aciklama, fiyat,
-    urunler: seciliKampanyaUrunleri,
+    urunler: urunleriMenuSirala(urunler.filter(u => seciliKampanyaUrunleri.includes(u.id))).map(u => u.id),
     gorsel: yuklenenKampanyaGorsel || "",
     yayinda: duzenlenenKampanyaId ? (kampanyalar.find(k => k.id === duzenlenenKampanyaId)?.yayinda || false) : false
   };
