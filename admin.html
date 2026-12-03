@@ -206,7 +206,7 @@
   </div>
 
   <table>
-    <thead><tr><th>Masa</th><th>Ürünler</th><th>Toplam</th><th>Durum</th><th>Tarih</th><th>İşlem</th></tr></thead>
+    <thead><tr><th>Masa</th><th>Ürünler</th><th>Toplam</th><th>Ödeme</th><th>Durum</th><th>Tarih</th><th>İşlem</th></tr></thead>
     <tbody id="siparis-tablo-body"></tbody>
   </table>
 </div>
@@ -248,9 +248,45 @@
   <input id="p-ara" placeholder="🔍 İsim veya yere göre ara..." style="width:100%;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px 14px;border-radius:8px;font-family:inherit;font-size:14px;margin-bottom:14px;" />
 
   <table>
-    <thead><tr><th>Ad</th><th>Yer / Bölüm</th><th>30 Günlük Puan</th><th>İşlem</th></tr></thead>
+    <thead><tr><th>Ad</th><th>Yer / Bölüm</th><th>30 Günlük Puan</th><th>Sipariş</th><th>İşlem</th></tr></thead>
     <tbody id="personel-tablo-body"></tbody>
   </table>
+</div>
+
+<!-- PUAN İŞLE -->
+<div id="puan-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:2900;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:24px 22px;width:100%;max-width:360px;">
+    <h3 style="margin:0 0 6px;font-size:16px;color:#f5f5f5;">Puan İşle</h3>
+    <p id="puan-bilgi" style="margin:0 0 16px;color:#888;font-size:13px;"></p>
+    <label style="display:block;font-size:12px;color:#888;margin-bottom:6px;">Müşteri</label>
+    <select id="puan-musteri" style="width:100%;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;margin-bottom:14px;"></select>
+    <label style="display:block;font-size:12px;color:#888;margin-bottom:6px;">Tutar (₺)</label>
+    <input id="puan-tutar" type="number" min="0" step="1" oninput="puanOnizle()"
+      style="width:100%;background:#0f0f0f;color:#fff;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;margin-bottom:8px;" />
+    <div id="puan-onizleme" style="color:#c9a227;font-size:13px;margin-bottom:14px;min-height:18px;"></div>
+    <div style="display:flex;gap:10px;">
+      <button onclick="puanKapat()" style="flex:1;background:transparent;color:#888;border:1px solid #333;padding:11px;border-radius:8px;cursor:pointer;font-family:inherit;">İptal</button>
+      <button onclick="puanKaydet()" style="flex:1;background:var(--altin);color:#000;border:none;padding:11px;border-radius:8px;font-weight:700;cursor:pointer;font-family:inherit;">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- SİPARİŞ BÖL -->
+<div id="bol-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:2900;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:24px 22px;width:100%;max-width:420px;">
+    <h3 style="margin:0 0 6px;font-size:16px;color:#f5f5f5;">Siparişi Böl</h3>
+    <p id="bol-bilgi" style="margin:0 0 14px;color:#888;font-size:13px;"></p>
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;">
+      <label style="font-size:13px;color:#ddd;">Kaç parça?</label>
+      <input id="bol-adet" type="number" min="2" max="10" value="2" oninput="bolSatirlariCiz()"
+        style="width:80px;background:#0f0f0f;color:#fff;border:1px solid #333;padding:9px;border-radius:8px;font-family:inherit;" />
+    </div>
+    <div id="bol-satirlar" style="max-height:38vh;overflow:auto;"></div>
+    <div style="display:flex;gap:10px;margin-top:14px;">
+      <button onclick="bolKapat()" style="flex:1;background:transparent;color:#888;border:1px solid #333;padding:11px;border-radius:8px;cursor:pointer;font-family:inherit;">İptal</button>
+      <button onclick="bolKaydet()" style="flex:1;background:var(--altin);color:#000;border:none;padding:11px;border-radius:8px;font-weight:700;cursor:pointer;font-family:inherit;">Kaydet</button>
+    </div>
+  </div>
 </div>
 
 </div><!-- admin-icerik -->
@@ -945,6 +981,19 @@ function siparisOzetCiz() {
   }
 }
 
+const ODEME_ADI = { nakit: "Nakit", kart: "Kart", yemek_karti: "Yemek Kartı", "": "—" };
+
+function odemeSecici(s) {
+  const sec = s.odeme || "";
+  return `<select onchange="odemeSec('${s.id}', this.value)"
+    style="background:#0f0f0f;color:#f5f5f5;border:1px solid #333;border-radius:7px;padding:7px 8px;font-family:inherit;font-size:12px;">
+    <option value=""${sec === "" ? " selected" : ""}>—</option>
+    <option value="nakit"${sec === "nakit" ? " selected" : ""}>Nakit</option>
+    <option value="kart"${sec === "kart" ? " selected" : ""}>Kart</option>
+    <option value="yemek_karti"${sec === "yemek_karti" ? " selected" : ""}>Yemek Kartı</option>
+  </select>`;
+}
+
 function siparisTablosuCiz() {
   const tbody = document.getElementById("siparis-tablo-body");
   tbody.innerHTML = siparisler.map(s => {
@@ -954,15 +1003,29 @@ function siparisTablosuCiz() {
     const durumClass = durum === 'tamamlandi' ? 'durum-tamamlandi' : durum === 'hazirlaniyor' ? 'durum-hazirlaniyor' : 'durum-beklemede';
     const gecikmis = durum === 'beklemede' && s.createdAt && (Date.now() - Number(s.createdAt)) > GECIKME_MS;
     const satirClass = gecikmis ? 'siparis-gecikmis' : (durum === 'beklemede' ? 'siparis-yeni' : '');
+
+    const bolumler = s.bolumler || [];
+    const bolBilgi = bolumler.length
+      ? `<div style="color:#8ab;font-size:11px;margin-top:3px;">${bolumler.length} parça: ` +
+        bolumler.map(b => `${b.tutar}₺ ${ODEME_ADI[b.odeme] || ""}`).join(" · ") + `</div>`
+      : "";
+
+    const puanBilgi = s.puanKayit
+      ? `<div style="color:#c9a227;font-size:11px;margin-top:3px;">⭐ ${s.puanKayit.musteriAd} · ${s.puanKayit.tutar}₺ → +${s.puanKayit.puan} puan</div>`
+      : "";
+
     return `<tr class="${satirClass}">
       <td>${s.masa?.salon || s.salon || '-'} / ${s.masa?.no || s.masaNo || '-'}</td>
-      <td>${urunAdlari}</td>
+      <td>${urunAdlari}${puanBilgi}${bolBilgi}</td>
       <td>${s.toplam || s.total || 0} ₺</td>
+      <td>${odemeSecici(s)}</td>
       <td class="${durumClass}">${durum}${gecikmis ? " ⏰" : ""}</td>
       <td>${tarih}</td>
       <td>
         ${durum === 'beklemede' ? `<button onclick="siparisDurum('${s.id}','hazirlaniyor')">Hazırlanıyor</button>` : ''}
         ${durum === 'hazirlaniyor' ? `<button onclick="siparisDurum('${s.id}','tamamlandi')">Tamamla</button>` : ''}
+        <button onclick="puanAc('${s.id}')">Puan</button>
+        <button onclick="bolAc('${s.id}')">Böl</button>
         <button onclick="siparisSil('${s.id}')">Sil</button>
       </td>
     </tr>`;
@@ -970,6 +1033,126 @@ function siparisTablosuCiz() {
   siparisOzetCiz();
   bildirimleriCiz();
 }
+
+window.odemeSec = async function (id, tip) {
+  try { await updateOrder(id, { odeme: tip }); }
+  catch (e) { alert("Ödeme tipi kaydedilemedi: " + e.message); }
+};
+
+/* ---- PUAN İŞLE ---- */
+let puanSiparisId = null;
+
+window.puanAc = function (id) {
+  const s = siparisler.find(x => x.id === id);
+  if (!s) return;
+  if (!personeller.length) { alert("Önce Müşteri Puan sekmesinden müşteri ekleyin."); return; }
+  puanSiparisId = id;
+  const toplam = Number(s.toplam || s.total) || 0;
+  document.getElementById("puan-bilgi").textContent = `Sipariş: ${toplam} ₺ · Masa ${(s.masa && s.masa.no) || s.masaNo || "-"}`;
+  document.getElementById("puan-musteri").innerHTML = personeller
+    .map(p => `<option value="${p.id}">${p.ad}${(p.yer || p.bolum) ? " — " + (p.yer || p.bolum) : ""}</option>`).join("");
+  document.getElementById("puan-tutar").value = toplam;
+  puanOnizle();
+  document.getElementById("puan-modal").style.display = "flex";
+};
+
+window.puanOnizle = function () {
+  const t = Number(document.getElementById("puan-tutar").value) || 0;
+  document.getElementById("puan-onizleme").textContent = t > 0 ? `+${Math.round(t * PUAN_ORANI)} puan eklenecek` : "";
+};
+
+window.puanKapat = function () {
+  document.getElementById("puan-modal").style.display = "none";
+  puanSiparisId = null;
+};
+
+window.puanKaydet = async function () {
+  if (!puanSiparisId) return;
+  const musteriId = document.getElementById("puan-musteri").value;
+  const tutar = Number(document.getElementById("puan-tutar").value) || 0;
+  const p = personeller.find(x => x.id === musteriId);
+  if (!p) { alert("Müşteri seçin."); return; }
+  if (tutar <= 0) { alert("Geçerli bir tutar girin."); return; }
+  const puan = Math.round(tutar * PUAN_ORANI);
+  try {
+    await updateOrder(puanSiparisId, { puanKayit: { musteriId, musteriAd: p.ad, tutar, puan, tarih: Date.now() } });
+    const kayitlar = (p.kayitlar || []).concat([{ tutar, puan, tarih: Date.now(), siparisId: puanSiparisId }]);
+    await updateDoc(doc(db, "users", musteriId), { kayitlar });
+    alert(`${p.ad} hesabına +${puan} puan eklendi.`);
+    puanKapat();
+  } catch (e) {
+    alert("Kaydedilemedi: " + e.message);
+  }
+};
+
+/* ---- SİPARİŞ BÖL ---- */
+let bolSiparisId = null;
+
+window.bolAc = function (id) {
+  const s = siparisler.find(x => x.id === id);
+  if (!s) return;
+  bolSiparisId = id;
+  const toplam = Number(s.toplam || s.total) || 0;
+  document.getElementById("bol-bilgi").textContent = `Toplam ${toplam} ₺ · Masa ${(s.masa && s.masa.no) || s.masaNo || "-"}`;
+  document.getElementById("bol-adet").value = 2;
+  bolSatirlariCiz();
+  document.getElementById("bol-modal").style.display = "flex";
+};
+
+window.bolSatirlariCiz = function () {
+  const s = siparisler.find(x => x.id === bolSiparisId);
+  if (!s) return;
+  const toplam = Number(s.toplam || s.total) || 0;
+  let adet = Number(document.getElementById("bol-adet").value) || 2;
+  adet = Math.max(2, Math.min(10, adet));
+
+  const mevcut = (s.bolumler || []);
+  const esit = Math.floor(toplam / adet);
+  const kalan = toplam - esit * adet;
+
+  let html = "";
+  for (let i = 0; i < adet; i++) {
+    const varsayilan = mevcut[i] ? mevcut[i].tutar : (i === adet - 1 ? esit + kalan : esit);
+    const odeme = mevcut[i] ? (mevcut[i].odeme || "") : "";
+    html += `<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+      <span style="width:56px;color:#888;font-size:12px;">${i + 1}. kişi</span>
+      <input type="number" min="0" data-bol-tutar="${i}" value="${varsayilan}"
+        style="flex:1;background:#0f0f0f;color:#fff;border:1px solid #333;padding:8px;border-radius:7px;font-family:inherit;font-size:13px;" />
+      <select data-bol-odeme="${i}" style="background:#0f0f0f;color:#f5f5f5;border:1px solid #333;border-radius:7px;padding:8px;font-family:inherit;font-size:12px;">
+        <option value=""${odeme === "" ? " selected" : ""}>—</option>
+        <option value="nakit"${odeme === "nakit" ? " selected" : ""}>Nakit</option>
+        <option value="kart"${odeme === "kart" ? " selected" : ""}>Kart</option>
+        <option value="yemek_karti"${odeme === "yemek_karti" ? " selected" : ""}>Yemek Kartı</option>
+      </select>
+    </div>`;
+  }
+  document.getElementById("bol-satirlar").innerHTML = html;
+};
+
+window.bolKapat = function () {
+  document.getElementById("bol-modal").style.display = "none";
+  bolSiparisId = null;
+};
+
+window.bolKaydet = async function () {
+  if (!bolSiparisId) return;
+  const parcalar = [];
+  document.querySelectorAll("#bol-satirlar [data-bol-tutar]").forEach(inp => {
+    const i = inp.getAttribute("data-bol-tutar");
+    const tutar = Number(inp.value) || 0;
+    const odeme = document.querySelector(`#bol-satirlar [data-bol-odeme="${i}"]`).value;
+    parcalar.push({ tutar, odeme });
+  });
+  const toplamParca = parcalar.reduce((t, p) => t + p.tutar, 0);
+  if (toplamParca <= 0) { alert("Tutarları girin."); return; }
+  try {
+    await updateOrder(bolSiparisId, { bolumler: parcalar });
+    alert("Sipariş " + parcalar.length + " parçaya bölündü.");
+    bolKapat();
+  } catch (e) {
+    alert("Bölünemedi: " + e.message);
+  }
+};
 
 window.siparisDurum = async function(id, durum) {
   await updateOrder(id, { durum });
@@ -1091,11 +1274,15 @@ function personelCiz() {
   tbody.innerHTML = liste.map(p => {
     const puan = personelPuan(p);
     const gecerli = (p.kayitlar || []).filter(k => Number(k.tarih) >= Date.now() - PUAN_OMRU).length;
+    const ilgili = siparisler.filter(s => s.puanKayit && s.puanKayit.musteriId === p.id);
+    const ilgiliTutar = ilgili.reduce((t, s) => t + (Number(s.puanKayit.tutar) || 0), 0);
     return `<tr>
       <td>${p.ad}</td>
       <td>${p.yer || p.bolum || "-"}</td>
       <td><b style="color:#c9a227;font-size:16px;">${puan}</b> puan
           <span style="color:#666;font-size:11px;">(${gecerli} kayıt)</span></td>
+      <td>${ilgili.length} sipariş
+          <span style="color:#666;font-size:11px;">(${ilgiliTutar.toLocaleString("tr-TR")} ₺)</span></td>
       <td>
         <button onclick="personelYemek('${p.id}')">Yemek Ekle</button>
         <button onclick="personelKullan('${p.id}')">Puanı Kullan</button>
