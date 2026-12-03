@@ -49,6 +49,8 @@
   .ozet-kutu.uyari b{color:#ff6b6b}
   tr.siparis-gecikmis{background:#3a1212!important}
   tr.siparis-gecikmis td{color:#ffb3ae}
+  tr.siparis-onay{background:#2b2a10!important}
+  tr.siparis-onay td{color:#e8d97a}
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
   .durum-beklemede{color:#fc6}
   .durum-hazirlaniyor{color:#6cf}
@@ -1006,9 +1008,21 @@ function siparisTablosuCiz() {
     const urunAdlari = (s.urunler || s.items || []).map(u => `${u.ad || u.name} x${u.adet || u.qty || 1}`).join(", ");
     const tarih = s.createdAt ? new Date(s.createdAt).toLocaleString('tr-TR') : (s.tarih ? new Date(s.tarih).toLocaleString('tr-TR') : '-');
     const durum = s.durum || "beklemede";
-    const durumClass = durum === 'tamamlandi' ? 'durum-tamamlandi' : durum === 'hazirlaniyor' ? 'durum-hazirlaniyor' : 'durum-beklemede';
+    const onayBekliyor = durum === "onay_bekliyor";
+    const durumClass = durum === 'tamamlandi' ? 'durum-tamamlandi'
+      : durum === 'hazirlaniyor' ? 'durum-hazirlaniyor'
+      : durum === 'reddedildi' ? 'durum-tamamlandi'
+      : 'durum-beklemede';
     const gecikmis = durum === 'beklemede' && s.createdAt && (Date.now() - Number(s.createdAt)) > GECIKME_MS;
-    const satirClass = gecikmis ? 'siparis-gecikmis' : (durum === 'beklemede' ? 'siparis-yeni' : '');
+    const satirClass = onayBekliyor ? 'siparis-onay'
+      : gecikmis ? 'siparis-gecikmis'
+      : (durum === 'beklemede' ? 'siparis-yeni' : '');
+
+    const konumEtiket = s.konumDurum === "icerde"
+      ? `<span style="color:#6ac;font-size:11px;">📍 ${s.konumMesafe != null ? s.konumMesafe + " m" : "içeride"}</span>`
+      : (s.konumDurum === "disarda"
+          ? `<span style="color:#ff8a80;font-size:11px;">📍 ${s.konumMesafe != null ? s.konumMesafe + " m — DIŞARIDA" : "dışarıda"}</span>`
+          : `<span style="color:#fc6;font-size:11px;">⚠️ konum yok</span>`);
 
     const bolumler = s.bolumler || [];
     const bolBilgi = bolumler.length
@@ -1029,9 +1043,12 @@ function siparisTablosuCiz() {
       <td>${urunAdlari}${notBilgi}${puanBilgi}${bolBilgi}</td>
       <td>${s.toplam || s.total || 0} ₺</td>
       <td>${odemeSecici(s)}</td>
-      <td class="${durumClass}">${durum}${gecikmis ? " ⏰" : ""}</td>
+      <td class="${durumClass}">${onayBekliyor ? "onay bekliyor" : durum}${gecikmis ? " ⏰" : ""}
+        <div style="margin-top:2px;">${konumEtiket}</div>
+      </td>
       <td>${tarih}</td>
       <td>
+        ${onayBekliyor ? `<button onclick="siparisOnayla('${s.id}')">✔ Onayla</button><button onclick="siparisReddet('${s.id}')">✖ Reddet</button>` : ''}
         ${durum === 'beklemede' ? `<button onclick="siparisDurum('${s.id}','hazirlaniyor')">Hazırlanıyor</button>` : ''}
         ${durum === 'hazirlaniyor' ? `<button onclick="siparisDurum('${s.id}','tamamlandi')">Tamamla</button>` : ''}
         <button onclick="puanAc('${s.id}')">Puan</button>
@@ -1167,6 +1184,15 @@ window.bolKaydet = async function () {
 
 window.siparisDurum = async function(id, durum) {
   await updateOrder(id, { durum });
+};
+
+window.siparisOnayla = async function (id) {
+  await updateOrder(id, { durum: "beklemede", onaylandi: Date.now() });
+};
+
+window.siparisReddet = async function (id) {
+  if (!confirm("Bu sipariş reddedilsin mi? (müşteri gerçekte masada değilse)")) return;
+  await updateOrder(id, { durum: "reddedildi", reddedildi: Date.now() });
 };
 window.siparisSil = async function(id) {
   if (!await sifreSor("Sipariş silme")) return;
@@ -1427,10 +1453,11 @@ let sonHatirlatma = 0;
 function bildirimleriCiz() {
   const bekleyen = siparisler.filter(s => (s.durum || "beklemede") === "beklemede");
   const hazirlanan = siparisler.filter(s => s.durum === "hazirlaniyor");
+  const onayBekleyen = siparisler.filter(s => s.durum === "onay_bekliyor");
 
   const badge = document.getElementById("notif-badge");
   if (badge) {
-    const toplam = bekleyen.length + hazirlanan.length;
+    const toplam = bekleyen.length + hazirlanan.length + onayBekleyen.length;
     badge.textContent = toplam;
     badge.style.display = toplam ? "flex" : "none";
   }
@@ -1438,7 +1465,7 @@ function bildirimleriCiz() {
   const list = document.getElementById("notif-list");
   if (!list) return;
 
-  if (!bekleyen.length && !hazirlanan.length) {
+  if (!bekleyen.length && !hazirlanan.length && !onayBekleyen.length) {
     list.innerHTML = `<div style="padding:18px 16px;color:#888;font-size:13px;">Bekleyen sipariş yok.</div>`;
     return;
   }
@@ -1446,11 +1473,13 @@ function bildirimleriCiz() {
   function satir(s, tip) {
     const dk = s.createdAt ? Math.floor((Date.now() - Number(s.createdAt)) / 60000) : 0;
     const urunler = (s.urunler || s.items || []).map(u => `${u.ad || u.name} x${u.adet || u.qty || 1}`).join(", ");
-    const renk = tip === "beklemede" ? (dk >= 10 ? "#ff6b6b" : "#fc6") : "#6ac";
+    const renk = tip === "beklemede" ? (dk >= 10 ? "#ff6b6b" : "#fc6")
+      : tip === "onay" ? "#ff8a65" : "#6ac";
+    const etiket = tip === "beklemede" ? "BEKLİYOR" : tip === "onay" ? "ONAY BEKLİYOR" : "HAZIRLANIYOR";
     return `<div style="padding:11px 16px;border-bottom:1px solid #1e1e1e;font-size:13px;">
       <div style="display:flex;justify-content:space-between;gap:8px;">
         <b>Masa ${(s.masa && s.masa.no) || s.masaNo || "?"}</b>
-        <span style="color:${renk};font-weight:600;">${tip === "beklemede" ? "BEKLİYOR" : "HAZIRLANIYOR"} · ${dk} dk</span>
+        <span style="color:${renk};font-weight:600;">${etiket} · ${dk} dk</span>
       </div>
       <div style="color:#999;font-size:12px;margin-top:3px;">${urunler}</div>
       ${s.not ? `<div style="color:#fc6;font-size:11.5px;margin-top:3px;">📝 ${esc(s.not)}</div>` : ""}
@@ -1458,6 +1487,7 @@ function bildirimleriCiz() {
   }
 
   list.innerHTML =
+    onayBekleyen.map(s => satir(s, "onay")).join("") +
     bekleyen.map(s => satir(s, "beklemede")).join("") +
     hazirlanan.map(s => satir(s, "hazirlaniyor")).join("");
 }
