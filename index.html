@@ -362,11 +362,18 @@ function posterKapat() {
 }
 
 function posterGoster(k) {
-  const fotolar = (k.urunler || [])
+  const katlar = kategoriListesi();
+  const seciliUrunler = (k.urunler || [])
     .map(id => urunler.find(x => x.id === id))
     .filter(Boolean)
-    .map(u => u.photo || u.foto)
-    .filter(Boolean);
+    .sort((a, b) => {
+      const ia = katlar.findIndex(kk => kk.kod === (a.category || a.kategoriId));
+      const ib = katlar.findIndex(kk => kk.kod === (b.category || b.kategoriId));
+      return ((ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib)) ||
+             ((Number(a.sira) || 0) - (Number(b.sira) || 0));
+    });
+
+  const fotolar = seciliUrunler.map(u => u.photo || u.foto).filter(Boolean);
 
   const hero = fotolar[0] || k.gorsel || "";
   const rozet1 = fotolar[1] || "";
