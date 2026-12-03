@@ -195,6 +195,7 @@ import {
   getKampanyalar, addKampanya, updateKampanya, deleteKampanya,
   getMasalar, addMasa, updateMasa, deleteMasa,
   auth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
+  setPersistence, browserSessionPersistence,
   uploadImage,
   collection, onSnapshot, query, orderBy, deleteDoc, doc, addDoc
 } from "./firebase-config.js";
@@ -248,6 +249,7 @@ window.girisYap = async function () {
   hata.textContent = "";
   if (!eposta || !sifre) { hata.textContent = "E-posta ve şifre gerekli."; return; }
   try {
+    await setPersistence(auth, browserSessionPersistence);
     await signInWithEmailAndPassword(auth, eposta, sifre);
   } catch (e) {
     const mesajlar = {
