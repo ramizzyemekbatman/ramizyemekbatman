@@ -52,16 +52,35 @@
 
 <div class="sepet-liste" id="sepet-liste"></div>
 
+<div style="max-width:800px;margin:16px auto 0;padding:0 16px;">
+  <label for="siparis-notu" style="display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#888;margin-bottom:7px;">
+    Sipariş Notu <span style="text-transform:none;letter-spacing:0;color:#666;">(isteğe bağlı)</span>
+  </label>
+  <textarea id="siparis-notu" rows="2" maxlength="200"
+    placeholder="Ör: az pişmiş olsun, soğan olmasın, 2 kişilik çatal-bıçak..."
+    style="width:100%;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;border-radius:10px;padding:12px 14px;font-family:inherit;font-size:14px;line-height:1.5;resize:vertical;outline:none;"></textarea>
+</div>
+
 <div class="sepet-ozet">
   <div>Toplam: <strong id="sepet-toplam">0</strong> ₺</div>
   <button id="siparis-btn" class="siparis-btn">Siparişi Tamamla</button>
 </div>
 
-<!-- Instagram Teşekkür Modal (prompt madde 8) -->
+<!-- Teşekkür + Instagram -->
 <div class="tesekkur-modal" id="tesekkur-modal">
   <div class="tesekkur-icerik">
-    <h2>SİPARİŞİNİZ ALINDI, TEŞEKKÜR EDERİZ!</h2>
-    <p>Bizi tercih ettiğiniz için çok mutluyuz. Afiyet olsun! Yeni kampanyalarımızdan ilk siz haberdar olmak için Instagram hesabımızı takip etmeyi unutmayın.</p>
+    <img src="favicon-source.png" alt="Ramiz Köfte"
+      style="width:74px;height:74px;border-radius:50%;object-fit:cover;border:2px solid var(--altin);margin-bottom:14px;" />
+    <h2>Afiyet Olsun, Canımız! 🧿</h2>
+    <p>
+      Sevgili misafirimiz,<br><br>
+      Bizi tercih ettiğiniz için <b>gönülden teşekkür ederiz</b>.
+      Siparişiniz mutfağımıza ulaştı, ustalarımız şimdi sizin için özenle hazırlıyor. 💛
+    </p>
+    <p style="margin-top:10px;">
+      Ramiz Köfte ailesi olarak sizi yeniden soframızda görmek bizi çok mutlu eder.
+      <b>Afiyet olsun!</b>
+    </p>
     <a href="https://www.instagram.com/ramizkofte_batman/" target="_blank" rel="noopener">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.2c3.2 0 3.6 0 4.8.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.07 1.2.07 1.6.07 4.8s0 3.6-.07 4.8c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.2.07-1.6.07-4.8.07s-3.6 0-4.8-.07c-1.17-.05-1.8-.25-2.23-.41-.56-.22-.96-.48-1.38-.9-.42-.42-.68-.82-.9-1.38-.16-.42-.36-1.06-.41-2.23C2.2 15.6 2.2 15.2 2.2 12s0-3.6.07-4.8c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.4 2.2 8.8 2.2 12 2.2zM12 7a5 5 0 100 10 5 5 0 000-10zm0 8.25a3.25 3.25 0 110-6.5 3.25 3.25 0 010 6.5zM17.5 5.5a1.2 1.2 0 100 2.4 1.2 1.2 0 000-2.4z"/></svg>
       Instagram'da Takip Et
@@ -176,11 +195,14 @@ document.getElementById("siparis-btn").onclick = async () => {
       masa,
       urunler: siparisUrunleri,
       toplam,
+      not: (document.getElementById("siparis-notu")?.value || "").trim().slice(0, 200),
       durum: "beklemede"
     });
     sepet = [];
     localStorage.setItem("sepet", "[]");
     sepetCiz();
+    const notEl = document.getElementById("siparis-notu");
+    if (notEl) notEl.value = "";
     document.getElementById("tesekkur-modal").classList.add("aktif");
   } catch (e) {
     alert("Sipariş hatası: " + e.message);
