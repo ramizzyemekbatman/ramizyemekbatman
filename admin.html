@@ -427,6 +427,7 @@ document.getElementById("kategori-form").onsubmit = async (e) => {
     alert("Bu isimde bir kategori zaten var.");
     return;
   }
+  if (!sifreSor("Kategori ekleme")) return;
   try {
     await addDoc(collection(db, "kategoriler"), { ad, kod, sira, createdAt: Date.now() });
     document.getElementById("k-ad").value = "";
@@ -473,6 +474,7 @@ window.kategoriSil = async function (id) {
     alert(`"${k.ad}" kategorisinde ${adet} ürün var. Önce o ürünleri başka kategoriye taşı veya sil.`);
     return;
   }
+  if (!sifreSor("Kategori silme")) return;
   if (!confirm(`"${k.ad}" kategorisi silinsin mi?`)) return;
   try {
     await deleteDoc(doc(db, "kategoriler", id));
@@ -490,6 +492,7 @@ document.getElementById("urun-form").onsubmit = async (e) => {
   const kategoriId = document.getElementById("u-kategori").value;
   const sira = Number(document.getElementById("u-sira").value) || 0;
   if (!ad || !kategoriId || isNaN(fiyat)) { alert("Ad, kategori ve fiyat zorunlu."); return; }
+  if (!sifreSor(duzenlenenUrunId ? "Ürün güncelleme" : "Ürün ekleme")) return;
   const mevcutUrun = duzenlenenUrunId ? urunler.find(x => x.id === duzenlenenUrunId) : null;
   const data = {
     name: ad,
@@ -547,7 +550,8 @@ window.urunDuzenle = function(id) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 };
 window.urunSil = async function(id) {
-  if (!confirm("Bu ürün silinsin mi?")) return;
+  if (!sifreSor("Ürün silme")) return;
+  if (!confirm("Bu ürün kalıcı olarak silinsin mi?")) return;
   await deleteMenuItem(id);
 };
 window.urunPasifYap = async function(id) {
@@ -746,6 +750,7 @@ const GECIKME_MS = 10 * 60 * 1000;   // 10 dakika
 
 // Silme şifresi Firestore'da kilitli tutulur (koleksiyon: users, doküman: _ayar)
 // Sadece giriş yapmış admin okuyabilir; sayfa kaynağında görünmez.
+// Aynı şifre: sipariş silme + ürün ekleme/güncelleme + kategori ekleme
 let silmeSifresi = "";
 
 async function silmeSifresiniYukle() {
@@ -757,6 +762,21 @@ async function silmeSifresiniYukle() {
   } catch (e) {
     console.warn("Silme şifresi okunamadı.");
   }
+}
+
+/* İşlem öncesi şifre sorar. Doğruysa true döner. */
+function sifreSor(islemAdi) {
+  if (!silmeSifresi) {
+    alert("Şifre yüklenemedi. Sayfayı yenileyip tekrar deneyin.");
+    return false;
+  }
+  const kod = prompt(islemAdi + " için 4 haneli şifre:");
+  if (kod === null) return false;
+  if (String(kod).trim() !== silmeSifresi) {
+    alert("Hatalı şifre. İşlem yapılmadı.");
+    return false;
+  }
+  return true;
 }
 
 function siparisBekleyenler() {
