@@ -342,8 +342,55 @@ function dinleyicileriBaslat() {
     });
     if (yeni) {
       const ses = document.getElementById("bildirim-ses");
+      ses.volume = 1;               // son ses
+      ses.currentTime = 0;
       ses.play().catch(() => {});
     }
+  });
+}
+
+/* ===== SESLER ===== */
+let audioCtx = null;
+let sonGecikmisSayi = 0;
+let sonAlarmZamani = 0;
+
+function sesBaglami() {
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  } catch (e) { return null; }
+  return audioCtx;
+}
+document.addEventListener("click", sesBaglami, { once: true });
+
+function noktaCal(freq, baslangic, sure, siddet) {
+  const c = audioCtx;
+  if (!c) return;
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.type = "square";
+  o.frequency.value = freq;
+  const t = c.currentTime + baslangic;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(siddet, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + sure);
+  o.connect(g);
+  g.connect(c.destination);
+  o.start(t);
+  o.stop(t + sure + 0.03);
+}
+
+/* Geciken sipariş alarmı — yeni sipariş sesinden tamamen farklı */
+function gecikmeAlarmi() {
+  if (!sesBaglami()) return;
+  [0, 0.5, 1.0].forEach(function (t) {
+    noktaCal(1046, t, 0.16, 0.9);
+    noktaCal(784, t + 0.19, 0.16, 0.9);
+    noktaCal(1046, t + 0.38, 0.14, 0.9);
   });
 }
 
@@ -658,6 +705,14 @@ function siparisOzetCiz() {
   const ciro = gunluk.reduce((t, s) => t + (Number(s.toplam != null ? s.toplam : s.total) || 0), 0);
   const bekleyen = siparisBekleyenler();
   const gecikmis = bekleyen.filter(s => s.createdAt && (Date.now() - Number(s.createdAt)) > GECIKME_MS);
+
+  /* Gecikme alarmı: yeni gecikmiş sipariş geldiğinde veya 2 dakikada bir */
+  if (gecikmis.length > sonGecikmisSayi ||
+      (gecikmis.length > 0 && Date.now() - sonAlarmZamani > 120000)) {
+    gecikmeAlarmi();
+    sonAlarmZamani = Date.now();
+  }
+  sonGecikmisSayi = gecikmis.length;
 
   const el = (id) => document.getElementById(id);
   if (el("ozet-ciro")) {
