@@ -449,7 +449,8 @@ onAuthStateChanged(auth, async (user) => {
     if (kullaniciRol === "admin") {
       panelAc();
     } else {
-      izleyiciModu();
+      // İzleyici hesabı admin paneline giremez → rapor sayfasına yönlendir
+      window.location.replace("rapor.html");
     }
   } else {
     document.getElementById("admin-icerik").style.display = "none";
