@@ -248,7 +248,7 @@
   <input id="p-ara" placeholder="🔍 İsim veya yere göre ara..." style="width:100%;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px 14px;border-radius:8px;font-family:inherit;font-size:14px;margin-bottom:14px;" />
 
   <table>
-    <thead><tr><th>Ad</th><th>Yer / Bölüm</th><th>30 Günlük Puan</th><th>Sipariş</th><th>İşlem</th></tr></thead>
+    <thead><tr><th>Ad</th><th>Yer / Bölüm</th><th>Kod</th><th>30 Günlük Puan</th><th>Sipariş</th><th>İşlem</th></tr></thead>
     <tbody id="personel-tablo-body"></tbody>
   </table>
 </div>
@@ -1078,6 +1078,7 @@ window.puanKaydet = async function () {
     await updateOrder(puanSiparisId, { puanKayit: { musteriId, musteriAd: p.ad, tutar, puan, tarih: Date.now() } });
     const kayitlar = (p.kayitlar || []).concat([{ tutar, puan, tarih: Date.now(), siparisId: puanSiparisId }]);
     await updateDoc(doc(db, "users", musteriId), { kayitlar });
+    await puanAynala({ ...p, kayitlar });
     alert(`${p.ad} hesabına +${puan} puan eklendi.`);
     puanKapat();
   } catch (e) {
@@ -1257,6 +1258,46 @@ function personelPuan(p) {
     .reduce((t, k) => t + (Number(k.puan) || 0), 0);
 }
 
+function kodUret() {
+  const harfler = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let s = "";
+  for (let i = 0; i < 6; i++) s += harfler[Math.floor(Math.random() * harfler.length)];
+  return s;
+}
+
+/* Müşterinin kendi puanını görebilmesi için puanlar/{kod} dokümanını günceller */
+async function puanAynala(p) {
+  if (!p || !p.kod) return;
+  const kayitlar = (p.kayitlar || []).filter(k => Number(k.tarih) >= Date.now() - PUAN_OMRU);
+  const puan = kayitlar.reduce((t, k) => t + (Number(k.puan) || 0), 0);
+  try {
+    await setDoc(doc(db, "puanlar", p.kod), {
+      ad: p.ad,
+      yer: p.yer || p.bolum || "",
+      puan,
+      gecmis: kayitlar.slice(-15),
+      guncelleme: Date.now()
+    });
+  } catch (e) {
+    console.warn("Puan aynalanamadı:", e.message);
+  }
+}
+
+window.personelKod = async function (id) {
+  const p = personeller.find(x => x.id === id);
+  if (!p) return;
+  let kod = kodUret();
+  let deneme = 0;
+  while (personeller.some(x => x.kod === kod) && deneme++ < 20) kod = kodUret();
+  try {
+    await updateDoc(doc(db, "users", id), { kod });
+    await puanAynala({ ...p, kod });
+    alert(`${p.ad} için kod: ${kod}\nMüşteriye bu kodu verin.`);
+  } catch (e) {
+    alert("Kod oluşturulamadı: " + e.message);
+  }
+};
+
 function personelCiz() {
   const tbody = document.getElementById("personel-tablo-body");
   if (!tbody) return;
@@ -1279,6 +1320,9 @@ function personelCiz() {
     return `<tr>
       <td>${p.ad}</td>
       <td>${p.yer || p.bolum || "-"}</td>
+      <td>${p.kod
+        ? `<code style="background:#0f0f0f;border:1px solid #333;border-radius:6px;padding:4px 8px;color:#c9a227;font-size:13px;letter-spacing:1px;">${p.kod}</code>`
+        : `<button onclick="personelKod('${p.id}')">Kod Oluştur</button>`}</td>
       <td><b style="color:#c9a227;font-size:16px;">${puan}</b> puan
           <span style="color:#666;font-size:11px;">(${gecerli} kayıt)</span></td>
       <td>${ilgili.length} sipariş
@@ -1300,16 +1344,21 @@ document.getElementById("personel-form").onsubmit = async (e) => {
   const yer = document.getElementById("p-yer").value.trim();
   if (!ad) return;
   try {
+    let kod = kodUret();
+    let deneme = 0;
+    while (personeller.some(x => x.kod === kod) && deneme++ < 20) kod = kodUret();
     const id = "musteri_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
     await setDoc(doc(db, "users", id), {
       tip: "musteri",
       ad,
       yer,
+      kod,
       kayitlar: [],
       createdAt: Date.now()
     });
     document.getElementById("p-ad").value = "";
     document.getElementById("p-yer").value = "";
+    alert(`Müşteri eklendi.\nKod: ${kod}\n(Müşteri bu kodla puanını görebilir.)`);
   } catch (err) {
     alert("Müşteri eklenemedi: " + err.message);
   }
@@ -1326,6 +1375,7 @@ window.personelYemek = async function (id) {
   const kayitlar = (p.kayitlar || []).concat([{ tutar, puan, tarih: Date.now() }]);
   try {
     await updateDoc(doc(db, "users", id), { kayitlar });
+    await puanAynala({ ...p, kayitlar });
     alert(`${p.ad}: ${tutar} ₺ → +${puan} puan eklendi.`);
   } catch (err) {
     alert("Kaydedilemedi: " + err.message);
@@ -1341,6 +1391,7 @@ window.personelKullan = async function (id) {
   if (!confirm(`${p.ad} adlı personelin ${puan} puanı sıfırlansın mı?`)) return;
   try {
     await updateDoc(doc(db, "users", id), { kayitlar: [], sonKullanim: Date.now() });
+    await puanAynala({ ...p, kayitlar: [] });
     alert("Puan kullanıldı ve sıfırlandı.");
   } catch (err) {
     alert("İşlem yapılamadı: " + err.message);
@@ -1353,6 +1404,7 @@ window.personelSil = async function (id) {
   if (!await sifreSor(`${p.ad} adlı personeli silme`)) return;
   if (!confirm(`${p.ad} tamamen silinsin mi?`)) return;
   try {
+    if (p.kod) { try { await deleteDoc(doc(db, "puanlar", p.kod)); } catch (e) {} }
     await deleteDoc(doc(db, "users", id));
   } catch (err) {
     alert("Silinemedi: " + err.message);
