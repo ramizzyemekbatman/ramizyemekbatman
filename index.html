@@ -43,18 +43,33 @@
   .kampanya-alt button{background:var(--altin);color:#000;border:none;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer}
 
   /* ===== KAMPANYA AFİŞİ (açılış penceresi) ===== */
-  #kampanyaPoster{position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.86);display:none;align-items:center;justify-content:center;padding:18px}
+  #kampanyaPoster{position:fixed;inset:0;z-index:100001;background:rgba(4,4,4,.92);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
   #kampanyaPoster.aktif{display:flex}
-  .poster-kart{position:relative;width:100%;max-width:400px;border-radius:18px;overflow:hidden;border:1px solid var(--altin);background:#111;box-shadow:0 24px 60px rgba(0,0,0,.6)}
-  .poster-gorsel{aspect-ratio:3/4;background-size:cover;background-position:center;background-image:linear-gradient(160deg,#3a2f10,#0a0a0a)}
-  .poster-icerik{position:absolute;left:0;right:0;bottom:0;padding:22px 20px 20px;background:linear-gradient(transparent,rgba(0,0,0,.55) 25%,rgba(0,0,0,.95))}
-  .poster-ust{font-size:10px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--altin);margin-bottom:6px}
-  .poster-baslik{font-size:24px;font-weight:800;line-height:1.2;margin:0 0 6px;color:#fff}
-  .poster-aciklama{font-size:13px;line-height:1.5;color:#ddd;margin:0 0 14px}
-  .poster-fiyat{font-size:22px;font-weight:800;color:var(--altin);margin-bottom:14px}
-  .poster-btn{display:block;width:100%;padding:14px;background:var(--altin);color:#000;border:none;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;letter-spacing:.04em}
-  .poster-kapat{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:none;background:rgba(0,0,0,.55);color:#fff;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
-  .poster-kapat:hover{background:rgba(0,0,0,.8)}
+  .poster-kart{position:relative;width:100%;max-width:392px;margin:auto;border-radius:6px;overflow:hidden;background:#0b0b0b;border:1px solid rgba(201,162,39,.5);box-shadow:0 34px 90px rgba(0,0,0,.8),0 0 0 1px rgba(0,0,0,.6);animation:posterIn .5s cubic-bezier(.2,.8,.3,1)}
+  @keyframes posterIn{from{opacity:0;transform:translateY(22px) scale(.965)}to{opacity:1;transform:none}}
+  .poster-icerik{position:relative;aspect-ratio:4/5.15;overflow:hidden}
+  .poster-hero{position:absolute;inset:0;background:#101010 center/cover no-repeat}
+  .poster-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.72) 0%,rgba(0,0,0,.18) 26%,rgba(0,0,0,.30) 48%,rgba(6,6,6,.86) 74%,#070707 100%)}
+  .poster-cerceve{position:absolute;inset:9px;border:1px solid rgba(201,162,39,.28);pointer-events:none;z-index:4}
+  .poster-marka{position:absolute;top:22px;left:0;right:0;text-align:center;z-index:5}
+  .poster-marka b{display:block;font-size:11px;font-weight:800;letter-spacing:.44em;color:#f0dfae;text-indent:.44em}
+  .poster-marka span{display:block;font-size:8px;font-weight:600;letter-spacing:.3em;color:rgba(255,255,255,.55);margin-top:6px;text-indent:.3em}
+  .poster-marka i{display:block;width:36px;height:1px;background:linear-gradient(90deg,transparent,#c9a227,transparent);margin:11px auto 0}
+  .poster-rozet{position:absolute;top:84px;right:20px;width:84px;height:84px;border-radius:50%;background:#111 center/cover no-repeat;border:2px solid #c9a227;box-shadow:0 12px 30px rgba(0,0,0,.65);z-index:5}
+  .poster-rozet.kucuk{width:58px;height:58px;top:152px;right:74px;border-width:2px}
+  .poster-alt{position:absolute;left:0;right:0;bottom:0;padding:0 22px 22px;z-index:6;text-align:center}
+  .poster-etiket{display:inline-block;font-size:8.5px;font-weight:800;letter-spacing:.3em;text-transform:uppercase;color:#0a0a0a;background:linear-gradient(180deg,#e2bd4d,#c9a227);padding:5px 13px;border-radius:2px;margin-bottom:13px;text-indent:.3em}
+  .poster-baslik{font-family:Georgia,'Playfair Display',serif;font-size:26px;line-height:1.16;margin:0 0 9px;color:#fff;letter-spacing:-.015em;text-shadow:0 2px 18px rgba(0,0,0,.6)}
+  .poster-aciklama{font-size:12.5px;line-height:1.55;color:rgba(255,255,255,.74);margin:0 auto 15px;max-width:290px}
+  .poster-fiyat-satir{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:17px}
+  .poster-fiyat-satir em{flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(201,162,39,.55),transparent)}
+  .poster-fiyat{font-size:31px;font-weight:800;color:#f2e0ad;letter-spacing:-.02em;line-height:1}
+  .poster-fiyat small{font-size:12px;font-weight:600;opacity:.8;margin-left:3px}
+  .poster-btn{display:block;width:100%;padding:15px;background:linear-gradient(180deg,#e0ba46,#c9a227);color:#0a0a0a;border:none;border-radius:5px;font-weight:800;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;box-shadow:0 10px 26px rgba(201,162,39,.22)}
+  .poster-btn:active{transform:translateY(1px)}
+  .poster-kapat{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.5);color:#fff;font-size:19px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:7;backdrop-filter:blur(4px)}
+  .poster-kapat:hover{background:rgba(0,0,0,.85)}
+  @media(max-height:700px){.poster-icerik{aspect-ratio:4/4.5}.poster-baslik{font-size:22px}.poster-fiyat{font-size:26px}}
   @media(max-width:600px){.urun-grid{grid-template-columns:repeat(2,1fr);gap:10px}.urun-aciklama{display:none}.menu-header h1{font-size:20px}}
 </style>
 </head>
@@ -87,17 +102,7 @@
 
 <!-- KAMPANYA AFİŞİ -->
 <div id="kampanyaPoster">
-  <div class="poster-kart">
-    <button class="poster-kapat" id="posterKapat" aria-label="Kapat">×</button>
-    <div class="poster-gorsel" id="posterGorsel"></div>
-    <div class="poster-icerik">
-      <div class="poster-ust">Günün Kampanyası</div>
-      <h2 class="poster-baslik" id="posterBaslik">Kampanya</h2>
-      <p class="poster-aciklama" id="posterAciklama"></p>
-      <div class="poster-fiyat" id="posterFiyat"></div>
-      <button class="poster-btn" id="posterGit">Kampanyaları Gör →</button>
-    </div>
-  </div>
+  <div class="poster-kart" id="posterKart"></div>
 </div>
 
 <script type="module">
@@ -251,11 +256,51 @@ function posterKapat() {
 }
 
 function posterGoster(k) {
-  document.getElementById("posterBaslik").textContent = k.baslik || "Kampanya";
-  document.getElementById("posterAciklama").textContent = k.aciklama || kampanyaUrunAdlari(k).join(" + ");
-  document.getElementById("posterFiyat").textContent = (k.fiyat || 0) + " ₺";
-  const g = document.getElementById("posterGorsel");
-  g.style.backgroundImage = k.gorsel ? `url('${k.gorsel}')` : "";
+  const fotolar = (k.urunler || [])
+    .map(id => urunler.find(x => x.id === id))
+    .filter(Boolean)
+    .map(u => u.photo || u.foto)
+    .filter(Boolean);
+
+  const hero = fotolar[0] || k.gorsel || "";
+  const rozet1 = fotolar[1] || "";
+  const rozet2 = fotolar[2] || "";
+  const urunAdlari = kampanyaUrunAdlari(k).join(" · ");
+
+  const kart = document.getElementById("posterKart");
+  kart.innerHTML = `
+    <button class="poster-kapat" id="posterKapat" aria-label="Kapat">×</button>
+    <div class="poster-icerik">
+      <div class="poster-hero" style="${hero ? `background-image:url('${hero}')` : ""}"></div>
+      <div class="poster-cerceve"></div>
+      <div class="poster-marka">
+        <b>RAMİZ KÖFTE</b>
+        <span>BATMAN · EST. 1928</span>
+        <i></i>
+      </div>
+      ${rozet1 ? `<div class="poster-rozet" style="background-image:url('${rozet1}')"></div>` : ""}
+      ${rozet2 ? `<div class="poster-rozet kucuk" style="background-image:url('${rozet2}')"></div>` : ""}
+      <div class="poster-alt">
+        <div class="poster-etiket">${k.etiket || "Günün Kampanyası"}</div>
+        <h2 class="poster-baslik">${k.baslik || "Kampanya"}</h2>
+        <p class="poster-aciklama">${k.aciklama || urunAdlari || ""}</p>
+        <div class="poster-fiyat-satir">
+          <em></em>
+          <div class="poster-fiyat">${k.fiyat || 0}<small>₺</small></div>
+          <em></em>
+        </div>
+        <button class="poster-btn" id="posterGit">Kampanyayı İncele</button>
+      </div>
+    </div>`;
+
+  document.getElementById("posterKapat").onclick = posterKapat;
+  document.getElementById("posterGit").onclick = () => {
+    posterKapat();
+    const btn = document.querySelector('[data-kat="kampanyalar"]');
+    if (btn) btn.click();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   posterEl.classList.add("aktif");
 }
 
@@ -268,16 +313,13 @@ function posterDene() {
   posterGoster(liste[0]);
 }
 
-document.getElementById("posterKapat").onclick = posterKapat;
-document.getElementById("posterGit").onclick = () => {
-  posterKapat();
-  const btn = document.querySelector('[data-kat="kampanyalar"]');
-  if (btn) btn.click();
-  window.scrollTo({ top: 0, behavior: "smooth" });
-};
 posterEl.addEventListener("click", e => { if (e.target === posterEl) posterKapat(); });
 
-document.addEventListener("ramiz:masa", () => setTimeout(posterDene, 600));
+document.addEventListener("ramiz:masa", () => {
+  try { sessionStorage.removeItem("kampanya_gosterildi"); } catch (e) {}
+  posterDenendi = false;
+  setTimeout(posterDene, 700);
+});
 
 onSnapshot(collection(db, "kampanyalar"), (snap) => {
   kampanyalar = snap.docs.map(d => ({ id: d.id, ...d.data() }))
