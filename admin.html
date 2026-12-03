@@ -96,6 +96,7 @@
   <button id="sekme-kampanya" onclick="sekmeAc('kampanya')">Kampanyalar</button>
   <button id="sekme-masa" onclick="sekmeAc('masa')">Masalar</button>
   <button id="sekme-siparis" onclick="sekmeAc('siparis')">Siparişler</button>
+  <button id="sekme-takvim" onclick="sekmeAc('takvim')">📅 Takvim</button>
   <button id="notif-btn" onclick="bildirimPanelAc()" style="position:relative;">
     🔔 Bildirimler
     <span id="notif-badge" style="display:none;position:absolute;top:-7px;right:-7px;background:#a8322d;color:#fff;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:none;align-items:center;justify-content:center;padding:0 5px;">0</span>
@@ -206,6 +207,26 @@
   <table>
     <thead><tr><th>Masa</th><th>Ürünler</th><th>Toplam</th><th>Durum</th><th>Tarih</th><th>İşlem</th></tr></thead>
     <tbody id="siparis-tablo-body"></tbody>
+  </table>
+</div>
+
+<!-- TAKVİM / GÜNLÜK RAPOR -->
+<div id="sec-takvim" style="display:none;">
+  <h2>Takvim · Günlük Rapor</h2>
+
+  <div class="form-kutu" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px;">
+    <label for="takvim-tarih" style="color:#888;font-size:13px;">Gün seç:</label>
+    <input type="date" id="takvim-tarih"
+      style="background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:10px 12px;border-radius:8px;font-family:inherit;font-size:14px;" />
+    <button type="button" onclick="takvimBugun()">Bugün</button>
+    <span id="takvim-aylik" style="margin-left:auto;color:#c9a227;font-size:13px;font-weight:600;"></span>
+  </div>
+
+  <div id="takvim-ozet" style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px;"></div>
+
+  <table>
+    <thead><tr><th>Saat</th><th>Masa</th><th>Ürünler</th><th>Tutar</th><th>Durum</th></tr></thead>
+    <tbody id="takvim-tablo-body"></tbody>
   </table>
 </div>
 
@@ -335,10 +356,11 @@ onAuthStateChanged(auth, (user) => {
 
 // ===== SEKMELER =====
 window.sekmeAc = function(s) {
-  ["menu","kategori","kampanya","masa","siparis"].forEach(x => {
+  ["menu","kategori","kampanya","masa","siparis","takvim"].forEach(x => {
     document.getElementById("sec-" + x).style.display = x === s ? "block" : "none";
     document.getElementById("sekme-" + x).classList.toggle("aktif", x === s);
   });
+  if (s === "takvim") takvimCiz();
 };
 
 // ===== GERÇEK ZAMANLI DİNLEYİCİLER =====
@@ -368,6 +390,7 @@ function dinleyicileriBaslat() {
     siparisler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     siparisTablosuCiz();
     bildirimleriCiz();
+    takvimCiz();
     let yeni = false;
     siparisler.forEach(s => {
       if (!bilinenSiparisler.has(s.id) && s.durum === "beklemede") yeni = true;
@@ -938,6 +961,76 @@ setTimeout(function () {
   const panel = document.getElementById("admin-icerik");
   if (panel && panel.style.display !== "none") siparisTablosuCiz();
 }, 1500);
+/* ===== TAKVİM / GÜNLÜK RAPOR ===== */
+function gunAnahtari(ms) {
+  const d = new Date(Number(ms));
+  if (isNaN(d.getTime())) return "";
+  const ay = String(d.getMonth() + 1).padStart(2, "0");
+  const gun = String(d.getDate()).padStart(2, "0");
+  return d.getFullYear() + "-" + ay + "-" + gun;
+}
+function bugunAnahtari() { return gunAnahtari(Date.now()); }
+
+window.takvimBugun = function () {
+  const el = document.getElementById("takvim-tarih");
+  if (el) el.value = bugunAnahtari();
+  takvimCiz();
+};
+
+function takvimCiz() {
+  const input = document.getElementById("takvim-tarih");
+  if (!input) return;
+  if (!input.value) input.value = bugunAnahtari();
+  const secili = input.value;
+
+  const gunluk = siparisler.filter(s => s.createdAt && gunAnahtari(s.createdAt) === secili);
+  const tutar = s => Number(s.toplam != null ? s.toplam : s.total) || 0;
+  const ciro = gunluk.reduce((t, s) => t + tutar(s), 0);
+  const urunAdedi = gunluk.reduce((t, s) =>
+    t + (s.urunler || s.items || []).reduce((a, u) => a + (Number(u.adet || u.qty) || 1), 0), 0);
+  const ort = gunluk.length ? Math.round(ciro / gunluk.length) : 0;
+
+  const ayBasi = secili.slice(0, 7);
+  const aylik = siparisler.filter(s => s.createdAt && gunAnahtari(s.createdAt).slice(0, 7) === ayBasi);
+  const aylikCiro = aylik.reduce((t, s) => t + tutar(s), 0);
+
+  const kutu = (baslik, deger) => `<div class="ozet-kutu"><span>${baslik}</span><b>${deger}</b></div>`;
+  document.getElementById("takvim-ozet").innerHTML =
+    kutu("Günlük Ciro", ciro.toLocaleString("tr-TR") + " ₺") +
+    kutu("Sipariş Sayısı", gunluk.length) +
+    kutu("Ürün Adedi", urunAdedi) +
+    kutu("Ortalama Sepet", ort.toLocaleString("tr-TR") + " ₺");
+
+  const aylikEl = document.getElementById("takvim-aylik");
+  if (aylikEl) aylikEl.textContent = "Bu ay: " + aylik.length + " sipariş · " + aylikCiro.toLocaleString("tr-TR") + " ₺";
+
+  const tbody = document.getElementById("takvim-tablo-body");
+  if (!tbody) return;
+  if (!gunluk.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="color:#888;">Bu günde sipariş yok.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = gunluk.slice()
+    .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0))
+    .map(s => {
+      const saat = new Date(Number(s.createdAt)).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+      const urunler = (s.urunler || s.items || []).map(u => `${u.ad || u.name} x${u.adet || u.qty || 1}`).join(", ");
+      return `<tr>
+        <td>${saat}</td>
+        <td>${(s.masa && s.masa.no) || s.masaNo || "-"}</td>
+        <td>${urunler}</td>
+        <td>${tutar(s)} ₺</td>
+        <td>${s.durum || "beklemede"}</td>
+      </tr>`;
+    }).join("");
+}
+
+const takvimInput = document.getElementById("takvim-tarih");
+if (takvimInput) {
+  takvimInput.value = bugunAnahtari();
+  takvimInput.addEventListener("change", takvimCiz);
+}
+
 /* ===== BİLDİRİMLER ===== */
 let sonHatirlatma = 0;
 
