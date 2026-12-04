@@ -1527,6 +1527,9 @@ window.puanKaydet = async function () {
   const p = personeller.find(x => x.id === musteriId);
   if (!p) { alert("Müşteri seçin."); return; }
   if (tutar <= 0) { alert("Geçerli bir tutar girin."); return; }
+
+  if (!await sifreSor("Puan verme")) return;
+
   const puan = Math.round(tutar * PUAN_ORANI);
   try {
     await updateOrder(puanSiparisId, { puanKayit: { musteriId, musteriAd: p.ad, tutar, puan, tarih: Date.now() } });
