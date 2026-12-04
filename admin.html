@@ -2126,13 +2126,14 @@ function garsonBadge() {
 }
 
 window.garsonGiris = async function () {
-  if (!garsonlar.length) { alert("Önce Ofis → Personel bölümünden garson ekleyin."); return; }
+  if (!garsonlar.length) { alert("Önce Ofis → Personel bölümünden garson ekleyin."); return false; }
   const kod = await pinSor("Garson şifresi (4 hane)");
-  if (!kod) return;
+  if (!kod) return false;
   const g = garsonlar.find(x => String(x.pin || "").trim() === String(kod).trim());
-  if (!g) { alert("Hatalı garson şifresi."); return; }
+  if (!g) { alert("Hatalı garson şifresi."); return false; }
   sessionStorage.setItem("garson", JSON.stringify({ id: g.id, ad: g.ad }));
   garsonBadge();
+  return true;
 };
 
 window.garsonCikis = function () {
@@ -2372,7 +2373,11 @@ window.sdKatSec = function (kod) {
   if (el) el.scrollTop = 0;
 };
 
-window.sdMenuToggle = function () {
+window.sdMenuToggle = async function () {
+  if (!aktifGarson()) {
+    const ok = await garsonGiris();
+    if (!ok) return;
+  }
   const m = document.getElementById("sd-menu");
   const b = document.getElementById("sd-menu-btn");
   const acik = m.style.display === "block";
@@ -2380,7 +2385,11 @@ window.sdMenuToggle = function () {
   b.textContent = acik ? "Aç ▾" : "Kapat ▴";
 };
 
-window.sdHizliEkle = function (id) {
+window.sdHizliEkle = async function (id) {
+  if (!aktifGarson()) {
+    const ok = await garsonGiris();
+    if (!ok) return;
+  }
   const menuUrun = urunler.find(x => x.id === id);
   if (!menuUrun) return;
   const listEl = document.getElementById("sd-menu-list");
