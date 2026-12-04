@@ -104,6 +104,7 @@
   <button id="ofis-btn" onclick="ofisAc()">🏢 Ofis</button>
 
   <div id="ofis-nav" style="display:none;gap:10px;flex-wrap:wrap;align-items:center;">
+    <button id="sekme-ciro" onclick="sekmeAc('ciro')">💰 Ciro</button>
     <button id="sekme-menu" onclick="sekmeAc('menu')">Menü</button>
     <button id="sekme-kategori" onclick="sekmeAc('kategori')">Kategoriler</button>
     <button id="sekme-kampanya" onclick="sekmeAc('kampanya')">Kampanyalar</button>
@@ -208,6 +209,26 @@
   <div class="masa-grid-admin" id="masa-grid-admin"></div>
 </div>
 
+<!-- CİRO (sadece Ofis içinde) -->
+<div id="sec-ciro" style="display:none;">
+  <h2>Bugünün Ciro Özeti</h2>
+  <p style="font-size:13px;color:#888;margin:0 0 16px;">Bu bilgiler sadece Ofis bölgesinde görünür.</p>
+
+  <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+    <div class="ozet-kutu"><span>Bugünkü Ciro</span><b id="ozet-ciro">0 ₺</b></div>
+    <div class="ozet-kutu"><span>Bugünkü Sipariş</span><b id="ciro-adet">0</b></div>
+    <div class="ozet-kutu"><span>Bekleyen</span><b id="ciro-bekleyen">0</b></div>
+    <div class="ozet-kutu uyari" id="ozet-gecikmis-kutu" style="display:none;"><span>10+ dk bekleyen</span><b id="ozet-gecikmis">0</b></div>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:12px;">
+    <div class="ozet-kutu"><span>💰 Nakit</span><b id="ozet-nakit">0 ₺</b></div>
+    <div class="ozet-kutu"><span>💳 Kredi Kartı</span><b id="ozet-kart">0 ₺</b></div>
+    <div class="ozet-kutu"><span>🍽️ Yemek Kartı</span><b id="ozet-yemek">0 ₺</b></div>
+    <div class="ozet-kutu" id="ozet-belirsiz-kutu" style="display:none;"><span>Ödeme girilmemiş</span><b id="ozet-belirsiz">0 ₺</b></div>
+  </div>
+</div>
+
 <!-- SİPARİŞLER -->
 <div id="sec-siparis">
   <h2>Siparişler</h2>
@@ -219,14 +240,8 @@
   </div>
 
   <div id="siparis-ozet" style="display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px;">
-    <div class="ozet-kutu"><span>Bugünkü Ciro</span><b id="ozet-ciro">0 ₺</b></div>
     <div class="ozet-kutu"><span>Bugünkü Sipariş</span><b id="ozet-adet">0</b></div>
     <div class="ozet-kutu"><span>Bekleyen</span><b id="ozet-bekleyen">0</b></div>
-    <div class="ozet-kutu uyari" id="ozet-gecikmis-kutu"><span>10+ dk bekleyen</span><b id="ozet-gecikmis">0</b></div>
-    <div class="ozet-kutu"><span>💰 Nakit</span><b id="ozet-nakit">0 ₺</b></div>
-    <div class="ozet-kutu"><span>💳 Kredi Kartı</span><b id="ozet-kart">0 ₺</b></div>
-    <div class="ozet-kutu"><span>🍽️ Yemek Kartı</span><b id="ozet-yemek">0 ₺</b></div>
-    <div class="ozet-kutu" id="ozet-belirsiz-kutu" style="display:none;"><span>Ödeme girilmemiş</span><b id="ozet-belirsiz">0 ₺</b></div>
   </div>
 
   <div id="siparis-uyari" style="display:none;background:#3a1212;border:1px solid #a8322d;color:#ffb3ae;padding:12px 16px;border-radius:10px;margin-bottom:14px;font-size:14px;font-weight:600;">
@@ -758,7 +773,7 @@ window.ofisKilitle = function () {
 
 // ===== SEKMELER =====
 window.sekmeAc = function(s) {
-  ["menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema"].forEach(x => {
+  ["menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro"].forEach(x => {
     document.getElementById("sec-" + x).style.display = x === s ? "block" : "none";
     document.getElementById("sekme-" + x).classList.toggle("aktif", x === s);
   });
@@ -1361,21 +1376,26 @@ function siparisOzetCiz() {
   }
   sonGecikmisSayi = gecikmis.length;
 
-  const el = (id) => document.getElementById(id);
-  if (el("ozet-ciro")) {
-    el("ozet-ciro").textContent = ciro.toLocaleString("tr-TR") + " ₺";
-    el("ozet-adet").textContent = gunluk.length;
-    el("ozet-bekleyen").textContent = bekleyen.length;
-    el("ozet-gecikmis").textContent = gecikmis.length;
-    el("ozet-gecikmis-kutu").style.display = gecikmis.length ? "block" : "none";
+  const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  const para = n => (Number(n) || 0).toLocaleString("tr-TR") + " ₺";
 
-    el("ozet-nakit").textContent = dagilim.nakit.toLocaleString("tr-TR") + " ₺";
-    el("ozet-kart").textContent = dagilim.kart.toLocaleString("tr-TR") + " ₺";
-    el("ozet-yemek").textContent = dagilim.yemek_karti.toLocaleString("tr-TR") + " ₺";
-    const bKutu = el("ozet-belirsiz-kutu");
-    if (bKutu) bKutu.style.display = dagilim.belirsiz ? "block" : "none";
-    if (el("ozet-belirsiz")) el("ozet-belirsiz").textContent = dagilim.belirsiz.toLocaleString("tr-TR") + " ₺";
-  }
+  set("ozet-adet", gunluk.length);
+  set("ciro-adet", gunluk.length);
+  set("ozet-bekleyen", bekleyen.length);
+  set("ciro-bekleyen", bekleyen.length);
+  set("ozet-gecikmis", gecikmis.length);
+
+  const gk = document.getElementById("ozet-gecikmis-kutu");
+  if (gk) gk.style.display = gecikmis.length ? "block" : "none";
+
+  set("ozet-ciro", para(ciro));
+  set("ozet-nakit", para(dagilim.nakit));
+  set("ozet-kart", para(dagilim.kart));
+  set("ozet-yemek", para(dagilim.yemek_karti));
+  set("ozet-belirsiz", para(dagilim.belirsiz));
+
+  const bKutu = document.getElementById("ozet-belirsiz-kutu");
+  if (bKutu) bKutu.style.display = dagilim.belirsiz ? "block" : "none";
 
   const uyari = el("siparis-uyari");
   if (uyari) {
