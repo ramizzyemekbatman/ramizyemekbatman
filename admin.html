@@ -100,13 +100,18 @@
 <div id="admin-icerik">
 
 <nav class="admin-nav">
-  <button id="sekme-menu" class="aktif" onclick="sekmeAc('menu')">Menü</button>
-  <button id="sekme-kategori" onclick="sekmeAc('kategori')">Kategoriler</button>
-  <button id="sekme-kampanya" onclick="sekmeAc('kampanya')">Kampanyalar</button>
-  <button id="sekme-masa" onclick="sekmeAc('masa')">Masalar</button>
-  <button id="sekme-siparis" onclick="sekmeAc('siparis')">Siparişler</button>
-  <button id="sekme-takvim" onclick="sekmeAc('takvim')">📅 Takvim</button>
-  <button id="sekme-personel" onclick="sekmeAc('personel')">👥 Müşteri Puan</button>
+  <button id="sekme-siparis" class="aktif" onclick="sekmeAc('siparis')">Siparişler</button>
+  <button id="ofis-btn" onclick="ofisAc()">🏢 Ofis</button>
+
+  <div id="ofis-nav" style="display:none;gap:10px;flex-wrap:wrap;align-items:center;">
+    <button id="sekme-menu" onclick="sekmeAc('menu')">Menü</button>
+    <button id="sekme-kategori" onclick="sekmeAc('kategori')">Kategoriler</button>
+    <button id="sekme-kampanya" onclick="sekmeAc('kampanya')">Kampanyalar</button>
+    <button id="sekme-masa" onclick="sekmeAc('masa')">Masalar</button>
+    <button id="sekme-takvim" onclick="sekmeAc('takvim')">📅 Takvim</button>
+    <button id="sekme-personel" onclick="sekmeAc('personel')">👥 Müşteri Puan</button>
+    <button onclick="ofisKilitle()" style="color:#f66;">🔒 Kilitle</button>
+  </div>
   <button id="notif-btn" onclick="bildirimPanelAc()" style="position:relative;">    🔔 Bildirimler
     <span id="notif-badge" style="display:none;position:absolute;top:-7px;right:-7px;background:#a8322d;color:#fff;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:none;align-items:center;justify-content:center;padding:0 5px;">0</span>
   </button>
@@ -116,7 +121,7 @@
 </nav>
 
 <!-- MENÜ YÖNETİMİ -->
-<div id="sec-menu">
+<div id="sec-menu" style="display:none;">
   <h2>Menü Yönetimi</h2>
   <form class="form-kutu" id="urun-form">
     <input id="u-ad" placeholder="Ürün adı" required />
@@ -201,7 +206,7 @@
 </div>
 
 <!-- SİPARİŞLER -->
-<div id="sec-siparis" style="display:none;">
+<div id="sec-siparis">
   <h2>Siparişler</h2>
 
   <div id="siparis-ozet" style="display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px;">
@@ -398,6 +403,8 @@ let dinleyiciBasladi = false;
 function panelAc() {
   document.getElementById("giris-ekrani").style.display = "none";
   document.getElementById("admin-icerik").style.display = "block";
+  sekmeAc("siparis");
+  ofisNavGuncelle();
   if (!dinleyiciBasladi) {
     dinleyiciBasladi = true;
     dinleyicileriBaslat();
@@ -540,6 +547,34 @@ function raporCiz() {
   yaz("rapor-kart", dag.kart.toLocaleString("tr-TR") + " ₺");
   yaz("rapor-yemek", dag.yemek_karti.toLocaleString("tr-TR") + " ₺");
 }
+
+/* ===== OFİS (4050 ile açılan bölge) ===== */
+function ofisNavGuncelle() {
+  const acik = sessionStorage.getItem("ofis") === "1";
+  const nav = document.getElementById("ofis-nav");
+  const btn = document.getElementById("ofis-btn");
+  if (nav) nav.style.display = acik ? "flex" : "none";
+  if (btn) btn.style.display = acik ? "none" : "inline-block";
+}
+
+window.ofisAc = async function () {
+  if (sessionStorage.getItem("ofis") === "1") {
+    ofisNavGuncelle();
+    sekmeAc("menu");
+    return;
+  }
+  const onay = await sifreSor("Ofis girişi");
+  if (!onay) return;
+  sessionStorage.setItem("ofis", "1");
+  ofisNavGuncelle();
+  sekmeAc("menu");
+};
+
+window.ofisKilitle = function () {
+  sessionStorage.removeItem("ofis");
+  ofisNavGuncelle();
+  sekmeAc("siparis");
+};
 
 // ===== SEKMELER =====
 window.sekmeAc = function(s) {
