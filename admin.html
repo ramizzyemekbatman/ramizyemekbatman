@@ -91,6 +91,9 @@
   </label>
   <button onclick="girisYap()">Giriş Yap</button>
   <div class="hata" id="giris-hata"></div>
+  <p style="text-align:center;margin:16px 0 0;font-size:12px;">
+    <a href="rapor.html" style="color:#888;text-decoration:none;">📊 Satış Raporu sayfası →</a>
+  </p>
 </div>
 
 <!-- ADMIN İÇERİK -->
@@ -467,8 +470,15 @@ onAuthStateChanged(auth, async (user) => {
     if (kullaniciRol === "admin") {
       panelAc();
     } else {
-      // İzleyici hesabı admin paneline giremez → rapor sayfasına yönlendir
-      window.location.replace("rapor.html");
+      // İzleyici oturumu açık → yönetici girişi iste (oturum, yönetici girişiyle değişir)
+      document.getElementById("admin-icerik").style.display = "none";
+      document.getElementById("giris-ekrani").style.display = "block";
+      const h = document.getElementById("giris-hata");
+      if (h) h.textContent = "Bu cihazda izleyici oturumu açık. Yönetici bilgilerinizi girin.";
+      const eb = document.getElementById("email-input");
+      if (eb) { eb.value = ""; eb.focus(); }
+      const sb = document.getElementById("sifre-input");
+      if (sb) sb.value = "";
     }
   } else {
     document.getElementById("admin-icerik").style.display = "none";
