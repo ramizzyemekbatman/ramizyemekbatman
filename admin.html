@@ -110,6 +110,7 @@
     <button id="sekme-masa" onclick="sekmeAc('masa')">Masalar</button>
     <button id="sekme-takvim" onclick="sekmeAc('takvim')">📅 Takvim</button>
     <button id="sekme-personel" onclick="sekmeAc('personel')">👥 Müşteri Puan</button>
+    <button id="sekme-garson" onclick="sekmeAc('garson')">👨‍🍳 Personel</button>
     <a href="index.html" style="color:#c9a227;text-decoration:none;font-size:14px;white-space:nowrap;">← Siteye Dön</a>
     <button onclick="ofisKilitle()" style="color:#f66;">🔒 Kilitle</button>
   </div>
@@ -208,10 +209,11 @@
 <!-- SİPARİŞLER -->
 <div id="sec-siparis">
   <h2>Siparişler</h2>
-  <div style="margin-bottom:14px;">
+  <div style="margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
     <button onclick="msAc()" style="background:var(--altin);color:#000;border:none;padding:11px 18px;border-radius:9px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px;">
       ➕ Masaya Sipariş Ekle
     </button>
+    <span id="garson-badge"></span>
   </div>
 
   <div id="siparis-ozet" style="display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px;">
@@ -292,6 +294,26 @@
   <table>
     <thead><tr><th>Ad</th><th>Yer / Bölüm</th><th>Kod</th><th>30 Günlük Puan</th><th>Sipariş</th><th>İşlem</th></tr></thead>
     <tbody id="personel-tablo-body"></tbody>
+  </table>
+</div>
+
+<!-- PERSONEL (GARSON) -->
+<div id="sec-garson" style="display:none;">
+  <h2>Personel</h2>
+  <p style="font-size:13px;color:#888;margin:0 0 14px;">
+    Garsonlar burada tanımlanır. Her garsonun <b>4 haneli kendi şifresi</b> olur.
+    Sipariş eklerken şifresini girer; böylece hangi siparişi kimin eklediği görünür.
+  </p>
+
+  <form class="form-kutu" id="garson-form" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+    <input id="g-ad" placeholder="Garson adı" required style="flex:2 1 160px;" />
+    <input id="g-pin" placeholder="4 haneli şifre" maxlength="4" inputmode="numeric" required style="flex:1 1 120px;" />
+    <button type="submit" style="flex:0 0 auto;">Ekle</button>
+  </form>
+
+  <table>
+    <thead><tr><th>Ad</th><th>Şifre</th><th>Durum</th><th>İşlem</th></tr></thead>
+    <tbody id="garson-tablo-body"></tbody>
   </table>
 </div>
 
@@ -440,6 +462,7 @@ function panelAc() {
   document.getElementById("admin-icerik").style.display = "block";
   sekmeAc("siparis");
   ofisNavGuncelle();
+  garsonBadge();
   if (!dinleyiciBasladi) {
     dinleyiciBasladi = true;
     dinleyicileriBaslat();
@@ -613,7 +636,7 @@ window.ofisKilitle = function () {
 
 // ===== SEKMELER =====
 window.sekmeAc = function(s) {
-  ["menu","kategori","kampanya","masa","siparis","takvim","personel"].forEach(x => {
+  ["menu","kategori","kampanya","masa","siparis","takvim","personel","garson"].forEach(x => {
     document.getElementById("sec-" + x).style.display = x === s ? "block" : "none";
     document.getElementById("sekme-" + x).classList.toggle("aktif", x === s);
   });
@@ -644,11 +667,15 @@ function dinleyicileriBaslat() {
     masaGridCiz();
   });
   onSnapshot(collection(db, "users"), (snap) => {
-    personeller = snap.docs
-      .map(d => ({ id: d.id, ...d.data() }))
+    const hepsi = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    personeller = hepsi
       .filter(u => u.tip === "musteri" || u.tip === "personel")
       .sort((a, b) => String(a.ad || "").localeCompare(String(b.ad || ""), "tr"));
     personelCiz();
+    garsonlar = hepsi
+      .filter(u => u.tip === "garson")
+      .sort((a, b) => String(a.ad || "").localeCompare(String(b.ad || ""), "tr"));
+    garsonCiz();
   });
   onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc")), (snap) => {
     siparisler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -1300,9 +1327,13 @@ function siparisTablosuCiz() {
       ? `<div style="color:#fc6;font-size:11.5px;margin-top:4px;">📝 ${esc(s.not)}</div>`
       : "";
 
+    const personelBilgi = s.personel && s.personel.ad
+      ? `<div style="color:#8ab;font-size:11px;margin-top:3px;">👤 ${esc(s.personel.ad)} ekledi</div>`
+      : "";
+
     return `<tr class="${satirClass}">
       <td>${s.masa?.salon || s.salon || '-'} / ${s.masa?.no || s.masaNo || '-'}</td>
-      <td>${urunAdlari}${notBilgi}${puanBilgi}${bolBilgi}</td>
+      <td>${urunAdlari}${notBilgi}${personelBilgi}${puanBilgi}${bolBilgi}</td>
       <td>${s.toplam || s.total || 0} ₺</td>
       <td>${odemeSecici(s)}</td>
       <td class="${durumClass}">${onayBekliyor ? "onay bekliyor" : durum}${gecikmis ? " ⏰" : ""}
@@ -1965,6 +1996,7 @@ window.msKaydet = async function () {
       odeme,
       durum: "beklemede",
       kaynak: "yonetici",
+      personel: aktifGarson(),
       konumDurum: "icerde",
       konumMesafe: null
     });
@@ -1973,6 +2005,92 @@ window.msKaydet = async function () {
   } catch (e) {
     alert("Sipariş eklenemedi: " + e.message);
   }
+};
+
+/* ===== GARSONLAR ===== */
+let garsonlar = [];
+
+function aktifGarson() {
+  try { return JSON.parse(sessionStorage.getItem("garson") || "null"); }
+  catch (e) { return null; }
+}
+
+function garsonBadge() {
+  const el = document.getElementById("garson-badge");
+  if (!el) return;
+  const g = aktifGarson();
+  if (g) {
+    el.innerHTML = `<span style="display:inline-flex;align-items:center;gap:8px;background:#11291c;border:1px solid #2a5040;color:#9fe0b8;padding:9px 14px;border-radius:100px;font-size:12.5px;font-weight:700;">
+      👤 Garson: ${esc(g.ad)}
+      <button onclick="garsonCikis()" style="background:transparent;border:none;color:#f66;cursor:pointer;font-size:12px;text-decoration:underline;font-family:inherit;">çıkış</button>
+    </span>`;
+  } else {
+    el.innerHTML = `<button onclick="garsonGiris()" style="background:#222;color:#fff;border:1px solid #333;padding:10px 16px;border-radius:100px;cursor:pointer;font-family:inherit;font-size:12.5px;">
+      👤 Garson Girişi
+    </button>`;
+  }
+}
+
+window.garsonGiris = async function () {
+  if (!garsonlar.length) { alert("Önce Ofis → Personel bölümünden garson ekleyin."); return; }
+  const kod = await pinSor("Garson şifresi (4 hane)");
+  if (!kod) return;
+  const g = garsonlar.find(x => String(x.pin || "").trim() === String(kod).trim());
+  if (!g) { alert("Hatalı garson şifresi."); return; }
+  sessionStorage.setItem("garson", JSON.stringify({ id: g.id, ad: g.ad }));
+  garsonBadge();
+};
+
+window.garsonCikis = function () {
+  sessionStorage.removeItem("garson");
+  garsonBadge();
+};
+
+function garsonCiz() {
+  const tbody = document.getElementById("garson-tablo-body");
+  if (!tbody) return;
+  if (!garsonlar.length) {
+    tbody.innerHTML = `<tr><td colspan="4" style="color:#888;">Henüz garson yok.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = garsonlar.map(g => `
+    <tr>
+      <td>${esc(g.ad)}</td>
+      <td><code style="background:#0f0f0f;border:1px solid #333;border-radius:6px;padding:4px 8px;color:#c9a227;">${esc(g.pin || "—")}</code></td>
+      <td>${g.aktif === false ? "🔴 Pasif" : "🟢 Aktif"}</td>
+      <td><button onclick="garsonSil('${g.id}')">Sil</button></td>
+    </tr>`).join("");
+}
+
+const garsonForm = document.getElementById("garson-form");
+if (garsonForm) {
+  garsonForm.onsubmit = async (e) => {
+    e.preventDefault();
+    const ad = document.getElementById("g-ad").value.trim();
+    const pin = document.getElementById("g-pin").value.trim();
+    if (!ad) return;
+    if (!/^\d{4}$/.test(pin)) { alert("Şifre 4 haneli rakam olmalı."); return; }
+    if (garsonlar.some(g => String(g.pin) === pin)) { alert("Bu şifre başka bir garsonda var."); return; }
+    if (!await sifreSor("Garson ekleme")) return;
+    try {
+      const id = "garson_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
+      await setDoc(doc(db, "users", id), { tip: "garson", ad, pin, aktif: true, createdAt: Date.now() });
+      document.getElementById("g-ad").value = "";
+      document.getElementById("g-pin").value = "";
+      alert(`${ad} eklendi. Şifresi: ${pin}`);
+    } catch (err) {
+      alert("Garson eklenemedi: " + err.message);
+    }
+  };
+}
+
+window.garsonSil = async function (id) {
+  const g = garsonlar.find(x => x.id === id);
+  if (!g) return;
+  if (!await sifreSor(`${g.ad} adlı garsonu silme`)) return;
+  if (!confirm(`${g.ad} silinsin mi?`)) return;
+  try { await deleteDoc(doc(db, "users", id)); }
+  catch (e) { alert("Silinemedi: " + e.message); }
 };
 
 /* ===== BİLDİRİMLER ===== */
