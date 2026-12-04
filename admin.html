@@ -105,6 +105,7 @@
 
   <div id="ofis-nav" style="display:none;gap:10px;flex-wrap:wrap;align-items:center;">
     <button id="sekme-ciro" onclick="sekmeAc('ciro')">💰 Ciro</button>
+    <button id="sekme-arsiv" onclick="sekmeAc('arsiv')">📦 Tamamlananlar</button>
     <button id="sekme-menu" onclick="sekmeAc('menu')">Menü</button>
     <button id="sekme-kategori" onclick="sekmeAc('kategori')">Kategoriler</button>
     <button id="sekme-kampanya" onclick="sekmeAc('kampanya')">Kampanyalar</button>
@@ -417,6 +418,36 @@
   </div>
 
   <div id="tema-durum" style="margin-top:18px;font-size:13.5px;font-weight:700;color:#c9a227;"></div>
+</div>
+
+<!-- TAMAMLANANLAR (ARŞİV) -->
+<div id="sec-arsiv" style="display:none;">
+  <h2>Tamamlanan Siparişler</h2>
+  <p style="font-size:13px;color:#888;margin:0 0 14px;">
+    Tamamlanan siparişler Siparişler listesinden kalkar, buraya düşer.
+    Takvimden gün seç, incele; istediğini <b>↩ Geri Getir</b> ile tekrar aktif siparişlere al.
+  </p>
+
+  <div style="background:#ffffff;border-radius:14px;padding:14px;max-width:420px;margin:0 0 16px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+      <button onclick="arsAyDegistir(-1)" style="background:#f0ece4;color:#14110d;border:1px solid #ddd6c8;border-radius:8px;padding:6px 14px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:800;">‹</button>
+      <div id="ars-ay-baslik" style="font-size:14px;font-weight:800;color:#14110d;"></div>
+      <button onclick="arsAyDegistir(1)" style="background:#f0ece4;color:#14110d;border:1px solid #ddd6c8;border-radius:8px;padding:6px 14px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:800;">›</button>
+      <button onclick="arsBugun()" style="background:#c9a227;color:#000;border:none;border-radius:8px;padding:7px 12px;cursor:pointer;font-family:inherit;font-size:11.5px;font-weight:800;">Bugün</button>
+    </div>
+    <div id="ars-takvim" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;"></div>
+  </div>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+    <input id="ars-ara" placeholder="Masa no veya garson adı ara…" oninput="arsListeCiz()"
+      style="flex:1 1 220px;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;font-size:13px;" />
+    <span id="ars-ozet" style="color:#c9a227;font-size:13px;font-weight:700;"></span>
+  </div>
+
+  <table>
+    <thead><tr><th>Saat</th><th>Masa</th><th>Tutar</th><th>Ödeme</th><th>Garson</th><th>İşlem</th></tr></thead>
+    <tbody id="ars-tablo"></tbody>
+  </table>
 </div>
 
 <!-- PUAN İŞLE -->
@@ -794,7 +825,7 @@ window.ofisKilitle = function () {
 
 // ===== SEKMELER =====
 window.sekmeAc = function(s) {
-  ["menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro"].forEach(x => {
+  ["menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv"].forEach(x => {
     document.getElementById("sec-" + x).style.display = x === s ? "block" : "none";
     document.getElementById("sekme-" + x).classList.toggle("aktif", x === s);
   });
@@ -802,6 +833,7 @@ window.sekmeAc = function(s) {
   if (s === "gecmis") gcCiz();
   if (s === "tema") temaYukle();
   if (s === "ciro") { ciroGosterAy = new Date(ciroTarih); ciroOzetCiz(); }
+  if (s === "arsiv") { arsGosterAy = new Date(arsTarih); arsCiz(); }
 };
 
 // ===== GERÇEK ZAMANLI DİNLEYİCİLER =====
@@ -1610,9 +1642,10 @@ window.spMasaFiltreTemizle = function () { spMasaFiltre = null; spCiz(); siparis
 
 function siparisTablosuCiz() {
   const tbody = document.getElementById("siparis-tablo-body");
+  const aktifler = siparisler.filter(s => (s.durum || "beklemede") !== "tamamlandi");
   const kaynak = spMasaFiltre
-    ? siparisler.filter(s => Number((s.masa && s.masa.no) || s.masaNo) === spMasaFiltre.no)
-    : siparisler;
+    ? aktifler.filter(s => Number((s.masa && s.masa.no) || s.masaNo) === spMasaFiltre.no)
+    : aktifler;
 
   tbody.innerHTML = kaynak.map(s => {
     const urunAdlari = (s.urunler || s.items || []).map(u => `${u.ad || u.name} x${u.adet || u.qty || 1}`).join(", ");
@@ -3028,6 +3061,145 @@ window.temaSec = async function (mod) {
     alert("Tema değiştirilemedi: " + e.message);
   }
 };
+
+/* ===== TAMAMLANANLAR (ARŞİV) ===== */
+let arsTarih = new Date();
+let arsGosterAy = new Date();
+
+function arsGunListesi(y, m, d) {
+  const bas = new Date(y, m, d, 0, 0, 0, 0).getTime();
+  const bit = new Date(y, m, d, 23, 59, 59, 999).getTime();
+  return siparisler.filter(s => {
+    const t = Number(s.createdAt) || 0;
+    return (s.durum || "beklemede") === "tamamlandi" && t >= bas && t <= bit;
+  });
+}
+
+window.arsAyDegistir = function (fark) {
+  arsGosterAy = new Date(arsGosterAy.getFullYear(), arsGosterAy.getMonth() + fark, 1);
+  arsTakvimCiz();
+};
+
+window.arsBugun = function () {
+  arsTarih = new Date();
+  arsGosterAy = new Date();
+  arsTakvimCiz();
+  arsListeCiz();
+};
+
+window.arsGunSec = function (y, m, d) {
+  arsTarih = new Date(y, m, d);
+  arsTakvimCiz();
+  arsListeCiz();
+};
+
+function arsTakvimCiz() {
+  const el = document.getElementById("ars-takvim");
+  const baslik = document.getElementById("ars-ay-baslik");
+  if (!el) return;
+
+  const y = arsGosterAy.getFullYear();
+  const m = arsGosterAy.getMonth();
+  if (baslik) baslik.textContent = CIRO_AYLAR[m] + " " + y;
+
+  const gunler = ["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"];
+  let html = gunler.map(g =>
+    `<div style="text-align:center;font-size:9.5px;color:#8a8579;font-weight:800;padding:2px 0;">${g}</div>`).join("");
+
+  const bosluk = (new Date(y, m, 1).getDay() + 6) % 7;
+  for (let i = 0; i < bosluk; i++) html += `<div></div>`;
+
+  const ayGun = new Date(y, m + 1, 0).getDate();
+  const simdi = new Date();
+
+  for (let d = 1; d <= ayGun; d++) {
+    const liste = arsGunListesi(y, m, d);
+    const tutar = liste.reduce((t, s) => t + (Number(s.toplam != null ? s.toplam : s.total) || 0), 0);
+    const adet = liste.length;
+    const secili = arsTarih.getFullYear() === y && arsTarih.getMonth() === m && arsTarih.getDate() === d;
+    const bugunMu = simdi.getFullYear() === y && simdi.getMonth() === m && simdi.getDate() === d;
+
+    let kenar = bugunMu ? "#c9a227" : "#e6e1d6", arka = "#ffffff", renk = "#14110d";
+    if (secili) { kenar = "#c9a227"; arka = "#c9a227"; renk = "#000"; }
+
+    html += `<button onclick="arsGunSec(${y},${m},${d})"
+      style="border:1.5px solid ${kenar};background:${arka};border-radius:7px;padding:3px 1px;cursor:pointer;font-family:inherit;min-height:38px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;">
+      <span style="font-size:11.5px;font-weight:800;color:${renk};line-height:1;">${d}</span>
+      <span style="font-size:8.5px;font-weight:700;line-height:1;color:${secili ? "#3a2f10" : (adet ? "#8b6f47" : "#c9c4b8")};">${adet ? adet + " sip." : "·"}</span>
+    </button>`;
+  }
+
+  el.innerHTML = html;
+}
+
+function arsListeCiz() {
+  const tbody = document.getElementById("ars-tablo");
+  if (!tbody) return;
+
+  const y = arsTarih.getFullYear(), m = arsTarih.getMonth(), d = arsTarih.getDate();
+  let liste = arsGunListesi(y, m, d);
+
+  const ara = (document.getElementById("ars-ara")?.value || "").trim().toLowerCase();
+  if (ara) {
+    liste = liste.filter(s => {
+      const no = String((s.masa && s.masa.no) || s.masaNo || "");
+      const g = String((s.personel && s.personel.ad) || "").toLowerCase();
+      return no.includes(ara) || g.includes(ara);
+    });
+  }
+
+  liste.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+
+  const toplam = liste.reduce((t, s) => t + (Number(s.toplam != null ? s.toplam : s.total) || 0), 0);
+  const ozet = document.getElementById("ars-ozet");
+  if (ozet) ozet.textContent = liste.length + " sipariş · " + toplam.toLocaleString("tr-TR") + " ₺";
+
+  if (!liste.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="color:#888;">Bu günde tamamlanan sipariş yok.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = liste.map(s => {
+    const masaNo = (s.masa && s.masa.no) || s.masaNo || "-";
+    const salon = (s.masa && s.masa.salon) || "";
+    const saat = s.createdAt ? new Date(Number(s.createdAt)).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "-";
+    const tutar = Number(s.toplam != null ? s.toplam : s.total) || 0;
+    return `<tr>
+      <td style="white-space:nowrap;">${saat}</td>
+      <td>${masaNo}${salon ? " · " + salon : ""}</td>
+      <td style="color:#c9a227;font-weight:700;">${tutar.toLocaleString("tr-TR")} ₺</td>
+      <td>${ODEME_ADI[s.odeme] || "—"}</td>
+      <td style="font-size:12px;color:#999;">${esc((s.personel && s.personel.ad) || "—")}</td>
+      <td style="white-space:nowrap;">
+        <button onclick="sdAc('${s.id}')">📋 Detay</button>
+        <button onclick="arsGeriGetir('${s.id}')">↩ Geri Getir</button>
+      </td>
+    </tr>`;
+  }).join("");
+}
+
+window.arsGeriGetir = async function (id) {
+  const s = siparisler.find(x => x.id === id);
+  if (!s) return;
+  if (!await sifreSor("Siparişi geri getirme")) return;
+  try {
+    const islemler = (s.islemler || []).concat([{
+      tip: "geri getirme", ad: "Arşivden aktif siparişlere alındı", adet: 1, tutar: 0,
+      tarih: Date.now(), kim: (aktifGarson() || {}).ad || "Yönetici"
+    }]);
+    await updateOrder(id, { durum: "beklemede", islemler });
+    arsTakvimCiz();
+    arsListeCiz();
+    alert("Sipariş tekrar Siparişler listesine alındı.");
+  } catch (e) {
+    alert("Geri getirilemedi: " + e.message);
+  }
+};
+
+function arsCiz() {
+  arsTakvimCiz();
+  arsListeCiz();
+}
 
 /* ===== BİLDİRİMLER ===== */
 let sonHatirlatma = 0;
