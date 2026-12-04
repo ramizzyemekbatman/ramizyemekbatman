@@ -416,7 +416,10 @@
         <div style="font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#888;">Ürün ekle</div>
         <button onclick="sdMenuToggle()" id="sd-menu-btn" style="background:#222;color:#ddd;border:1px solid #333;padding:7px 13px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;">Aç ▾</button>
       </div>
-      <div id="sd-menu" style="display:none;max-height:24vh;overflow:auto;border:1px solid #222;border-radius:10px;padding:6px;margin-top:9px;"></div>
+      <div id="sd-menu" style="display:none;margin-top:9px;">
+        <div id="sd-katlar" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"></div>
+        <div id="sd-menu-list" style="max-height:22vh;overflow:auto;border:1px solid #222;border-radius:10px;padding:6px;"></div>
+      </div>
 
       <div id="sd-bekleyen" style="margin-top:12px;"></div>
 
@@ -2149,6 +2152,7 @@ window.garsonSil = async function (id) {
 let sdId = null;
 let sdSecili = new Set();
 let sdBekleyen = [];
+let sdKat = null;
 
 function sdAktifTutar(liste) {
   return (liste || [])
@@ -2162,13 +2166,11 @@ window.sdAc = function (id) {
   sdBekleyen = [];
   sdBekleyenCiz();
   const menuListe = urunleriMenuSirala(urunler.filter(u => u.aktif !== false));
-  document.getElementById("sd-menu").innerHTML = menuListe.length
-    ? menuListe.map(u => `
-      <button onclick="sdHizliEkle('${u.id}')"
-        style="display:flex;justify-content:space-between;gap:10px;width:100%;background:#0f0f0f;border:1px solid #222;color:#f5f5f5;padding:10px 12px;border-radius:8px;margin:4px 0;cursor:pointer;font-family:inherit;font-size:13px;text-align:left;">
-        <span>${esc(uAd(u))}</span><span style="color:#c9a227;font-weight:700;white-space:nowrap;">${uFiyat(u)} ₺</span>
-      </button>`).join("")
-    : `<div style="padding:12px;color:#888;font-size:13px;">Menüde ürün yok.</div>`;
+  if (!sdKat || !menuListe.some(u => (u.category || u.kategoriId) === sdKat)) {
+    const katlar = kategoriListesi();
+    sdKat = katlar.length ? katlar[0].kod : null;
+  }
+  sdMenuCiz(menuListe);
   const hepsi = document.getElementById("sd-hepsi");
   if (hepsi) hepsi.checked = false;
   const menuEl = document.getElementById("sd-menu");
@@ -2303,6 +2305,34 @@ window.sdTopluIslem = async function (tip) {
   } catch (e) { alert("İşlem yapılamadı: " + e.message); }
 };
 
+function sdMenuCiz(menuListe) {
+  const katlar = kategoriListesi();
+  const katEl = document.getElementById("sd-katlar");
+  if (katEl) {
+    katEl.innerHTML = katlar.map(k => {
+      const aktif = k.kod === sdKat;
+      return `<button onclick="sdKatSec('${k.kod}')" style="padding:7px 13px;border-radius:100px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;border:1px solid ${aktif ? "#c9a227" : "#333"};background:${aktif ? "#c9a227" : "#0f0f0f"};color:${aktif ? "#000" : "#ddd"};">${k.ad}</button>`;
+    }).join("");
+  }
+  const liste = (menuListe || []).filter(u => (u.category || u.kategoriId) === sdKat);
+  const listEl = document.getElementById("sd-menu-list");
+  if (!listEl) return;
+  listEl.innerHTML = liste.length
+    ? liste.map(u => `
+      <button onclick="sdHizliEkle('${u.id}')"
+        style="display:flex;justify-content:space-between;gap:10px;width:100%;background:#0f0f0f;border:1px solid #222;color:#f5f5f5;padding:10px 12px;border-radius:8px;margin:4px 0;cursor:pointer;font-family:inherit;font-size:13px;text-align:left;">
+        <span>${esc(uAd(u))}</span><span style="color:#c9a227;font-weight:700;white-space:nowrap;">${uFiyat(u)} ₺</span>
+      </button>`).join("")
+    : `<div style="padding:12px;color:#888;font-size:13px;">Bu kategoride ürün yok.</div>`;
+}
+
+window.sdKatSec = function (kod) {
+  sdKat = kod;
+  sdMenuCiz(urunleriMenuSirala(urunler.filter(u => u.aktif !== false)));
+  const el = document.getElementById("sd-menu-list");
+  if (el) el.scrollTop = 0;
+};
+
 window.sdMenuToggle = function () {
   const m = document.getElementById("sd-menu");
   const b = document.getElementById("sd-menu-btn");
@@ -2314,10 +2344,15 @@ window.sdMenuToggle = function () {
 window.sdHizliEkle = function (id) {
   const menuUrun = urunler.find(x => x.id === id);
   if (!menuUrun) return;
+  const listEl = document.getElementById("sd-menu-list");
+  const kaydirma = listEl ? listEl.scrollTop : 0;
+
   const ayni = sdBekleyen.find(x => x.id === id);
   if (ayni) ayni.adet += 1;
   else sdBekleyen.push({ id: menuUrun.id, ad: uAd(menuUrun), fiyat: uFiyat(menuUrun), adet: 1 });
   sdBekleyenCiz();
+
+  if (listEl) listEl.scrollTop = kaydirma;   // liste yerinde kalsın
 };
 
 window.sdBekleyenAdet = function (i, fark) {
