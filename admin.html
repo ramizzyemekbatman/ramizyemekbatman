@@ -1246,6 +1246,7 @@ function siparisTablosuCiz() {
         ${durum === 'hazirlaniyor' ? `<button onclick="siparisDurum('${s.id}','tamamlandi')">Tamamla</button>` : ''}
         <button onclick="puanAc('${s.id}')">Puan</button>
         <button onclick="bolAc('${s.id}')">Böl</button>
+        <button onclick="fisYazdir('${s.id}')">🖨️ Fiş</button>
         <button onclick="siparisSil('${s.id}')">Sil</button>
       </td>
     </tr>`;
@@ -1692,6 +1693,102 @@ window.siparisAlimToggle = async function () {
     alert("Değiştirilemedi: " + e.message);
   }
 };
+
+/* ===== FİŞ YAZDIR (80 mm termal) ===== */
+window.fisYazdir = function (id) {
+  const s = siparisler.find(x => x.id === id);
+  if (!s) return;
+
+  const para = n => (Number(n) || 0).toLocaleString("tr-TR");
+  const tarih = s.createdAt
+    ? new Date(Number(s.createdAt)).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
+    : "";
+  const masaNo = (s.masa && s.masa.no) || s.masaNo || "-";
+  const masaSalon = (s.masa && s.masa.salon) || "";
+  const siparisNo = String(s.id || "").slice(-5).toUpperCase();
+
+  const urunler = (s.urunler || s.items || []).map(u => {
+    const ad = u.ad || u.name || "";
+    const adet = Number(u.adet || u.qty) || 1;
+    const birim = Number(u.fiyat != null ? u.fiyat : u.price) || 0;
+    return { ad, adet, birim, toplam: birim * adet };
+  });
+
+  const toplam = Number(s.toplam != null ? s.toplam : s.total) || 0;
+  const odeme = ODEME_ADI[s.odeme || ""] || "—";
+  const bolumler = s.bolumler || [];
+
+  const satirlar = urunler.map(u => `
+    <div class="sat">
+      <div class="ad">${esc(u.ad)}</div>
+      <div class="hesap"><span>${u.adet} x ${para(u.birim)}</span><span>${para(u.toplam)}</span></div>
+    </div>`).join("");
+
+  const bolumHtml = bolumler.length
+    ? `<div class="cizgi"></div>
+       <div class="kucuk">ÖDEME DAĞILIMI</div>
+       ${bolumler.map((b, i) => `<div class="sat"><div class="ad">${i + 1}. kişi (${ODEME_ADI[b.odeme] || "-"})</div><div class="hesap"><span></span><span>${para(b.tutar)}</span></div></div>`).join("")}`
+    : "";
+
+  const html = `<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Fiş</title>
+<style>
+  @page { size: 80mm auto; margin: 3mm; }
+  * { box-sizing: border-box; }
+  body { width: 72mm; margin: 0; padding: 0; font-family: "Courier New", monospace; font-size: 11px; color: #000; }
+  .orta { text-align: center; }
+  .marka { font-size: 15px; font-weight: bold; letter-spacing: 1px; }
+  .alt { font-size: 9px; margin-top: 2px; }
+  .cizgi { border-top: 1px dashed #000; margin: 6px 0; }
+  .sat { margin: 3px 0; }
+  .ad { font-weight: bold; }
+  .hesap { display: flex; justify-content: space-between; font-size: 11px; }
+  .buyuk { font-size: 14px; font-weight: bold; display: flex; justify-content: space-between; margin-top: 4px; }
+  .kucuk { font-size: 9px; margin-top: 4px; }
+  .not { font-size: 10px; margin-top: 6px; border: 1px dashed #000; padding: 4px; }
+  .dip { font-size: 9px; text-align: center; margin-top: 8px; }
+  @media print { .yazdir { display: none; } }
+  .yazdir { position: fixed; top: 8px; right: 8px; padding: 10px 16px; background: #000; color: #fff; border: 0; border-radius: 6px; font-size: 13px; cursor: pointer; }
+</style></head>
+<body>
+  <button class="yazdir" onclick="window.print()">Yazdır</button>
+
+  <div class="orta">
+    <div class="marka">RAMİZ KÖFTE</div>
+    <div class="alt">Batman · Est. 1928</div>
+    <div class="alt">Gültepe Mah. Demokrasi Bul. Petrol City 2. Kat</div>
+    <div class="alt">0501 571 52 72</div>
+  </div>
+
+  <div class="cizgi"></div>
+  <div class="hesap"><span>Masa: ${masaNo} ${masaSalon ? "(" + masaSalon + ")" : ""}</span><span>#${siparisNo}</span></div>
+  <div class="alt">${tarih}</div>
+  <div class="cizgi"></div>
+
+  ${satirlar}
+
+  <div class="cizgi"></div>
+  <div class="buyuk"><span>TOPLAM</span><span>${para(toplam)} ₺</span></div>
+  <div class="hesap"><span>Ödeme</span><span>${odeme}</span></div>
+
+  ${s.not ? `<div class="not"><b>NOT:</b> ${esc(s.not)}</div>` : ""}
+  ${bolumHtml}
+
+  <div class="cizgi"></div>
+  <div class="dip">Afiyet olsun! 🧿<br>Bizi tercih ettiğiniz için teşekkür ederiz.</div>
+  <div class="dip">ramizkofte</div>
+
+  <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 350); };<\/script>
+</body></html>`;
+
+  const w = window.open("", "_blank", "width=420,height=720");
+  if (!w) { alert("Açılır pencere engellendi. Tarayıcıda bu siteye izin verin."); return; }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+};
+
+
 
 /* ===== BİLDİRİMLER ===== */
 let sonHatirlatma = 0;
