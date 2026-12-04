@@ -412,11 +412,8 @@
     <div id="sd-liste" style="max-height:38vh;overflow:auto;padding:4px 20px;"></div>
 
     <div style="padding:14px 20px;background:#111;border-top:1px solid #222;">
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <select id="sd-urun" style="flex:2 1 180px;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:9px;font-family:inherit;font-size:13px;"></select>
-        <input id="sd-adet" type="number" min="1" value="1" style="width:66px;background:#0f0f0f;color:#fff;border:1px solid #333;padding:11px;border-radius:9px;font-family:inherit;" />
-        <button onclick="sdUrunEkle()" style="background:#222;color:#fff;border:1px solid #444;padding:11px 18px;border-radius:9px;font-weight:700;cursor:pointer;font-family:inherit;font-size:13px;">+ Listeye Ekle</button>
-      </div>
+      <div style="font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#888;margin-bottom:8px;">Ürüne dokun → listeye eklenir</div>
+      <div id="sd-menu" style="max-height:26vh;overflow:auto;border:1px solid #222;border-radius:10px;padding:6px;"></div>
 
       <div id="sd-bekleyen" style="margin-top:12px;"></div>
 
@@ -2162,11 +2159,13 @@ window.sdAc = function (id) {
   sdBekleyen = [];
   sdBekleyenCiz();
   const menuListe = urunleriMenuSirala(urunler.filter(u => u.aktif !== false));
-  const sel = document.getElementById("sd-urun");
-  sel.innerHTML = menuListe.length
-    ? menuListe.map(u => `<option value="${u.id}">${uAd(u)} — ${uFiyat(u)} ₺</option>`).join("")
-    : `<option value="">Menüde ürün yok</option>`;
-  document.getElementById("sd-adet").value = 1;
+  document.getElementById("sd-menu").innerHTML = menuListe.length
+    ? menuListe.map(u => `
+      <button onclick="sdHizliEkle('${u.id}')"
+        style="display:flex;justify-content:space-between;gap:10px;width:100%;background:#0f0f0f;border:1px solid #222;color:#f5f5f5;padding:10px 12px;border-radius:8px;margin:4px 0;cursor:pointer;font-family:inherit;font-size:13px;text-align:left;">
+        <span>${esc(uAd(u))}</span><span style="color:#c9a227;font-weight:700;white-space:nowrap;">${uFiyat(u)} ₺</span>
+      </button>`).join("")
+    : `<div style="padding:12px;color:#888;font-size:13px;">Menüde ürün yok.</div>`;
   const hepsi = document.getElementById("sd-hepsi");
   if (hepsi) hepsi.checked = false;
   sdCiz();
@@ -2263,6 +2262,9 @@ window.sdTopluIslem = async function (tip) {
   if (!s) return;
   if (!sdSecili.size) { alert("Önce ürün seçin (soldaki kutular)."); return; }
 
+  const isim = { iptal: "İptal", ikram: "İkram", vazgecti: "Vazgeçti", aktif: "Geri Alma" }[tip] || "İşlem";
+  if (!await sifreSor(isim + " işlemi")) return;
+
   const liste = (s.urunler || s.items || []).slice();
   const yeniIslemler = [];
   sdSecili.forEach(i => {
@@ -2297,17 +2299,20 @@ window.sdTopluIslem = async function (tip) {
   } catch (e) { alert("İşlem yapılamadı: " + e.message); }
 };
 
-window.sdUrunEkle = function () {
-  const pid = document.getElementById("sd-urun").value;
-  const adet = Math.max(1, Number(document.getElementById("sd-adet").value) || 1);
-  const menuUrun = urunler.find(x => x.id === pid);
-  if (!menuUrun) { alert("Ürün seçin."); return; }
+window.sdHizliEkle = function (id) {
+  const menuUrun = urunler.find(x => x.id === id);
+  if (!menuUrun) return;
+  const ayni = sdBekleyen.find(x => x.id === id);
+  if (ayni) ayni.adet += 1;
+  else sdBekleyen.push({ id: menuUrun.id, ad: uAd(menuUrun), fiyat: uFiyat(menuUrun), adet: 1 });
+  sdBekleyenCiz();
+};
 
-  const ayni = sdBekleyen.find(x => x.id === pid);
-  if (ayni) ayni.adet += adet;
-  else sdBekleyen.push({ id: menuUrun.id, ad: uAd(menuUrun), fiyat: uFiyat(menuUrun), adet });
-
-  document.getElementById("sd-adet").value = 1;
+window.sdBekleyenAdet = function (i, fark) {
+  const it = sdBekleyen[i];
+  if (!it) return;
+  it.adet += fark;
+  if (it.adet <= 0) sdBekleyen.splice(i, 1);
   sdBekleyenCiz();
 };
 
@@ -2327,12 +2332,12 @@ function sdBekleyenCiz() {
         Onay bekleyen eklemeler (${sdBekleyen.length})
       </div>
       ${sdBekleyen.map((i, idx) => `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;font-size:13px;">
-          <span>${esc(i.ad)} x${i.adet}</span>
-          <span style="display:flex;align-items:center;gap:10px;">
-            <b style="color:#c9a227;">${(i.fiyat * i.adet).toLocaleString("tr-TR")} ₺</b>
-            <button onclick="sdBekleyenSil(${idx})" style="background:transparent;border:none;color:#f66;cursor:pointer;font-size:13px;">×</button>
-          </span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;font-size:13px;">
+          <span style="flex:1;">${esc(i.ad)}</span>
+          <button onclick="sdBekleyenAdet(${idx},-1)" style="background:#222;color:#fff;border:none;width:25px;height:25px;border-radius:6px;cursor:pointer;">−</button>
+          <b style="min-width:18px;text-align:center;">${i.adet}</b>
+          <button onclick="sdBekleyenAdet(${idx},1)" style="background:#222;color:#fff;border:none;width:25px;height:25px;border-radius:6px;cursor:pointer;">+</button>
+          <b style="color:#c9a227;min-width:70px;text-align:right;">${(i.fiyat * i.adet).toLocaleString("tr-TR")} ₺</b>
         </div>`).join("")}
       <div style="margin-top:6px;font-size:12px;color:#9fe0b8;text-align:right;">+ ${toplam.toLocaleString("tr-TR")} ₺</div>
     </div>`;
