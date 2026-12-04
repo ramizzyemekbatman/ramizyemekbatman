@@ -240,6 +240,12 @@
     <div class="ozet-kutu"><span>🍽️ Yemek Kartı</span><b id="ozet-yemek">0 ₺</b></div>
     <div class="ozet-kutu" id="ozet-belirsiz-kutu" style="display:none;"><span>Ödeme girilmemiş</span><b id="ozet-belirsiz">0 ₺</b></div>
   </div>
+
+  <div style="margin-top:18px;">
+    <button onclick="ciroRaporYazdir()" style="background:var(--altin);color:#000;border:none;padding:13px 22px;border-radius:10px;font-weight:900;cursor:pointer;font-family:inherit;font-size:13.5px;">
+      🧾 Gün Raporu Yazdır (Adisyon)
+    </button>
+  </div>
 </div>
 
 <!-- SİPARİŞLER -->
@@ -3200,6 +3206,65 @@ function arsCiz() {
   arsTakvimCiz();
   arsListeCiz();
 }
+
+/* Seçili günün ciro raporu (adisyon/fiş çıktısı) */
+window.ciroRaporYazdir = function () {
+  const y = ciroTarih.getFullYear(), m = ciroTarih.getMonth(), d = ciroTarih.getDate();
+  const bas = new Date(y, m, d, 0, 0, 0, 0).getTime();
+  const bit = new Date(y, m, d, 23, 59, 59, 999).getTime();
+  const gunluk = siparisler.filter(s => {
+    const t = Number(s.createdAt) || 0;
+    const durum = s.durum || "beklemede";
+    return t >= bas && t <= bit && durum !== "reddedildi";
+  });
+
+  const tutar = s => Number(s.toplam != null ? s.toplam : s.total) || 0;
+  const ciro = gunluk.reduce((t, s) => t + tutar(s), 0);
+  const dagilim = odemeDagilimi(gunluk);
+  const para = n => (Number(n) || 0).toLocaleString("tr-TR");
+
+  const tamamlanan = gunluk.filter(s => (s.durum || "") === "tamamlandi").length;
+  const acik = gunluk.length - tamamlanan;
+
+  const tarihMetin = d + " " + CIRO_AYLAR[m] + " " + y;
+
+  const html = `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>Gün Raporu</title>
+  <style>
+    @page { size: 80mm auto; margin: 3mm; }
+    * { box-sizing: border-box; }
+    body { width: 72mm; margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 12.5px; font-weight: 700; color: #000; -webkit-text-stroke: .35px #000; }
+    .orta { text-align: center; } .marka { font-size: 18px; font-weight: 900; -webkit-text-stroke: .6px #000; }
+    .alt { font-size: 10.5px; margin-top: 2px; }
+    .cizgi { border-top: 1.5px dashed #000; margin: 7px 0; }
+    .sat { display: flex; justify-content: space-between; font-size: 12.5px; margin: 4px 0; }
+    .buyuk { display: flex; justify-content: space-between; font-size: 16px; font-weight: 900; -webkit-text-stroke: .55px #000; }
+    @media print { .yazdir { display: none; } }
+    .yazdir { position: fixed; top: 8px; right: 8px; padding: 10px 16px; background: #000; color: #fff; border: 0; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  </style></head><body>
+  <button class="yazdir" onclick="window.print()">Yazdır</button>
+  <div class="orta"><div class="marka">RAMİZ KÖFTE</div><div class="alt">GÜN RAPORU</div></div>
+  <div class="cizgi"></div>
+  <div class="sat"><span>${tarihMetin}</span><span>Yazdırma: ${new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}</span></div>
+  <div class="cizgi"></div>
+  <div class="sat"><span>Sipariş sayısı</span><span>${gunluk.length}</span></div>
+  <div class="sat"><span>Tamamlanan</span><span>${tamamlanan}</span></div>
+  <div class="sat"><span>Açık (bekleyen)</span><span>${acik}</span></div>
+  <div class="cizgi"></div>
+  <div class="sat"><span>NAKİT</span><span>${para(dagilim.nakit)} ₺</span></div>
+  <div class="sat"><span>KREDİ KARTI</span><span>${para(dagilim.kart)} ₺</span></div>
+  <div class="sat"><span>YEMEK KARTI</span><span>${para(dagilim.yemek_karti)} ₺</span></div>
+  ${dagilim.belirsiz ? `<div class="sat"><span>ÖDEME GİRİLMEMİŞ</span><span>${para(dagilim.belirsiz)} ₺</span></div>` : ""}
+  <div class="cizgi"></div>
+  <div class="buyuk"><span>TOPLAM CİRO</span><span>${para(ciro)} ₺</span></div>
+  <div class="cizgi"></div>
+  <div class="orta alt">Ramiz Köfte · Batman</div>
+  <script>window.onload=function(){setTimeout(function(){window.print();},350);};<\/script>
+  </body></html>`;
+
+  const w = window.open("", "_blank", "width=420,height=760");
+  if (!w) { alert("Açılır pencere engellendi."); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+};
 
 /* ===== BİLDİRİMLER ===== */
 let sonHatirlatma = 0;
