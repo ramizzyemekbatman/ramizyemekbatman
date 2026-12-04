@@ -1766,6 +1766,19 @@ window.personelKod = async function (id) {
   }
 };
 
+/* Anonim sıralama listesini herkese açık tek dokümana yazar (sadece puanlar) */
+async function siralamaGuncelle() {
+  try {
+    const puanlar = personeller
+      .map(p => personelPuan(p))
+      .filter(n => n > 0)
+      .sort((a, b) => b - a);
+    await setDoc(doc(db, "ayarlar", "siralama"), { puanlar, guncelleme: Date.now() });
+  } catch (e) {
+    console.warn("Sıralama yazılamadı:", e.message);
+  }
+}
+
 function personelCiz() {
   const tbody = document.getElementById("personel-tablo-body");
   if (!tbody) return;
@@ -1802,6 +1815,8 @@ function personelCiz() {
       </td>
     </tr>`;
   }).join("");
+
+  siralamaGuncelle();
 }
 
 document.getElementById("p-ara").addEventListener("input", personelCiz);
