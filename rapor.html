@@ -43,7 +43,7 @@
 
 <div id="giris">
   <h1>SATIŞ RAPORU <span>RAMİZ KÖFTE</span></h1>
-  <input type="email" id="eposta" placeholder="E-posta" autocomplete="username" />
+  <input type="text" id="eposta" placeholder="Kullanıcı adı" autocomplete="username" />
   <input type="password" id="sifre" placeholder="Şifre" autocomplete="current-password" />
   <label><input type="checkbox" id="hatirla" checked /> Beni hatırla (bu cihazda açık kal)</label>
   <button id="girisBtn">Giriş Yap</button>
@@ -157,11 +157,29 @@ function dinleBaslat() {
 
 let dinliyor = false;
 
+/* "Abdullah47" -> "abdullah47@ramizkofte.com" */
+function epostaYap(giris) {
+  const temiz = String(giris || "").trim();
+  if (temiz.includes("@")) return temiz;
+  const norm = temiz.toLowerCase()
+    .replace(/ı/g, "i").replace(/İ/g, "i")
+    .replace(/ş/g, "s").replace(/ğ/g, "g")
+    .replace(/ü/g, "u").replace(/ö/g, "o").replace(/ç/g, "c")
+    .replace(/\s+/g, "");
+  return norm + "@ramizkofte.com";
+}
+
+/* 4 haneli şifre -> Firebase uyumlu */
+function sifreYap(s) {
+  const t = String(s || "");
+  return /^\d{4}$/.test(t) ? t + "RMZ" : t;
+}
+
 $("girisBtn").onclick = async function () {
-  const eposta = $("eposta").value.trim();
-  const sifre = $("sifre").value;
+  const eposta = epostaYap($("eposta").value);
+  const sifre = sifreYap($("sifre").value);
   $("hata").textContent = "";
-  if (!eposta || !sifre) { $("hata").textContent = "E-posta ve şifre gerekli."; return; }
+  if (!eposta || !sifre) { $("hata").textContent = "Kullanıcı adı ve şifre gerekli."; return; }
   try {
     await setPersistence(auth, $("hatirla").checked ? browserLocalPersistence : browserSessionPersistence);
     await signInWithEmailAndPassword(auth, eposta, sifre);
