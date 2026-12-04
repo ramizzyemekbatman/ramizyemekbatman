@@ -211,12 +211,24 @@
 
 <!-- CİRO (sadece Ofis içinde) -->
 <div id="sec-ciro" style="display:none;">
-  <h2>Bugünün Ciro Özeti</h2>
-  <p style="font-size:13px;color:#888;margin:0 0 16px;">Bu bilgiler sadece Ofis bölgesinde görünür.</p>
+  <h2>Ciro</h2>
+
+  <div class="form-kutu" style="padding:14px 16px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+      <button onclick="ciroAyDegistir(-1)" style="background:#222;color:#fff;border:1px solid #333;border-radius:9px;padding:9px 16px;cursor:pointer;font-family:inherit;font-size:15px;">‹</button>
+      <div id="ciro-ay-baslik" style="font-size:16px;font-weight:800;color:#f5f5f5;letter-spacing:.03em;"></div>
+      <button onclick="ciroAyDegistir(1)" style="background:#222;color:#fff;border:1px solid #333;border-radius:9px;padding:9px 16px;cursor:pointer;font-family:inherit;font-size:15px;">›</button>
+      <button onclick="ciroBugun()" style="background:var(--altin);color:#000;border:none;border-radius:9px;padding:10px 16px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:800;">Bugün</button>
+    </div>
+
+    <div id="ciro-takvim" style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;"></div>
+  </div>
+
+  <div id="ciro-secili-baslik" style="font-size:13px;color:#888;margin:0 0 12px;"></div>
 
   <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
-    <div class="ozet-kutu"><span>Bugünkü Ciro</span><b id="ozet-ciro">0 ₺</b></div>
-    <div class="ozet-kutu"><span>Bugünkü Sipariş</span><b id="ciro-adet">0</b></div>
+    <div class="ozet-kutu"><span id="ciro-lbl-ciro">Bugünkü Ciro</span><b id="ozet-ciro">0 ₺</b></div>
+    <div class="ozet-kutu"><span id="ciro-lbl-adet">Bugünkü Sipariş</span><b id="ciro-adet">0</b></div>
     <div class="ozet-kutu"><span>Bekleyen</span><b id="ciro-bekleyen">0</b></div>
     <div class="ozet-kutu uyari" id="ozet-gecikmis-kutu" style="display:none;"><span>10+ dk bekleyen</span><b id="ozet-gecikmis">0</b></div>
   </div>
@@ -780,6 +792,7 @@ window.sekmeAc = function(s) {
   if (s === "takvim") takvimCiz();
   if (s === "gecmis") gcCiz();
   if (s === "tema") temaYukle();
+  if (s === "ciro") { ciroGosterAy = new Date(ciroTarih); ciroOzetCiz(); }
 };
 
 // ===== GERÇEK ZAMANLI DİNLEYİCİLER =====
@@ -1363,12 +1376,9 @@ function siparisOzetCiz() {
   const gunBasi = now.getTime();
 
   const gunluk = siparisler.filter(s => (Number(s.createdAt) || 0) >= gunBasi);
-  const ciro = gunluk.reduce((t, s) => t + (Number(s.toplam != null ? s.toplam : s.total) || 0), 0);
   const bekleyen = siparisBekleyenler();
   const gecikmis = bekleyen.filter(s => s.createdAt && (Date.now() - Number(s.createdAt)) > GECIKME_MS);
-  const dagilim = odemeDagilimi(gunluk);
 
-  /* Gecikme alarmı: yeni gecikmiş sipariş geldiğinde veya 2 dakikada bir */
   if (gecikmis.length > sonGecikmisSayi ||
       (gecikmis.length > 0 && Date.now() - sonAlarmZamani > 120000)) {
     gecikmeAlarmi();
@@ -1377,32 +1387,15 @@ function siparisOzetCiz() {
   sonGecikmisSayi = gecikmis.length;
 
   const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
-  const para = n => (Number(n) || 0).toLocaleString("tr-TR") + " ₺";
-
   set("ozet-adet", gunluk.length);
-  set("ciro-adet", gunluk.length);
   set("ozet-bekleyen", bekleyen.length);
-  set("ciro-bekleyen", bekleyen.length);
-  set("ozet-gecikmis", gecikmis.length);
 
-  const gk = document.getElementById("ozet-gecikmis-kutu");
-  if (gk) gk.style.display = gecikmis.length ? "block" : "none";
-
-  set("ozet-ciro", para(ciro));
-  set("ozet-nakit", para(dagilim.nakit));
-  set("ozet-kart", para(dagilim.kart));
-  set("ozet-yemek", para(dagilim.yemek_karti));
-  set("ozet-belirsiz", para(dagilim.belirsiz));
-
-  const bKutu = document.getElementById("ozet-belirsiz-kutu");
-  if (bKutu) bKutu.style.display = dagilim.belirsiz ? "block" : "none";
-
-  const uyari = el("siparis-uyari");
+  const uyari = document.getElementById("siparis-uyari");
   if (uyari) {
     if (gecikmis.length) {
       const listesi = gecikmis.map(s => {
         const dk = Math.floor((Date.now() - Number(s.createdAt)) / 60000);
-        return `Masa ${(s.masa && s.masa.no) || s.masaNo || "?"} (${dk} dk)`;
+        return "Masa " + ((s.masa && s.masa.no) || s.masaNo || "?") + " (" + dk + " dk)";
       }).join(" · ");
       uyari.textContent = "⚠️ " + gecikmis.length + " sipariş 10 dakikadır hazır bekliyor: " + listesi;
       uyari.style.display = "block";
@@ -1410,8 +1403,117 @@ function siparisOzetCiz() {
       uyari.style.display = "none";
     }
   }
+
+  if (document.getElementById("sec-ciro")) ciroOzetCiz();
 }
 
+/* ===== CİRO TAKVİMİ ===== */
+const CIRO_AYLAR = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+let ciroTarih = new Date();
+let ciroGosterAy = new Date();
+
+function ciroGunToplam(y, m, d) {
+  const bas = new Date(y, m, d, 0, 0, 0, 0).getTime();
+  const bit = new Date(y, m, d, 23, 59, 59, 999).getTime();
+  return siparisler
+    .filter(s => { const t = Number(s.createdAt) || 0; return t >= bas && t <= bit; })
+    .reduce((t, s) => t + (Number(s.toplam != null ? s.toplam : s.total) || 0), 0);
+}
+
+function ciroAyDegistir(fark) {
+  ciroGosterAy = new Date(ciroGosterAy.getFullYear(), ciroGosterAy.getMonth() + fark, 1);
+  ciroTakvimCiz();
+}
+
+function ciroBugun() {
+  ciroTarih = new Date();
+  ciroGosterAy = new Date();
+  ciroTakvimCiz();
+  ciroOzetCiz();
+}
+
+function ciroGunSec(y, m, d) {
+  ciroTarih = new Date(y, m, d);
+  ciroTakvimCiz();
+  ciroOzetCiz();
+}
+
+function ciroTakvimCiz() {
+  const el = document.getElementById("ciro-takvim");
+  const baslik = document.getElementById("ciro-ay-baslik");
+  if (!el) return;
+
+  const y = ciroGosterAy.getFullYear();
+  const m = ciroGosterAy.getMonth();
+  if (baslik) baslik.textContent = CIRO_AYLAR[m] + " " + y;
+
+  const gunler = ["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"];
+  let html = gunler.map(g =>
+    `<div style="text-align:center;font-size:10.5px;letter-spacing:.06em;color:#888;font-weight:700;padding:4px 0;">${g}</div>`).join("");
+
+  const ilkGun = new Date(y, m, 1);
+  const bosluk = (ilkGun.getDay() + 6) % 7;   // pazartesi=0
+  for (let i = 0; i < bosluk; i++) html += `<div></div>`;
+
+  const ayGun = new Date(y, m + 1, 0).getDate();
+  const bugun = new Date();
+
+  for (let d = 1; d <= ayGun; d++) {
+    const tutar = ciroGunToplam(y, m, d);
+    const secili = ciroTarih.getFullYear() === y && ciroTarih.getMonth() === m && ciroTarih.getDate() === d;
+    const bugunMu = bugun.getFullYear() === y && bugun.getMonth() === m && bugun.getDate() === d;
+    const kenar = secili ? "#c9a227" : (bugunMu ? "#555" : "#222");
+    const arka = secili ? "#2b2410" : "#0f0f0f";
+    html += `<button onclick="ciroGunSec(${y},${m},${d})"
+      style="border:1.5px solid ${kenar};background:${arka};border-radius:9px;padding:8px 4px;cursor:pointer;font-family:inherit;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;">
+      <span style="font-size:13px;font-weight:800;color:${secili ? "#f2e0ad" : "#eee"};">${d}</span>
+      <span style="font-size:9.5px;color:${tutar ? "#c9a227" : "#555"};font-weight:700;">${tutar ? tutar.toLocaleString("tr-TR") : "—"}</span>
+    </button>`;
+  }
+
+  el.innerHTML = html;
+}
+
+function ciroOzetCiz() {
+  const y = ciroTarih.getFullYear(), m = ciroTarih.getMonth(), d = ciroTarih.getDate();
+  const bas = new Date(y, m, d, 0, 0, 0, 0).getTime();
+  const bit = new Date(y, m, d, 23, 59, 59, 999).getTime();
+  const gunluk = siparisler.filter(s => { const t = Number(s.createdAt) || 0; return t >= bas && t <= bit; });
+
+  const tutar = s => Number(s.toplam != null ? s.toplam : s.total) || 0;
+  const ciro = gunluk.reduce((t, s) => t + tutar(s), 0);
+  const dagilim = odemeDagilimi(gunluk);
+  const bekleyen = siparisler.filter(s => (s.durum || "beklemede") === "beklemede");
+  const gecikmis = bekleyen.filter(s => s.createdAt && (Date.now() - Number(s.createdAt)) > GECIKME_MS);
+
+  const para = n => (Number(n) || 0).toLocaleString("tr-TR") + " ₺";
+  const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+
+  const bugun = new Date();
+  const bugunMu = bugun.getFullYear() === y && bugun.getMonth() === m && bugun.getDate() === d;
+  const etiket = bugunMu ? "Bugünkü" : (d + " " + CIRO_AYLAR[m]);
+
+  set("ciro-lbl-ciro", etiket + " Ciro");
+  set("ciro-lbl-adet", etiket + " Sipariş");
+  set("ozet-ciro", para(ciro));
+  set("ciro-adet", gunluk.length);
+  set("ciro-bekleyen", bekleyen.length);
+  set("ozet-gecikmis", gecikmis.length);
+  set("ozet-nakit", para(dagilim.nakit));
+  set("ozet-kart", para(dagilim.kart));
+  set("ozet-yemek", para(dagilim.yemek_karti));
+  set("ozet-belirsiz", para(dagilim.belirsiz));
+
+  const gk = document.getElementById("ozet-gecikmis-kutu");
+  if (gk) gk.style.display = gecikmis.length ? "block" : "none";
+  const bk = document.getElementById("ozet-belirsiz-kutu");
+  if (bk) bk.style.display = dagilim.belirsiz ? "block" : "none";
+
+  const sb = document.getElementById("ciro-secili-baslik");
+  if (sb) sb.textContent = d + " " + CIRO_AYLAR[m] + " " + y + " — günlük özet";
+
+  ciroTakvimCiz();
+}
 const ODEME_ADI = { nakit: "Nakit", kart: "Kart", yemek_karti: "Yemek Kartı", "": "—" };
 
 function esc(s) {
