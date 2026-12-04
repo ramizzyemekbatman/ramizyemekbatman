@@ -112,6 +112,7 @@
     <button id="sekme-personel" onclick="sekmeAc('personel')">👥 Müşteri Puan</button>
     <button id="sekme-garson" onclick="sekmeAc('garson')">👨‍🍳 Personel</button>
     <button id="sekme-gecmis" onclick="sekmeAc('gecmis')">📜 İşlem Geçmişi</button>
+    <button id="sekme-tema" onclick="sekmeAc('tema')">🎨 Tema</button>
     <a href="index.html" style="color:#c9a227;text-decoration:none;font-size:14px;white-space:nowrap;">← Siteye Dön</a>
     <button onclick="ofisKilitle()" style="color:#f66;">🔒 Kilitle</button>
   </div>
@@ -349,6 +350,33 @@
   </table>
 </div>
 
+<!-- TEMA -->
+<div id="sec-tema" style="display:none;">
+  <h2>Müşteri Paneli Teması</h2>
+  <p style="font-size:13px;color:#888;margin:0 0 18px;">
+    Buradan seçtiğin tema <b>tüm müşterilerin gördüğü siteye</b> anında yansır.
+    Kontrol tamamen sende — müşteri değiştiremez.
+  </p>
+
+  <div style="display:flex;gap:14px;flex-wrap:wrap;">
+    <button onclick="temaSec('karanlik')" id="tema-karanlik"
+      style="flex:1 1 220px;min-height:130px;border-radius:16px;border:2px solid #333;background:#0a0a0a;color:#f5f5f5;cursor:pointer;font-family:inherit;padding:20px;text-align:left;">
+      <div style="font-size:26px;margin-bottom:8px;">🌙</div>
+      <div style="font-size:15px;font-weight:800;">Karanlık Mod</div>
+      <div style="font-size:12px;color:#888;margin-top:4px;">Siyah zemin · altın vurgular</div>
+    </button>
+
+    <button onclick="temaSec('aydinlik')" id="tema-aydinlik"
+      style="flex:1 1 220px;min-height:130px;border-radius:16px;border:2px solid #ddd;background:#f5f2ed;color:#14110d;cursor:pointer;font-family:inherit;padding:20px;text-align:left;">
+      <div style="font-size:26px;margin-bottom:8px;">☀️</div>
+      <div style="font-size:15px;font-weight:800;">Aydınlık Mod</div>
+      <div style="font-size:12px;color:#777;margin-top:4px;">Krem zemin · koyu yazılar</div>
+    </button>
+  </div>
+
+  <div id="tema-durum" style="margin-top:18px;font-size:13.5px;font-weight:700;color:#c9a227;"></div>
+</div>
+
 <!-- PUAN İŞLE -->
 <div id="puan-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:2900;align-items:center;justify-content:center;padding:20px;">
   <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:24px 22px;width:100%;max-width:360px;">
@@ -554,6 +582,7 @@ function panelAc() {
     dinleyicileriBaslat();
     silmeSifresiniYukle();
     siparisAlimYukle();
+    temaYukle();
   }
 }
 
@@ -722,12 +751,13 @@ window.ofisKilitle = function () {
 
 // ===== SEKMELER =====
 window.sekmeAc = function(s) {
-  ["menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis"].forEach(x => {
+  ["menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema"].forEach(x => {
     document.getElementById("sec-" + x).style.display = x === s ? "block" : "none";
     document.getElementById("sekme-" + x).classList.toggle("aktif", x === s);
   });
   if (s === "takvim") takvimCiz();
   if (s === "gecmis") gcCiz();
+  if (s === "tema") temaYukle();
 };
 
 // ===== GERÇEK ZAMANLI DİNLEYİCİLER =====
@@ -2666,6 +2696,41 @@ window.gcSecileniSil = async function () {
     alert("Seçilen işlemler silindi.");
   } catch (e) {
     alert("Silinemedi: " + e.message);
+  }
+};
+
+/* ===== TEMA (müşteri paneline yansır) ===== */
+let aktifTema = "karanlik";
+
+function temaButonlariGuncelle() {
+  const k = document.getElementById("tema-karanlik");
+  const a = document.getElementById("tema-aydinlik");
+  const d = document.getElementById("tema-durum");
+  if (k) k.style.borderColor = aktifTema === "karanlik" ? "#c9a227" : "#333";
+  if (a) a.style.borderColor = aktifTema === "aydinlik" ? "#c9a227" : "#ddd";
+  if (d) d.textContent = "Şu an aktif: " + (aktifTema === "aydinlik" ? "☀️ Aydınlık Mod" : "🌙 Karanlık Mod");
+}
+
+async function temaYukle() {
+  try {
+    const snap = await getDoc(doc(db, "ayarlar", "tema"));
+    aktifTema = (snap.exists() && snap.data().mod) ? snap.data().mod : "karanlik";
+  } catch (e) {
+    aktifTema = "karanlik";
+  }
+  temaButonlariGuncelle();
+}
+
+window.temaSec = async function (mod) {
+  try {
+    await setDoc(doc(db, "ayarlar", "tema"), { mod, guncelleme: Date.now() });
+    aktifTema = mod;
+    temaButonlariGuncelle();
+    alert(mod === "aydinlik"
+      ? "☀️ Aydınlık mod açıldı.\nMüşteriler sayfayı yenilediğinde aydınlık görür."
+      : "🌙 Karanlık mod açıldı.\nMüşteriler sayfayı yenilediğinde karanlık görür.");
+  } catch (e) {
+    alert("Tema değiştirilemedi: " + e.message);
   }
 };
 
