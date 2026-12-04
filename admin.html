@@ -1421,14 +1421,7 @@ function ciroGunToplam(y, m, d) {
 }
 
 window.ciroAyDegistir = function (fark) {
-  const simdi = new Date();
-  const hedef = new Date(ciroGosterAy.getFullYear(), ciroGosterAy.getMonth() + fark, 1);
-  // gelecek aya gidiş yok
-  if (hedef.getFullYear() > simdi.getFullYear() ||
-      (hedef.getFullYear() === simdi.getFullYear() && hedef.getMonth() > simdi.getMonth())) {
-    return;
-  }
-  ciroGosterAy = hedef;
+  ciroGosterAy = new Date(ciroGosterAy.getFullYear(), ciroGosterAy.getMonth() + fark, 1);
   ciroTakvimCiz();
 };
 
@@ -1455,13 +1448,6 @@ function ciroTakvimCiz() {
   if (baslik) baslik.textContent = CIRO_AYLAR[m] + " " + y;
 
   const simdi = new Date();
-  const gelecekVar = !(y === simdi.getFullYear() && m >= simdi.getMonth());
-  const ileriBtn = document.getElementById("ciro-ileri-btn");
-  if (ileriBtn) {
-    ileriBtn.disabled = !gelecekVar;
-    ileriBtn.style.opacity = gelecekVar ? "1" : "0.3";
-    ileriBtn.style.cursor = gelecekVar ? "pointer" : "not-allowed";
-  }
 
   const gunler = ["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"];
   let html = gunler.map(g =>
