@@ -385,6 +385,32 @@
   </div>
 </div>
 
+<!-- MASA DETAY / ADİSYON -->
+<div id="sd-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:2950;align-items:flex-start;justify-content:center;padding:18px;overflow:auto;">
+  <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:22px;width:100%;max-width:480px;margin:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <h3 id="sd-baslik" style="margin:0;font-size:17px;color:#f5f5f5;"></h3>
+      <button onclick="sdKapat()" style="background:none;border:none;color:#888;font-size:22px;cursor:pointer;line-height:1;">×</button>
+    </div>
+    <div id="sd-alt" style="font-size:12px;color:#888;margin-bottom:14px;"></div>
+
+    <div id="sd-liste" style="max-height:42vh;overflow:auto;"></div>
+
+    <div style="display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap;">
+      <select id="sd-urun" style="flex:2 1 180px;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:10px;border-radius:8px;font-family:inherit;font-size:13px;"></select>
+      <input id="sd-adet" type="number" min="1" value="1" style="width:70px;background:#0f0f0f;color:#fff;border:1px solid #333;padding:10px;border-radius:8px;font-family:inherit;" />
+      <button onclick="sdUrunEkle()" style="background:#222;color:#fff;border:1px solid #333;padding:10px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:13px;">+ Ekle</button>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;border-top:1px solid #222;padding-top:14px;">
+      <b style="color:var(--altin);font-size:18px;">TOPLAM: <span id="sd-toplam">0</span> ₺</b>
+      <button onclick="sdAdisyon()" style="background:var(--altin);color:#000;border:none;padding:11px 16px;border-radius:9px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px;">🧾 Adisyon Yazdır</button>
+    </div>
+
+    <div id="sd-islemler" style="margin-top:12px;font-size:11.5px;color:#777;line-height:1.6;"></div>
+  </div>
+</div>
+
 <!-- ŞİFRE KUTUSU (gizli karakterli) -->
 <div id="pin-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:3000;align-items:center;justify-content:center;padding:20px;">
   <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:26px 22px;width:100%;max-width:320px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.7);">
@@ -1345,6 +1371,7 @@ function siparisTablosuCiz() {
         ${onayBekliyor ? `<button onclick="siparisOnayla('${s.id}')">✔ Onayla</button><button onclick="siparisReddet('${s.id}')">✖ Reddet</button>` : ''}
         ${durum === 'beklemede' ? `<button onclick="siparisDurum('${s.id}','hazirlaniyor')">Hazırlanıyor</button>` : ''}
         ${durum === 'hazirlaniyor' ? `<button onclick="siparisDurum('${s.id}','tamamlandi')">Tamamla</button>` : ''}
+        <button onclick="sdAc('${s.id}')">📋 Detay</button>
         <button onclick="puanAc('${s.id}')">Puan</button>
         <button onclick="bolAc('${s.id}')">Böl</button>
         <button onclick="fisYazdir('${s.id}')">🖨️ Fiş</button>
@@ -2091,6 +2118,184 @@ window.garsonSil = async function (id) {
   if (!confirm(`${g.ad} silinsin mi?`)) return;
   try { await deleteDoc(doc(db, "users", id)); }
   catch (e) { alert("Silinemedi: " + e.message); }
+};
+
+/* ===== MASA DETAY / ADİSYON ===== */
+let sdId = null;
+
+function sdAktifTutar(urunler) {
+  return (urunler || [])
+    .filter(u => !u.durum || u.durum === "aktif")
+    .reduce((t, u) => t + (Number(u.fiyat) || 0) * (Number(u.adet) || 1), 0);
+}
+
+window.sdAc = function (id) {
+  sdId = id;
+  const s = siparisler.find(x => x.id === id);
+  if (!s) return;
+
+  // ürün seçici
+  const sel = document.getElementById("sd-urun");
+  const liste = urunleriMenuSirala(urunler.filter(u => u.aktif !== false));
+  sel.innerHTML = liste.map(u => `<option value="${u.id}">${uAd(u)} — ${uFiyat(u)} ₺</option>`).join("");
+  document.getElementById("sd-adet").value = 1;
+
+  sdCiz();
+  document.getElementById("sd-modal").style.display = "flex";
+};
+
+function sdCiz() {
+  const s = siparisler.find(x => x.id === sdId);
+  if (!s) return;
+
+  const masaNo = (s.masa && s.masa.no) || s.masaNo || "-";
+  const salon = (s.masa && s.masa.salon) || "";
+  document.getElementById("sd-baslik").textContent = `Masa ${masaNo}${salon ? " · " + salon : ""}`;
+  document.getElementById("sd-alt").innerHTML =
+    `${s.createdAt ? new Date(Number(s.createdAt)).toLocaleString("tr-TR") : ""}` +
+    (s.personel && s.personel.ad ? ` · 👤 ${esc(s.personel.ad)}` : "");
+
+  const urunler = s.urunler || s.items || [];
+  const etiket = { iptal: "İPTAL", ikram: "İKRAM", vazgecti: "VAZGEÇTİ" };
+  const renk = { iptal: "#ff6b6b", ikram: "#6ac", vazgecti: "#fc6" };
+
+  document.getElementById("sd-liste").innerHTML = urunler.length
+    ? urunler.map((u, i) => {
+        const durum = u.durum || "aktif";
+        const gecerli = durum === "aktif";
+        const tutar = (Number(u.fiyat) || 0) * (Number(u.adet) || 1);
+        return `<div style="padding:9px 0;border-bottom:1px solid #1e1e1e;${gecerli ? "" : "opacity:.55;"}">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;">
+            <span style="font-size:13.5px;${gecerli ? "" : "text-decoration:line-through;"}">${esc(u.ad || u.name)} x${u.adet || 1}</span>
+            <span style="font-weight:700;color:${gecerli ? "#c9a227" : "#888"};white-space:nowrap;">${tutar.toLocaleString("tr-TR")} ₺</span>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap;">
+            ${durum !== "aktif" ? `<b style="color:${renk[durum]};font-size:11px;letter-spacing:.06em;">${etiket[durum]}</b>` : ""}
+            ${gecerli ? `
+              <button onclick="sdIslem(${i},'iptal')" style="background:#3a1a1a;color:#ff8a80;border:none;padding:5px 9px;border-radius:6px;cursor:pointer;font-size:11px;font-family:inherit;">İptal</button>
+              <button onclick="sdIslem(${i},'ikram')" style="background:#12283a;color:#8ac6ff;border:none;padding:5px 9px;border-radius:6px;cursor:pointer;font-size:11px;font-family:inherit;">İkram</button>
+              <button onclick="sdIslem(${i},'vazgecti')" style="background:#3a3212;color:#f0dfae;border:none;padding:5px 9px;border-radius:6px;cursor:pointer;font-size:11px;font-family:inherit;">Vazgeçti</button>
+            ` : `<button onclick="sdGeriAl(${i})" style="background:#222;color:#aaa;border:none;padding:5px 9px;border-radius:6px;cursor:pointer;font-size:11px;font-family:inherit;">↺ Geri Al</button>`}
+          </div>
+        </div>`;
+      }).join("")
+    : `<div style="color:#888;font-size:13px;">Ürün yok.</div>`;
+
+  document.getElementById("sd-toplam").textContent = sdAktifTutar(urunler).toLocaleString("tr-TR");
+
+  const islemler = s.islemler || [];
+  document.getElementById("sd-islemler").innerHTML = islemler.length
+    ? "<b>İşlem geçmişi:</b><br>" + islemler.slice(-6).map(i =>
+        `${new Date(Number(i.tarih)).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })} · ` +
+        `${i.ad} → <b>${i.tip}</b>${i.kim ? " (" + i.kim + ")" : ""}`).join("<br>")
+    : "";
+}
+
+window.sdIslem = async function (index, tip) {
+  const s = siparisler.find(x => x.id === sdId);
+  if (!s) return;
+  const urunler = (s.urunler || s.items || []).slice();
+  const u = urunler[index];
+  if (!u) return;
+  if (u.durum && u.durum !== "aktif") return;
+
+  u.durum = tip;
+  const toplam = sdAktifTutar(urunler);
+  const islemler = (s.islemler || []).concat([{
+    tip, ad: u.ad || u.name, adet: u.adet || 1,
+    tutar: (Number(u.fiyat) || 0) * (Number(u.adet) || 1),
+    tarih: Date.now(),
+    kim: (aktifGarson() || {}).ad || "Yönetici"
+  }]);
+
+  try {
+    await updateOrder(sdId, { urunler, toplam, islemler });
+    sdCiz();
+  } catch (e) { alert("İşlem yapılamadı: " + e.message); }
+};
+
+window.sdGeriAl = async function (index) {
+  const s = siparisler.find(x => x.id === sdId);
+  if (!s) return;
+  const urunler = (s.urunler || s.items || []).slice();
+  const u = urunler[index];
+  if (!u) return;
+  u.durum = "aktif";
+  const toplam = sdAktifTutar(urunler);
+  try {
+    await updateOrder(sdId, { urunler, toplam });
+    sdCiz();
+  } catch (e) { alert("Geri alınamadı: " + e.message); }
+};
+
+window.sdUrunEkle = async function () {
+  const s = siparisler.find(x => x.id === sdId);
+  if (!s) return;
+  const pid = document.getElementById("sd-urun").value;
+  const adet = Math.max(1, Number(document.getElementById("sd-adet").value) || 1);
+  const p = urunler.find(x => x.id === pid);
+  if (!p) { alert("Ürün seçin."); return; }
+
+  const urunler = (s.urunler || s.items || []).slice();
+  const mevcut = urunler.find(x => x.id === pid && (!x.durum || x.durum === "aktif") && !x.ikram);
+  if (mevcut) mevcut.adet = (Number(mevcut.adet) || 1) + adet;
+  else urunler.push({ id: p.id, ad: uAd(p), fiyat: uFiyat(p), adet, durum: "aktif" });
+
+  const toplam = sdAktifTutar(urunler);
+  const islemler = (s.islemler || []).concat([{
+    tip: "ekleme", ad: uAd(p), adet, tutar: uFiyat(p) * adet,
+    tarih: Date.now(), kim: (aktifGarson() || {}).ad || "Yönetici"
+  }]);
+
+  try {
+    await updateOrder(sdId, { urunler, toplam, islemler });
+    sdCiz();
+  } catch (e) { alert("Eklenemedi: " + e.message); }
+};
+
+window.sdKapat = function () {
+  document.getElementById("sd-modal").style.display = "none";
+  sdId = null;
+};
+
+window.sdAdisyon = function () {
+  const s = siparisler.find(x => x.id === sdId);
+  if (!s) return;
+  const para = n => (Number(n) || 0).toLocaleString("tr-TR");
+  const urunler = (s.urunler || s.items || []).filter(u => !u.durum || u.durum === "aktif");
+  const toplam = sdAktifTutar(s.urunler || s.items);
+  const masaNo = (s.masa && s.masa.no) || s.masaNo || "-";
+  const salon = (s.masa && s.masa.salon) || "";
+
+  const html = `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>Adisyon</title>
+  <style>
+    @page { size: 80mm auto; margin: 3mm; }
+    * { box-sizing: border-box; }
+    body { width: 72mm; margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 12.5px; font-weight: 700; color: #000; -webkit-text-stroke: .35px #000; }
+    .orta { text-align: center; } .marka { font-size: 18px; font-weight: 900; -webkit-text-stroke: .6px #000; }
+    .alt { font-size: 10.5px; margin-top: 2px; }
+    .cizgi { border-top: 1.5px dashed #000; margin: 7px 0; }
+    .sat { display: flex; justify-content: space-between; font-size: 12.5px; margin: 4px 0; }
+    .buyuk { display: flex; justify-content: space-between; font-size: 16px; font-weight: 900; -webkit-text-stroke: .55px #000; }
+    @media print { .yazdir { display: none; } }
+    .yazdir { position: fixed; top: 8px; right: 8px; padding: 10px 16px; background: #000; color: #fff; border: 0; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  </style></head><body>
+  <button class="yazdir" onclick="window.print()">Yazdır</button>
+  <div class="orta"><div class="marka">RAMİZ KÖFTE</div><div class="alt">ADİSYON</div></div>
+  <div class="cizgi"></div>
+  <div class="sat"><span>Masa ${masaNo}${salon ? " (" + salon + ")" : ""}</span><span>${new Date().toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span></div>
+  <div class="cizgi"></div>
+  ${urunler.map(u => `<div class="sat"><span>${esc(u.ad || u.name)} x${u.adet || 1}</span><span>${para((Number(u.fiyat) || 0) * (Number(u.adet) || 1))}</span></div>`).join("")}
+  <div class="cizgi"></div>
+  <div class="buyuk"><span>TOPLAM</span><span>${para(toplam)} ₺</span></div>
+  <div class="cizgi"></div>
+  <div class="orta alt">Afiyet olsun! 🧿</div>
+  <script>window.onload=function(){setTimeout(function(){window.print();},350);};<\/script>
+  </body></html>`;
+
+  const w = window.open("", "_blank", "width=420,height=720");
+  if (!w) { alert("Açılır pencere engellendi."); return; }
+  w.document.open(); w.document.write(html); w.document.close();
 };
 
 /* ===== BİLDİRİMLER ===== */
