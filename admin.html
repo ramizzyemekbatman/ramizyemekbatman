@@ -412,8 +412,11 @@
     <div id="sd-liste" style="max-height:38vh;overflow:auto;padding:4px 20px;"></div>
 
     <div style="padding:14px 20px;background:#111;border-top:1px solid #222;">
-      <div style="font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#888;margin-bottom:8px;">Ürüne dokun → listeye eklenir</div>
-      <div id="sd-menu" style="max-height:26vh;overflow:auto;border:1px solid #222;border-radius:10px;padding:6px;"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#888;">Ürün ekle</div>
+        <button onclick="sdMenuToggle()" id="sd-menu-btn" style="background:#222;color:#ddd;border:1px solid #333;padding:7px 13px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;">Aç ▾</button>
+      </div>
+      <div id="sd-menu" style="display:none;max-height:24vh;overflow:auto;border:1px solid #222;border-radius:10px;padding:6px;margin-top:9px;"></div>
 
       <div id="sd-bekleyen" style="margin-top:12px;"></div>
 
@@ -2168,6 +2171,10 @@ window.sdAc = function (id) {
     : `<div style="padding:12px;color:#888;font-size:13px;">Menüde ürün yok.</div>`;
   const hepsi = document.getElementById("sd-hepsi");
   if (hepsi) hepsi.checked = false;
+  const menuEl = document.getElementById("sd-menu");
+  if (menuEl) menuEl.style.display = "none";
+  const menuBtn = document.getElementById("sd-menu-btn");
+  if (menuBtn) menuBtn.textContent = "Aç ▾";
   sdCiz();
   document.getElementById("sd-modal").style.display = "flex";
 };
@@ -2194,14 +2201,14 @@ function sdCiz() {
         const gecerli = durum === "aktif";
         const adet = Number(u.adet) || 1;
         const tutar = (Number(u.fiyat) || 0) * adet;
-        return `<div style="display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #1c1c1c;${gecerli ? "" : "opacity:.5;"}">
-          <input type="checkbox" class="sd-sec" data-i="${i}" ${sdSecili.has(i) ? "checked" : ""} ${gecerli ? "" : "disabled"}
+        return `<div style="display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid #1c1c1c;${gecerli ? "" : "opacity:.55;"}">
+          <input type="checkbox" class="sd-sec" data-i="${i}" ${sdSecili.has(i) ? "checked" : ""}
             onchange="sdSecim(${i}, this.checked)"
-            style="width:17px;height:17px;accent-color:#c9a227;cursor:${gecerli ? "pointer" : "not-allowed"};" />
+            style="width:16px;height:16px;accent-color:#c9a227;cursor:pointer;" />
 
           <div style="flex:1;min-width:0;">
-            <div style="font-size:14px;font-weight:600;${gecerli ? "" : "text-decoration:line-through;color:#888;"}">${esc(u.ad || u.name)}</div>
-            ${gecerli ? "" : `<div style="font-size:10.5px;font-weight:800;letter-spacing:.08em;color:${renk[durum]};margin-top:2px;">${etiket[durum]}</div>`}
+            <div style="font-size:13.5px;font-weight:600;${gecerli ? "" : "text-decoration:line-through;color:#888;"}">${esc(u.ad || u.name)}</div>
+            ${gecerli ? "" : `<div style="font-size:10px;font-weight:800;letter-spacing:.08em;color:${renk[durum]};margin-top:1px;">${etiket[durum]}</div>`}
           </div>
 
           ${gecerli ? `<div style="display:flex;align-items:center;gap:5px;">
@@ -2236,10 +2243,7 @@ window.sdHepsiniSec = function (sec) {
   const s = siparisler.find(x => x.id === sdId);
   if (!s) return;
   sdSecili = new Set();
-  (s.urunler || s.items || []).forEach((u, i) => {
-    const durum = u.durum || "aktif";
-    if (sec && durum === "aktif") sdSecili.add(i);
-  });
+  if (sec) (s.urunler || s.items || []).forEach((u, i) => sdSecili.add(i));
   sdCiz();
   document.getElementById("sd-hepsi").checked = sec;
 };
@@ -2297,6 +2301,14 @@ window.sdTopluIslem = async function (tip) {
     sdSecili.clear();
     sdCiz();
   } catch (e) { alert("İşlem yapılamadı: " + e.message); }
+};
+
+window.sdMenuToggle = function () {
+  const m = document.getElementById("sd-menu");
+  const b = document.getElementById("sd-menu-btn");
+  const acik = m.style.display === "block";
+  m.style.display = acik ? "none" : "block";
+  b.textContent = acik ? "Aç ▾" : "Kapat ▴";
 };
 
 window.sdHizliEkle = function (id) {
