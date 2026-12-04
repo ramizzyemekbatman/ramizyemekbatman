@@ -101,22 +101,22 @@
 
 <nav class="admin-nav">
   <button id="sekme-siparis" class="aktif" onclick="sekmeAc('siparis')">Siparişler</button>
-  <button id="sekme-menu" onclick="sekmeAc('menu')">Menü</button>
   <button id="ofis-btn" onclick="ofisAc()">🏢 Ofis</button>
 
   <div id="ofis-nav" style="display:none;gap:10px;flex-wrap:wrap;align-items:center;">
+    <button id="sekme-menu" onclick="sekmeAc('menu')">Menü</button>
     <button id="sekme-kategori" onclick="sekmeAc('kategori')">Kategoriler</button>
     <button id="sekme-kampanya" onclick="sekmeAc('kampanya')">Kampanyalar</button>
     <button id="sekme-masa" onclick="sekmeAc('masa')">Masalar</button>
     <button id="sekme-takvim" onclick="sekmeAc('takvim')">📅 Takvim</button>
     <button id="sekme-personel" onclick="sekmeAc('personel')">👥 Müşteri Puan</button>
+    <a href="index.html" style="color:#c9a227;text-decoration:none;font-size:14px;white-space:nowrap;">← Siteye Dön</a>
     <button onclick="ofisKilitle()" style="color:#f66;">🔒 Kilitle</button>
   </div>
   <button id="notif-btn" onclick="bildirimPanelAc()" style="position:relative;">    🔔 Bildirimler
     <span id="notif-badge" style="display:none;position:absolute;top:-7px;right:-7px;background:#a8322d;color:#fff;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:none;align-items:center;justify-content:center;padding:0 5px;">0</span>
   </button>
   <button id="siparis-acma-btn" onclick="siparisAlimToggle()" style="color:#f66;">🔴 Sipariş Alımı KAPALI</button>
-  <a href="index.html">← Siteye Dön</a>
   <button onclick="cikisYap()" style="color:#f66;">Çıkış</button>
 </nav>
 
