@@ -111,6 +111,7 @@
     <button id="sekme-takvim" onclick="sekmeAc('takvim')">📅 Takvim</button>
     <button id="sekme-personel" onclick="sekmeAc('personel')">👥 Müşteri Puan</button>
     <button id="sekme-garson" onclick="sekmeAc('garson')">👨‍🍳 Personel</button>
+    <button id="sekme-gecmis" onclick="sekmeAc('gecmis')">📜 İşlem Geçmişi</button>
     <a href="index.html" style="color:#c9a227;text-decoration:none;font-size:14px;white-space:nowrap;">← Siteye Dön</a>
     <button onclick="ofisKilitle()" style="color:#f66;">🔒 Kilitle</button>
   </div>
@@ -314,6 +315,37 @@
   <table>
     <thead><tr><th>Ad</th><th>Şifre</th><th>Durum</th><th>İşlem</th></tr></thead>
     <tbody id="garson-tablo-body"></tbody>
+  </table>
+</div>
+
+<!-- İŞLEM GEÇMİŞİ -->
+<div id="sec-gecmis" style="display:none;">
+  <h2>İşlem Geçmişi</h2>
+  <p style="font-size:13px;color:#888;margin:0 0 14px;">
+    Siparişlerde yapılan tüm işlemler (ekleme, ikram, iptal, vazgeçti, geri alma).
+    Silme işlemi <b>yönetici şifresi</b> ister.
+  </p>
+
+  <div class="form-kutu" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+    <input type="date" id="gc-bas" style="background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:10px;border-radius:8px;font-family:inherit;font-size:13px;" />
+    <span style="color:#666;">—</span>
+    <input type="date" id="gc-bit" style="background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:10px;border-radius:8px;font-family:inherit;font-size:13px;" />
+    <button type="button" onclick="gcAralik('bugun')">Bugün</button>
+    <button type="button" onclick="gcAralik('7')">Son 7 gün</button>
+    <button type="button" onclick="gcAralik('30')">Son 30 gün</button>
+    <button type="button" onclick="gcAralik('tum')">Tümü</button>
+    <span id="gc-ozet" style="margin-left:auto;color:#c9a227;font-size:13px;font-weight:600;"></span>
+  </div>
+
+  <div style="margin-bottom:12px;">
+    <button onclick="gcSecileniSil()" style="background:#3a1a1a;color:#ff8a80;border:none;padding:10px 16px;border-radius:9px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:700;">
+      🗑 Seçilenleri Sil (şifreli)
+    </button>
+  </div>
+
+  <table>
+    <thead><tr><th style="width:34px;"></th><th>Tarih</th><th>Masa</th><th>Ürün</th><th>İşlem</th><th>Tutar</th><th>Kim</th></tr></thead>
+    <tbody id="gc-tablo"></tbody>
   </table>
 </div>
 
@@ -690,11 +722,12 @@ window.ofisKilitle = function () {
 
 // ===== SEKMELER =====
 window.sekmeAc = function(s) {
-  ["menu","kategori","kampanya","masa","siparis","takvim","personel","garson"].forEach(x => {
+  ["menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis"].forEach(x => {
     document.getElementById("sec-" + x).style.display = x === s ? "block" : "none";
     document.getElementById("sekme-" + x).classList.toggle("aktif", x === s);
   });
   if (s === "takvim") takvimCiz();
+  if (s === "gecmis") gcCiz();
 };
 
 // ===== GERÇEK ZAMANLI DİNLEYİCİLER =====
@@ -1957,6 +1990,11 @@ window.fisYazdir = function (id) {
 let msSepet = [];
 
 window.msAc = function () {
+  if (!aktifGarson()) {
+    alert("Sipariş eklemek için önce garson girişi yapmalısınız.\nŞifrenizi girin.");
+    garsonGiris();
+    return;
+  }
   msSepet = [];
   const sel = document.getElementById("ms-masa");
   const liste = masalar.slice().sort((a, b) =>
@@ -2057,6 +2095,7 @@ window.msKaydet = async function () {
     });
     alert(`Masa ${masaObj.no} için sipariş eklendi · ${toplam.toLocaleString("tr-TR")} ₺`);
     msKapat();
+    garsonCikis();
   } catch (e) {
     alert("Sipariş eklenemedi: " + e.message);
   }
@@ -2392,6 +2431,11 @@ function sdBekleyenCiz() {
 
 window.sdOnayla = async function () {
   if (!sdBekleyen.length) { alert("Önce listeye ürün ekleyin."); return; }
+  if (!aktifGarson()) {
+    alert("Ürün eklemek için önce garson girişi yapmalısınız.");
+    garsonGiris();
+    return;
+  }
 
   const s = siparisler.find(x => x.id === sdId);
   if (!s) return;
@@ -2417,6 +2461,7 @@ window.sdOnayla = async function () {
     sdBekleyenCiz();
     sdCiz();
     sdSiparisFisi(eklenecekler);
+    garsonCikis();
   } catch (e) {
     alert("Sipariş kaydedilemedi: " + e.message);
   }
@@ -2506,6 +2551,113 @@ window.sdAdisyon = function () {
   const w = window.open("", "_blank", "width=420,height=720");
   if (!w) { alert("Açılır pencere engellendi."); return; }
   w.document.open(); w.document.write(html); w.document.close();
+};
+
+/* ===== İŞLEM GEÇMİŞİ ===== */
+let gcSecili = new Set();
+let gcListe = [];
+
+function gcAralik(tip) {
+  const bugun = new Date();
+  const bit = document.getElementById("gc-bit");
+  const bas = document.getElementById("gc-bas");
+  bit.value = tarihStrAdmin(bugun);
+
+  if (tip === "tum") {
+    let enEski = null;
+    siparisler.forEach(s => {
+      const t = Number(s.createdAt) || 0;
+      if (t && (!enEski || t < enEski)) enEski = t;
+    });
+    bas.value = tarihStrAdmin(new Date(enEski || Date.now()));
+  } else if (tip === "bugun") {
+    bas.value = tarihStrAdmin(bugun);
+  } else {
+    const d = new Date(bugun);
+    d.setDate(d.getDate() - (Number(tip) - 1));
+    bas.value = tarihStrAdmin(d);
+  }
+  gcCiz();
+}
+
+function tarihStrAdmin(d) {
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function gcCiz() {
+  const basEl = document.getElementById("gc-bas");
+  const bitEl = document.getElementById("gc-bit");
+  if (!basEl || !bitEl) return;
+  if (!basEl.value) basEl.value = tarihStrAdmin(new Date());
+  if (!bitEl.value) bitEl.value = tarihStrAdmin(new Date());
+
+  const b = new Date(basEl.value + "T00:00:00").getTime();
+  const s2 = new Date(bitEl.value + "T23:59:59").getTime();
+
+  gcListe = [];
+  siparisler.forEach(s => {
+    const masaNo = (s.masa && s.masa.no) || s.masaNo || "-";
+    (s.islemler || []).forEach((i, idx) => {
+      const t = Number(i.tarih) || 0;
+      if (t < b || t > s2) return;
+      gcListe.push({ key: s.id + "|" + idx, orderId: s.id, idx, t, masaNo, ad: i.ad, adet: i.adet || 1, tip: i.tip, tutar: i.tutar || 0, kim: i.kim || "-" });
+    });
+  });
+
+  gcListe.sort((x, y) => y.t - x.t);
+
+  const tbody = document.getElementById("gc-tablo");
+  if (!gcListe.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="color:#888;">Bu tarih aralığında işlem yok.</td></tr>`;
+    document.getElementById("gc-ozet").textContent = "";
+    return;
+  }
+
+  const renk = { ekleme: "#9fe0b8", ikram: "#8ac6ff", iptal: "#ff8a80", vazgecti: "#f0dfae", "geri alma": "#bbb" };
+
+  tbody.innerHTML = gcListe.map(g => `
+    <tr>
+      <td><input type="checkbox" ${gcSecili.has(g.key) ? "checked" : ""} onchange="gcSecim('${g.key}', this.checked)" style="width:15px;height:15px;accent-color:#c9a227;cursor:pointer;" /></td>
+      <td style="font-size:12px;white-space:nowrap;">${new Date(g.t).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</td>
+      <td>${g.masaNo}</td>
+      <td>${esc(g.ad)} x${g.adet}</td>
+      <td style="color:${renk[g.tip] || "#ccc"};font-weight:700;font-size:12.5px;">${esc(g.tip)}</td>
+      <td>${Number(g.tutar || 0).toLocaleString("tr-TR")} ₺</td>
+      <td style="font-size:12px;color:#999;">${esc(g.kim)}</td>
+    </tr>`).join("");
+
+  document.getElementById("gc-ozet").textContent = gcListe.length + " işlem";
+}
+
+window.gcSecim = function (key, sec) {
+  if (sec) gcSecili.add(key); else gcSecili.delete(key);
+};
+
+window.gcSecileniSil = async function () {
+  if (!gcSecili.size) { alert("Silinecek işlem seçin."); return; }
+  if (!await sifreSor("İşlem geçmişi silme")) return;
+  if (!confirm(gcSecili.size + " işlem kaydı silinsin mi?")) return;
+
+  const gruplar = {};
+  gcSecili.forEach(k => {
+    const [orderId, idx] = k.split("|");
+    (gruplar[orderId] = gruplar[orderId] || new Set()).add(Number(idx));
+  });
+
+  try {
+    for (const orderId of Object.keys(gruplar)) {
+      const s = siparisler.find(x => x.id === orderId);
+      if (!s) continue;
+      const silinecek = gruplar[orderId];
+      const yeni = (s.islemler || []).filter((_, i) => !silinecek.has(i));
+      await updateOrder(orderId, { islemler: yeni });
+    }
+    gcSecili.clear();
+    gcCiz();
+    alert("Seçilen işlemler silindi.");
+  } catch (e) {
+    alert("Silinemedi: " + e.message);
+  }
 };
 
 /* ===== BİLDİRİMLER ===== */
