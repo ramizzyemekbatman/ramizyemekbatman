@@ -26,6 +26,8 @@
   .kart b{display:block;font-size:26px;color:var(--altin);font-weight:800;line-height:1.1}
   .kart.kucuk b{font-size:20px}
   .kart.uyari{opacity:.75}
+  .hizli{background:#0f0f0f;border:1px solid #333;color:#ccc;padding:8px 14px;border-radius:100px;cursor:pointer;font-family:inherit;font-size:12px}
+  .hizli:hover{border-color:var(--altin);color:var(--altin)}
   #giris{max-width:380px;margin:70px auto;background:var(--kart);border-radius:16px;padding:30px 26px;border:1px solid #222}
   #giris h1{text-align:center;margin:0 0 22px;font-size:20px;letter-spacing:1px}
   #giris h1 span{color:var(--altin)}
@@ -60,6 +62,38 @@
   </div>
 
   <div class="icerik">
+    <div class="kutu">
+      <h2>Tarih Aralığı</h2>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+        <input type="date" id="bas" style="background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:10px 12px;border-radius:9px;font-family:inherit;font-size:14px;" />
+        <span style="color:#666;">—</span>
+        <input type="date" id="bit" style="background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:10px 12px;border-radius:9px;font-family:inherit;font-size:14px;" />
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="hizli" data-gun="1">Bugün</button>
+        <button class="hizli" data-gun="2">Dün + Bugün</button>
+        <button class="hizli" data-gun="7">Son 7 gün</button>
+        <button class="hizli" data-gun="30">Son 30 gün</button>
+        <button class="hizli" data-gun="ay">Bu ay</button>
+        <button class="hizli" data-gun="yil">Bu yıl</button>
+        <button class="hizli" data-gun="tum">Tümü</button>
+      </div>
+    </div>
+
+    <div class="kutu">
+      <h2>Aralık Özeti <span id="aralikYazi" style="color:#c9a227;text-transform:none;letter-spacing:0;"></span></h2>
+      <div class="grid">
+        <div class="kart"><span>Ciro</span><b id="arCiro">0 ₺</b></div>
+        <div class="kart"><span>Sipariş</span><b id="arAdet">0</b></div>
+        <div class="kart kucuk"><span>Ürün Adedi</span><b id="arUrun">0</b></div>
+        <div class="kart kucuk"><span>Ortalama Sepet</span><b id="arOrt">0 ₺</b></div>
+        <div class="kart kucuk"><span>💰 Nakit</span><b id="arNakit">0 ₺</b></div>
+        <div class="kart kucuk"><span>💳 Kredi Kartı</span><b id="arKart">0 ₺</b></div>
+        <div class="kart kucuk"><span>🍽️ Yemek Kartı</span><b id="arYemek">0 ₺</b></div>
+        <div class="kart kucuk uyari" id="arBelirsizKart" style="display:none;"><span>Ödeme girilmemiş</span><b id="arBelirsiz">0 ₺</b></div>
+      </div>
+    </div>
+
     <div class="kutu">
       <h2>Bugün</h2>
       <div class="grid">
@@ -117,6 +151,75 @@ function odemeDagilimi(liste) {
 
 let siparisler = [];
 
+/* ===== TARİH ARALIĞI ===== */
+function tarihStr(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const g = String(d.getDate()).padStart(2, "0");
+  return y + "-" + m + "-" + g;
+}
+
+function aralikSec(tip) {
+  const bugun = new Date();
+  const bit = document.getElementById("bit");
+  const bas = document.getElementById("bas");
+  bit.value = tarihStr(bugun);
+
+  if (tip === "tum") {
+    let enEski = null;
+    siparisler.forEach(s => {
+      const t = Number(s.createdAt) || 0;
+      if (t && (!enEski || t < enEski)) enEski = t;
+    });
+    bas.value = tarihStr(new Date(enEski || Date.now()));
+    return;
+  }
+  if (tip === "ay") {
+    bas.value = tarihStr(new Date(bugun.getFullYear(), bugun.getMonth(), 1));
+    return;
+  }
+  if (tip === "yil") {
+    bas.value = tarihStr(new Date(bugun.getFullYear(), 0, 1));
+    return;
+  }
+  const gun = Number(tip) || 1;
+  const d = new Date(bugun);
+  d.setDate(d.getDate() - (gun - 1));
+  bas.value = tarihStr(d);
+}
+
+function aralikCiz() {
+  const basEl = document.getElementById("bas");
+  const bitEl = document.getElementById("bit");
+  if (!basEl || !bitEl || !basEl.value || !bitEl.value) return;
+
+  const b = new Date(basEl.value + "T00:00:00").getTime();
+  const s = new Date(bitEl.value + "T23:59:59").getTime();
+  const liste = siparisler.filter(o => {
+    const t = Number(o.createdAt) || 0;
+    return t >= b && t <= s;
+  });
+
+  const tutar = o => Number(o.toplam != null ? o.toplam : o.total) || 0;
+  const ciro = liste.reduce((a, o) => a + tutar(o), 0);
+  const urunAdedi = liste.reduce((a, o) =>
+    a + (o.urunler || o.items || []).reduce((x, u) => x + (Number(u.adet || u.qty) || 1), 0), 0);
+  const dag = odemeDagilimi(liste);
+
+  $("arCiro").textContent = para(ciro);
+  $("arAdet").textContent = liste.length;
+  $("arUrun").textContent = urunAdedi;
+  $("arOrt").textContent = para(liste.length ? Math.round(ciro / liste.length) : 0);
+  $("arNakit").textContent = para(dag.nakit);
+  $("arKart").textContent = para(dag.kart);
+  $("arYemek").textContent = para(dag.yemek_karti);
+  $("arBelirsiz").textContent = para(dag.belirsiz);
+  $("arBelirsizKart").style.display = dag.belirsiz ? "block" : "none";
+
+  const gunSayisi = Math.round((s - b) / 86400000) + 1;
+  $("aralikYazi").textContent = "· " + gunSayisi + " gün";
+}
+
 function ciz() {
   const t = s => Number(s.toplam != null ? s.toplam : s.total) || 0;
   const now = new Date();
@@ -144,7 +247,19 @@ function ciz() {
                     "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
   $("ayBaslik").textContent = ayAdlari[now.getMonth()] + " " + now.getFullYear();
   $("guncelleme").textContent = "Son: " + now.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+
+  // tarih aralığı ilk kez ayarlanır
+  if (!document.getElementById("bas").value || !document.getElementById("bit").value) {
+    aralikSec("ay");
+  }
+  aralikCiz();
 }
+
+document.querySelectorAll(".hizli").forEach(b => {
+  b.onclick = () => { aralikSec(b.dataset.gun); aralikCiz(); };
+});
+document.getElementById("bas").addEventListener("change", aralikCiz);
+document.getElementById("bit").addEventListener("change", aralikCiz);
 
 function dinleBaslat() {
   onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc")), (snap) => {
