@@ -83,7 +83,7 @@
 <!-- GİRİŞ EKRANI -->
 <div id="giris-ekrani">
   <h1>RAMİZ KÖFTE <span>ADMİN</span></h1>
-  <input type="email" id="email-input" placeholder="E-posta" autocomplete="username" />
+  <input type="text" id="email-input" placeholder="Kullanıcı adı" autocomplete="username" />
   <input type="password" id="sifre-input" placeholder="Şifre" autocomplete="current-password" />
   <label style="display:flex;align-items:center;gap:9px;justify-content:center;font-size:13px;color:#aaa;margin:2px 0 14px;cursor:pointer;">
     <input type="checkbox" id="beni-hatirla" checked style="width:16px;height:16px;accent-color:#c9a227;cursor:pointer;" />
@@ -415,12 +415,30 @@ async function rolYukle(user) {
   }
 }
 
+/* Kullanıcı adını e-postaya çevirir: "Abdullah47" -> "abdullah47@ramizkofte.com" */
+function epostaYap(giris) {
+  const temiz = String(giris || "").trim();
+  if (temiz.includes("@")) return temiz;
+  const norm = temiz.toLowerCase()
+    .replace(/ı/g, "i").replace(/İ/g, "i")
+    .replace(/ş/g, "s").replace(/ğ/g, "g")
+    .replace(/ü/g, "u").replace(/ö/g, "o").replace(/ç/g, "c")
+    .replace(/\s+/g, "");
+  return norm + "@ramizkofte.com";
+}
+
+/* 4 haneli şifreyi Firebase'in kabul ettiği hâle getirir */
+function sifreYap(s) {
+  const t = String(s || "");
+  return /^\d{4}$/.test(t) ? t + "RMZ" : t;
+}
+
 window.girisYap = async function () {
-  const eposta = document.getElementById("email-input").value.trim();
-  const sifre = document.getElementById("sifre-input").value;
+  let eposta = epostaYap(document.getElementById("email-input").value);
+  const sifre = sifreYap(document.getElementById("sifre-input").value);
   const hata = document.getElementById("giris-hata");
   hata.textContent = "";
-  if (!eposta || !sifre) { hata.textContent = "E-posta ve şifre gerekli."; return; }
+  if (!eposta || !sifre) { hata.textContent = "Kullanıcı adı ve şifre gerekli."; return; }
   try {
     const hatirla = document.getElementById("beni-hatirla");
     const kaliciMi = hatirla ? hatirla.checked : true;
