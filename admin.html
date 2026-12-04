@@ -308,13 +308,19 @@
   </p>
 
   <form class="form-kutu" id="garson-form" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-    <input id="g-ad" placeholder="Garson adı" required style="flex:2 1 160px;" />
-    <input id="g-pin" placeholder="4 haneli şifre" maxlength="4" inputmode="numeric" required style="flex:1 1 120px;" />
+    <input id="g-ad" placeholder="Garson adı" required style="flex:2 1 150px;" />
+    <input id="g-pin" placeholder="4 haneli şifre" maxlength="4" inputmode="numeric" required style="flex:1 1 110px;" />
+    <select id="g-yetki" style="flex:1 1 200px;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;font-size:13px;">
+      <option value="1">1 · Sadece sipariş al</option>
+      <option value="2">2 · Sipariş + masa değiştir</option>
+      <option value="3">3 · Sipariş + masa + iptal/ikram</option>
+      <option value="4">4 · Yönetici (tam yetki)</option>
+    </select>
     <button type="submit" style="flex:0 0 auto;">Ekle</button>
   </form>
 
   <table>
-    <thead><tr><th>Ad</th><th>Şifre</th><th>Durum</th><th>İşlem</th></tr></thead>
+    <thead><tr><th>Ad</th><th>Şifre</th><th>Yetki</th><th>Durum</th><th>İşlem</th></tr></thead>
     <tbody id="garson-tablo-body"></tbody>
   </table>
 </div>
@@ -489,6 +495,7 @@
           <div style="font-size:24px;font-weight:900;color:var(--altin);line-height:1.1;"><span id="sd-toplam">0</span> ₺</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button onclick="sdMasaTasi()" style="background:#222;color:#ddd;border:1px solid #444;padding:13px 16px;border-radius:10px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px;">🪑 Masa Değiştir</button>
           <button onclick="sdOnayla()" style="background:#2a5040;color:#c6f0d8;border:none;padding:13px 18px;border-radius:10px;font-weight:900;cursor:pointer;font-family:inherit;font-size:13px;">✔ Siparişi Onayla</button>
           <button onclick="sdAdisyon()" style="background:var(--altin);color:#000;border:none;padding:13px 18px;border-radius:10px;font-weight:900;cursor:pointer;font-family:inherit;font-size:13px;">🧾 Adisyon</button>
         </div>
@@ -2157,6 +2164,15 @@ function aktifGarson() {
   catch (e) { return null; }
 }
 
+/* Aktif yetki: garson girişi yoksa (yönetici kullanıyor) 4 kabul edilir */
+function aktifYetki() {
+  const g = aktifGarson();
+  if (!g) return 4;
+  return Number(g.yetki) || 1;
+}
+
+const YETKI_ADI = { 1: "1 · Sipariş", 2: "2 · +Masa", 3: "3 · +İptal", 4: "4 · Yönetici" };
+
 function garsonBadge() {
   const el = document.getElementById("garson-badge");
   if (!el) return;
@@ -2179,7 +2195,7 @@ window.garsonGiris = async function () {
   if (!kod) return false;
   const g = garsonlar.find(x => String(x.pin || "").trim() === String(kod).trim());
   if (!g) { alert("Hatalı garson şifresi."); return false; }
-  sessionStorage.setItem("garson", JSON.stringify({ id: g.id, ad: g.ad }));
+  sessionStorage.setItem("garson", JSON.stringify({ id: g.id, ad: g.ad, yetki: Number(g.yetki) || 1 }));
   garsonBadge();
   return true;
 };
@@ -2200,6 +2216,7 @@ function garsonCiz() {
     <tr>
       <td>${esc(g.ad)}</td>
       <td><code style="background:#0f0f0f;border:1px solid #333;border-radius:6px;padding:4px 8px;color:#c9a227;">${esc(g.pin || "—")}</code></td>
+      <td>${YETKI_ADI[Number(g.yetki) || 1] || "1 · Sipariş"}</td>
       <td>${g.aktif === false ? "🔴 Pasif" : "🟢 Aktif"}</td>
       <td><button onclick="garsonSil('${g.id}')">Sil</button></td>
     </tr>`).join("");
@@ -2211,16 +2228,22 @@ if (garsonForm) {
     e.preventDefault();
     const ad = document.getElementById("g-ad").value.trim();
     const pin = document.getElementById("g-pin").value.trim();
+    const yetki = Number(document.getElementById("g-yetki").value) || 1;
     if (!ad) return;
     if (!/^\d{4}$/.test(pin)) { alert("Şifre 4 haneli rakam olmalı."); return; }
     if (garsonlar.some(g => String(g.pin) === pin)) { alert("Bu şifre başka bir garsonda var."); return; }
-    if (!await sifreSor("Garson ekleme")) return;
+    if (yetki === 4 && garsonlar.some(g => Number(g.yetki) === 4)) {
+      alert("Sistemde zaten bir yönetici (4) var.\nSadece 1 yönetici tanımlanabilir.");
+      return;
+    }
+    if (!await sifreSor("Personel ekleme")) return;
     try {
       const id = "garson_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
-      await setDoc(doc(db, "users", id), { tip: "garson", ad, pin, aktif: true, createdAt: Date.now() });
+      await setDoc(doc(db, "users", id), { tip: "garson", ad, pin, yetki, aktif: true, createdAt: Date.now() });
       document.getElementById("g-ad").value = "";
       document.getElementById("g-pin").value = "";
-      alert(`${ad} eklendi. Şifresi: ${pin}`);
+      document.getElementById("g-yetki").value = "1";
+      alert(`${ad} eklendi.\nŞifre: ${pin}\nYetki: ${YETKI_ADI[yetki]}`);
     } catch (err) {
       alert("Garson eklenemedi: " + err.message);
     }
@@ -2354,6 +2377,10 @@ window.sdAdet = async function (i, fark) {
 window.sdTopluIslem = async function (tip) {
   const s = siparisler.find(x => x.id === sdId);
   if (!s) return;
+  if (aktifYetki() < 3) {
+    alert("Bu işlem için yetkiniz yok.\n(İptal/İkram için en az 3. seviye gerekir.)");
+    return;
+  }
   if (!sdSecili.size) { alert("Önce ürün seçin (soldaki kutular)."); return; }
 
   const isim = { iptal: "İptal", ikram: "İkram", vazgecti: "Vazgeçti", aktif: "Geri Alma" }[tip] || "İşlem";
@@ -2485,6 +2512,32 @@ function sdBekleyenCiz() {
       <div style="margin-top:6px;font-size:12px;color:#9fe0b8;text-align:right;">+ ${toplam.toLocaleString("tr-TR")} ₺</div>
     </div>`;
 }
+
+window.sdMasaTasi = async function () {
+  if (aktifYetki() < 2) {
+    alert("Masa değiştirmek için en az 2. seviye yetki gerekir.");
+    return;
+  }
+  const s = siparisler.find(x => x.id === sdId);
+  if (!s) return;
+  const mevcut = (s.masa && s.masa.no) || s.masaNo || "-";
+  const cevap = prompt(`Yeni masa numarası (1-12):\nŞu anki masa: ${mevcut}`);
+  if (cevap === null) return;
+  const no = Number(String(cevap).trim());
+  if (!no || no < 1) { alert("Geçerli bir masa numarası girin."); return; }
+
+  const salon = (s.masa && s.masa.salon) || "Salon";
+  try {
+    await updateOrder(sdId, {
+      masa: { salon, no },
+      islemler: (s.islemler || []).concat([{
+        tip: "masa değişikliği", ad: `${mevcut} → ${no}`, adet: 1, tutar: 0,
+        tarih: Date.now(), kim: (aktifGarson() || {}).ad || "Yönetici"
+      }])
+    });
+    sdCiz();
+  } catch (e) { alert("Masa değiştirilemedi: " + e.message); }
+};
 
 window.sdOnayla = async function () {
   if (!sdBekleyen.length) { alert("Önce listeye ürün ekleyin."); return; }
