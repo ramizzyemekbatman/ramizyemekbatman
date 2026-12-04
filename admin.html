@@ -2502,7 +2502,7 @@ function sdCiz() {
   const salon = (s.masa && s.masa.salon) || "";
   document.getElementById("sd-baslik").textContent = `Masa ${masaNo}${salon ? " · " + salon : ""}`;
   document.getElementById("sd-alt").innerHTML =
-    (s.createdAt ? new Date(Number(s.createdAt)).toLocaleString("tr-TR") : "") +
+    (s.createdAt ? `<b style="color:#c9a227;">Sipariş: ${new Date(Number(s.createdAt)).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</b>` : "") +
     (s.personel && s.personel.ad ? ` · 👤 ${esc(s.personel.ad)}` : "") +
     (s.odeme ? ` · ${ODEME_ADI[s.odeme] || ""}` : "");
 
@@ -2827,7 +2827,7 @@ function sdSiparisFisi(parcalar) {
   <button class="yazdir" onclick="window.print()">Yazdır</button>
   <div class="orta"><div class="marka">RAMİZ KÖFTE</div><div class="alt">SİPARİŞ FİŞİ</div></div>
   <div class="cizgi"></div>
-  <div class="sat"><span>Masa ${masaNo}${salon ? " (" + salon + ")" : ""}</span><span>${new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}</span></div>
+  <div class="sat"><span>Masa ${masaNo}${salon ? " (" + salon + ")" : ""}</span><span>Yazdırma: ${new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}</span></div>
   ${garson ? `<div class="alt">Garson: ${esc(garson)}</div>` : ""}
   <div class="cizgi"></div>
   ${parcalar.map(u => `<div class="sat"><span>${esc(u.ad)} x${u.adet}</span><span>${para(u.fiyat * u.adet)}</span></div>`).join("")}
@@ -2872,7 +2872,7 @@ window.sdAdisyon = function () {
   <button class="yazdir" onclick="window.print()">Yazdır</button>
   <div class="orta"><div class="marka">RAMİZ KÖFTE</div><div class="alt">ADİSYON</div></div>
   <div class="cizgi"></div>
-  <div class="sat"><span>Masa ${masaNo}${salon ? " (" + salon + ")" : ""}</span><span>${new Date().toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span></div>
+  <div class="sat"><span>Masa ${masaNo}${salon ? " (" + salon + ")" : ""}</span><span>Yazdırma: ${new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}</span></div>
   <div class="cizgi"></div>
   ${liste.map(u => `<div class="sat"><span>${esc(u.ad || u.name)} x${u.adet || 1}</span><span>${para((Number(u.fiyat) || 0) * (Number(u.adet) || 1))}</span></div>`).join("")}
   <div class="cizgi"></div>
