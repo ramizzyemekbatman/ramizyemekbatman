@@ -251,6 +251,15 @@
     <span id="garson-badge"></span>
   </div>
 
+  <!-- MASA IZGARASI -->
+  <div style="background:#0d0d0d;border:1px solid #222;border-radius:14px;padding:14px;margin-bottom:16px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+      <div id="sp-salonlar" style="display:flex;gap:7px;flex-wrap:wrap;"></div>
+      <button id="sp-filtre-temizle" onclick="spMasaFiltreTemizle()" style="display:none;background:transparent;color:#f0dfae;border:1px solid #c9a227;border-radius:100px;padding:7px 13px;cursor:pointer;font-family:inherit;font-size:11.5px;font-weight:700;">✕ Masa filtresini kaldır</button>
+    </div>
+    <div id="sp-masalar" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:9px;"></div>
+  </div>
+
   <div id="siparis-ozet" style="display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px;">
     <div class="ozet-kutu"><span>Bugünkü Sipariş</span><b id="ozet-adet">0</b></div>
     <div class="ozet-kutu"><span>Bekleyen</span><b id="ozet-bekleyen">0</b></div>
@@ -1536,9 +1545,76 @@ function odemeSecici(s) {
   </select>`;
 }
 
+/* ===== SİPARİŞLER: MASA IZGARASI ===== */
+let spSalon = null;
+let spMasaFiltre = null;
+
+function spSalonlar() {
+  if (masalar.length) return [...new Set(masalar.map(m => m.salon || "Salon"))];
+  return ["Salon", "Teras"];
+}
+
+function spMasaListesi(salon) {
+  if (masalar.length) {
+    return masalar.filter(m => (m.salon || "Salon") === salon).sort((a, b) => Number(a.no) - Number(b.no));
+  }
+  const adet = salon === "Teras" ? 8 : 12;
+  return Array.from({ length: adet }, (_, i) => ({ salon, no: i + 1 }));
+}
+
+function masaAcikTutar(salon, no) {
+  return siparisler
+    .filter(s => {
+      const ss = (s.masa && s.masa.salon) || s.salon || "Salon";
+      const nn = Number((s.masa && s.masa.no) || s.masaNo) || 0;
+      const durum = s.durum || "beklemede";
+      return ss === salon && nn === Number(no) && durum !== "tamamlandi" && durum !== "reddedildi";
+    })
+    .reduce((t, s) => t + (Number(s.toplam != null ? s.toplam : s.total) || 0), 0);
+}
+
+function spCiz() {
+  const salonlar = spSalonlar();
+  if (!spSalon || !salonlar.includes(spSalon)) spSalon = salonlar[0];
+
+  const salonEl = document.getElementById("sp-salonlar");
+  if (salonEl) {
+    salonEl.innerHTML = salonlar.map(sa => {
+      const aktif = sa === spSalon;
+      return `<button onclick="spSalonSec('${sa}')" style="padding:8px 15px;border-radius:100px;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;border:1px solid ${aktif ? "#c9a227" : "#333"};background:${aktif ? "#c9a227" : "#161616"};color:${aktif ? "#000" : "#ddd"};">${sa}</button>`;
+    }).join("");
+  }
+
+  const el = document.getElementById("sp-masalar");
+  if (!el) return;
+  const liste = spMasaListesi(spSalon);
+
+  el.innerHTML = liste.map(m => {
+    const tutar = masaAcikTutar(spSalon, m.no);
+    const secili = spMasaFiltre && spMasaFiltre.salon === spSalon && Number(spMasaFiltre.no) === Number(m.no);
+    return `<button onclick="spMasaSec(${m.no})"
+      style="border:1.5px solid ${secili ? "#c9a227" : "#2a2a2a"};background:${secili ? "#2b2410" : "#161616"};border-radius:12px;padding:12px 6px;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:3px;">
+      <span style="font-size:19px;font-weight:900;color:${secili ? "#f2e0ad" : "#fff"};line-height:1;">${m.no}</span>
+      <span style="font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:#777;font-weight:700;">Masa</span>
+      <span style="font-size:11px;font-weight:800;color:${tutar ? "#c9a227" : "#4a4a4a"};">${tutar ? tutar.toLocaleString("tr-TR") + " ₺" : "—"}</span>
+    </button>`;
+  }).join("");
+
+  const temizle = document.getElementById("sp-filtre-temizle");
+  if (temizle) temizle.style.display = spMasaFiltre ? "inline-block" : "none";
+}
+
+window.spSalonSec = function (sa) { spSalon = sa; spMasaFiltre = null; spCiz(); siparisTablosuCiz(); };
+window.spMasaSec = function (no) { spMasaFiltre = { salon: spSalon, no: Number(no) }; spCiz(); siparisTablosuCiz(); };
+window.spMasaFiltreTemizle = function () { spMasaFiltre = null; spCiz(); siparisTablosuCiz(); };
+
 function siparisTablosuCiz() {
   const tbody = document.getElementById("siparis-tablo-body");
-  tbody.innerHTML = siparisler.map(s => {
+  const kaynak = spMasaFiltre
+    ? siparisler.filter(s => Number((s.masa && s.masa.no) || s.masaNo) === spMasaFiltre.no)
+    : siparisler;
+
+  tbody.innerHTML = kaynak.map(s => {
     const urunAdlari = (s.urunler || s.items || []).map(u => `${u.ad || u.name} x${u.adet || u.qty || 1}`).join(", ");
     const tarih = s.createdAt ? new Date(s.createdAt).toLocaleString('tr-TR') : (s.tarih ? new Date(s.tarih).toLocaleString('tr-TR') : '-');
     const durum = s.durum || "beklemede";
@@ -1604,6 +1680,7 @@ function siparisTablosuCiz() {
   }).join("");
   siparisOzetCiz();
   bildirimleriCiz();
+  spCiz();
 }
 
 window.odemeSec = async function (id, tip, el) {
