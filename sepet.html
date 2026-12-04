@@ -213,15 +213,24 @@ document.getElementById("siparis-btn").onclick = async () => {
   const masaNo = String(masa.no || "");
   const tekrarSiparis = sonMasa === masaNo && (Date.now() - sonSiparis) < 2 * 60 * 60 * 1000;
 
-  /* --- Konum durumu --- */
+  /* --- Konum durumu: 100 m dışı veya izin yoksa sipariş YOK --- */
   let konumDurum = "bilinmiyor", konumMesafe = null;
   try {
     const kb = JSON.parse(localStorage.getItem("ramiz_konum") || "null");
     if (kb && kb.ok) {
       konumMesafe = kb.mesafe;
-      konumDurum = kb.mesafe <= 90 ? "icerde" : "disarda";
+      konumDurum = kb.mesafe <= 100 ? "icerde" : "disarda";
     }
   } catch (e) {}
+
+  if (konumDurum === "bilinmiyor") {
+    alert("Sipariş verebilmek için konum izni vermelisiniz.\n\nTelefonunuzda konum iznini açıp sayfayı yenileyin. 📍");
+    return;
+  }
+  if (konumDurum === "disarda") {
+    alert("Şu an restoranda görünmüyorsunuz.\n\nSipariş sadece restoran içinden (100 metre) verilebilir. 📍");
+    return;
+  }
 
   const toplam = sepet.reduce((t, u) => t + (Number(u.fiyat) || 0) * (u.adet || 1), 0);
 
@@ -244,7 +253,7 @@ document.getElementById("siparis-btn").onclick = async () => {
       konumDurum,
       konumMesafe,
       tekrarSiparis,
-      durum: (konumDurum === "icerde" && !tekrarSiparis) ? "beklemede" : "onay_bekliyor"
+      durum: tekrarSiparis ? "onay_bekliyor" : "beklemede"
     });
     localStorage.setItem("ramiz_son_siparis", String(Date.now()));
     localStorage.setItem("ramiz_son_siparis_masa", masaNo);
