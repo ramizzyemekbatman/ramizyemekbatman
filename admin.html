@@ -3242,13 +3242,11 @@ window.ciroRaporYazdir = function () {
     .yazdir { position: fixed; top: 8px; right: 8px; padding: 10px 16px; background: #000; color: #fff; border: 0; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer; }
   </style></head><body>
   <button class="yazdir" onclick="window.print()">Yazdır</button>
-  <div class="orta"><div class="marka">RAMİZ KÖFTE</div><div class="alt">GÜN RAPORU</div></div>
+  <div class="orta"><div class="marka">RAMİZ KÖFTE</div><div class="alt">KASA BAZLI GÜN SONU RAPORU</div></div>
   <div class="cizgi"></div>
   <div class="sat"><span>${tarihMetin}</span><span>Yazdırma: ${new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}</span></div>
   <div class="cizgi"></div>
-  <div class="sat"><span>Sipariş sayısı</span><span>${gunluk.length}</span></div>
-  <div class="sat"><span>Tamamlanan</span><span>${tamamlanan}</span></div>
-  <div class="sat"><span>Açık (bekleyen)</span><span>${acik}</span></div>
+  <div class="sat"><span>SİPARİŞ SAYISI</span><span>${gunluk.length}</span></div>
   <div class="cizgi"></div>
   <div class="sat"><span>NAKİT</span><span>${para(dagilim.nakit)} ₺</span></div>
   <div class="sat"><span>KREDİ KARTI</span><span>${para(dagilim.kart)} ₺</span></div>
