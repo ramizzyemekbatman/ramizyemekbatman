@@ -2589,7 +2589,10 @@ window.sdTopluIslem = async function (tip) {
   if (!await sifreSor(isim + " işlemi")) return;
 
   const liste = (s.urunler || s.items || []).slice();
-  const yeniIslemler = [];
+  const secilenAdlar = [];
+  let tutarToplam = 0;
+  let adetToplam = 0;
+
   sdSecili.forEach(i => {
     const u = liste[i];
     if (!u) return;
@@ -2597,19 +2600,30 @@ window.sdTopluIslem = async function (tip) {
     if (tip === "aktif") {
       if (eski === "aktif") return;
       u.durum = "aktif";
-      yeniIslemler.push({ tip: "geri alma", ad: u.ad || u.name, adet: u.adet || 1, tutar: 0, tarih: Date.now(), kim: (aktifGarson() || {}).ad || "Yönetici" });
+      secilenAdlar.push(u.ad || u.name);
     } else {
       if (eski !== "aktif") return;
       u.durum = tip;
-      yeniIslemler.push({
-        tip, ad: u.ad || u.name, adet: u.adet || 1,
-        tutar: (Number(u.fiyat) || 0) * (Number(u.adet) || 1),
-        tarih: Date.now(), kim: (aktifGarson() || {}).ad || "Yönetici"
-      });
+      secilenAdlar.push(u.ad || u.name);
+      tutarToplam += (Number(u.fiyat) || 0) * (Number(u.adet) || 1);
+      adetToplam += Number(u.adet) || 1;
     }
   });
 
-  if (!yeniIslemler.length) { alert("Seçilen ürünler için işlem yapılamadı."); return; }
+  if (!secilenAdlar.length) { alert("Seçilen ürünler için işlem yapılamadı."); return; }
+
+  const tamami = secilenAdlar.length === liste.length;
+  const ozetAd = tamami ? "Tüm menü" : (secilenAdlar.length + " ürün");
+
+  const yeniIslemler = [{
+    tip,
+    ad: ozetAd,
+    adet: adetToplam || secilenAdlar.length,
+    tutar: tutarToplam,
+    tarih: Date.now(),
+    kim: (aktifGarson() || {}).ad || "Yönetici",
+    urunler: secilenAdlar.slice(0, 20)
+  }];
 
   try {
     await updateOrder(sdId, {
@@ -2761,11 +2775,19 @@ window.sdOnayla = async function () {
     else mevcut.push({ id: e.id, ad: e.ad, fiyat: e.fiyat, adet: e.adet, durum: "aktif" });
   });
 
-  const islemler = (s.islemler || []).concat(eklenecekler.map(e => ({
-    tip: "ekleme", ad: e.ad, adet: e.adet,
-    tutar: e.fiyat * e.adet, tarih: Date.now(),
-    kim: (aktifGarson() || {}).ad || "Yönetici"
-  })));
+  const ekAdlar = eklenecekler.map(e => e.ad);
+  const ekAdet = eklenecekler.reduce((t, e) => t + e.adet, 0);
+  const ekTutar = eklenecekler.reduce((t, e) => t + e.fiyat * e.adet, 0);
+
+  const islemler = (s.islemler || []).concat([{
+    tip: "ekleme",
+    ad: eklenecekler.length === 1 ? eklenecekler[0].ad : (eklenecekler.length + " ürün"),
+    adet: ekAdet,
+    tutar: ekTutar,
+    tarih: Date.now(),
+    kim: (aktifGarson() || {}).ad || "Yönetici",
+    urunler: ekAdlar.slice(0, 20)
+  }]);
 
   try {
     await updateOrder(sdId, { urunler: mevcut, toplam: sdAktifTutar(mevcut), islemler });
@@ -2912,7 +2934,7 @@ function gcCiz() {
     (s.islemler || []).forEach((i, idx) => {
       const t = Number(i.tarih) || 0;
       if (t < b || t > s2) return;
-      gcListe.push({ key: s.id + "|" + idx, orderId: s.id, idx, t, masaNo, ad: i.ad, adet: i.adet || 1, tip: i.tip, tutar: i.tutar || 0, kim: i.kim || "-" });
+      gcListe.push({ key: s.id + "|" + idx, orderId: s.id, idx, t, masaNo, ad: i.ad, adet: i.adet || 1, tip: i.tip, tutar: i.tutar || 0, kim: i.kim || "-", urunler: i.urunler || [] });
     });
   });
 
@@ -2932,7 +2954,7 @@ function gcCiz() {
       <td><input type="checkbox" ${gcSecili.has(g.key) ? "checked" : ""} onchange="gcSecim('${g.key}', this.checked)" style="width:15px;height:15px;accent-color:#c9a227;cursor:pointer;" /></td>
       <td style="font-size:12px;white-space:nowrap;">${new Date(g.t).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</td>
       <td>${g.masaNo}</td>
-      <td>${esc(g.ad)} x${g.adet}</td>
+      <td title="${esc((g.urunler || []).join(", "))}">${esc(g.ad)}${g.adet > 1 ? ` <span style="color:#666;font-size:11px;">(${g.adet} adet)</span>` : ""}</td>
       <td style="color:${renk[g.tip] || "#ccc"};font-weight:700;font-size:12.5px;">${esc(g.tip)}</td>
       <td>${Number(g.tutar || 0).toLocaleString("tr-TR")} ₺</td>
       <td style="font-size:12px;color:#999;">${esc(g.kim)}</td>
