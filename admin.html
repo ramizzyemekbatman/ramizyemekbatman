@@ -101,10 +101,10 @@
 
 <nav class="admin-nav">
   <button id="sekme-siparis" class="aktif" onclick="sekmeAc('siparis')">Siparişler</button>
+  <button id="sekme-menu" onclick="sekmeAc('menu')">Menü</button>
   <button id="ofis-btn" onclick="ofisAc()">🏢 Ofis</button>
 
   <div id="ofis-nav" style="display:none;gap:10px;flex-wrap:wrap;align-items:center;">
-    <button id="sekme-menu" onclick="sekmeAc('menu')">Menü</button>
     <button id="sekme-kategori" onclick="sekmeAc('kategori')">Kategoriler</button>
     <button id="sekme-kampanya" onclick="sekmeAc('kampanya')">Kampanyalar</button>
     <button id="sekme-masa" onclick="sekmeAc('masa')">Masalar</button>
@@ -208,6 +208,11 @@
 <!-- SİPARİŞLER -->
 <div id="sec-siparis">
   <h2>Siparişler</h2>
+  <div style="margin-bottom:14px;">
+    <button onclick="msAc()" style="background:var(--altin);color:#000;border:none;padding:11px 18px;border-radius:9px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px;">
+      ➕ Masaya Sipariş Ekle
+    </button>
+  </div>
 
   <div id="siparis-ozet" style="display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px;">
     <div class="ozet-kutu"><span>Bugünkü Ciro</span><b id="ozet-ciro">0 ₺</b></div>
@@ -328,6 +333,36 @@
 
 </div><!-- admin-icerik -->
 
+<!-- MASAYA SİPARİŞ EKLE -->
+<div id="ms-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:2900;align-items:flex-start;justify-content:center;padding:20px;overflow:auto;">
+  <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:22px;width:100%;max-width:460px;margin:auto;">
+    <h3 style="margin:0 0 14px;font-size:16px;color:#f5f5f5;">Masaya Sipariş Ekle</h3>
+
+    <label style="display:block;font-size:12px;color:#888;margin-bottom:6px;">Masa</label>
+    <select id="ms-masa" style="width:100%;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;margin-bottom:14px;"></select>
+
+    <label style="display:block;font-size:12px;color:#888;margin-bottom:6px;">Ürün ekle</label>
+    <div id="ms-urunler" style="max-height:32vh;overflow:auto;border:1px solid #222;border-radius:10px;padding:6px;"></div>
+
+    <div id="ms-sepet" style="margin-top:14px;"></div>
+
+    <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:12px;">
+      <b style="color:var(--altin);font-size:16px;">Toplam: <span id="ms-toplam">0</span> ₺</b>
+      <select id="ms-odeme" style="background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:9px;border-radius:8px;font-family:inherit;font-size:13px;">
+        <option value="">Ödeme —</option>
+        <option value="nakit">Nakit</option>
+        <option value="kart">Kart</option>
+        <option value="yemek_karti">Yemek Kartı</option>
+      </select>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button onclick="msKapat()" style="flex:1;background:transparent;color:#888;border:1px solid #333;padding:12px;border-radius:9px;cursor:pointer;font-family:inherit;">İptal</button>
+      <button onclick="msKaydet()" style="flex:1;background:var(--altin);color:#000;border:none;padding:12px;border-radius:9px;font-weight:800;cursor:pointer;font-family:inherit;">Siparişi Ekle</button>
+    </div>
+  </div>
+</div>
+
 <!-- ŞİFRE KUTUSU (gizli karakterli) -->
 <div id="pin-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:3000;align-items:center;justify-content:center;padding:20px;">
   <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:26px 22px;width:100%;max-width:320px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.7);">
@@ -357,7 +392,7 @@
 import {
   db, storage,
   getMenuItems, addMenuItem, updateMenuItem, deleteMenuItem,
-  getOrders, updateOrder, deleteOrder,
+  getOrders, updateOrder, deleteOrder, addOrder,
   getKampanyalar, addKampanya, updateKampanya, deleteKampanya,
   getMasalar, addMasa, updateMasa, deleteMasa,
   auth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
@@ -1831,6 +1866,114 @@ window.fisYazdir = function (id) {
 };
 
 
+
+/* ===== MASAYA SİPARİŞ EKLE (yönetici adına) ===== */
+let msSepet = [];
+
+window.msAc = function () {
+  msSepet = [];
+  const sel = document.getElementById("ms-masa");
+  const liste = masalar.slice().sort((a, b) =>
+    String(a.salon + a.no).localeCompare(String(b.salon + b.no), "tr"));
+
+  if (liste.length) {
+    sel.innerHTML = liste.map(m =>
+      `<option value="${m.id}">${m.salon || "Salon"} / Masa ${m.no}</option>`).join("");
+  } else {
+    const opts = [];
+    for (let i = 1; i <= 12; i++) opts.push(`<option value="Salon|${i}">Salon / Masa ${i}</option>`);
+    for (let i = 1; i <= 8; i++) opts.push(`<option value="Teras|${i}">Teras / Masa ${i}</option>`);
+    sel.innerHTML = opts.join("");
+  }
+
+  const list = urunleriMenuSirala(urunler.filter(u => u.aktif !== false));
+  document.getElementById("ms-urunler").innerHTML = list.length
+    ? list.map(u => `
+      <button onclick="msEkle('${u.id}')"
+        style="display:flex;justify-content:space-between;gap:10px;width:100%;background:#111;border:1px solid #222;color:#f5f5f5;padding:9px 11px;border-radius:8px;margin:4px 0;cursor:pointer;font-family:inherit;font-size:13px;text-align:left;">
+        <span>${uAd(u)}</span><span style="color:#c9a227;font-weight:700;">${uFiyat(u)} ₺</span>
+      </button>`).join("")
+    : `<div style="padding:10px;color:#888;font-size:13px;">Menüde ürün yok.</div>`;
+
+  msCiz();
+  document.getElementById("ms-modal").style.display = "flex";
+};
+
+window.msEkle = function (id) {
+  const u = urunler.find(x => x.id === id);
+  if (!u) return;
+  const mevcut = msSepet.find(x => x.id === id);
+  if (mevcut) mevcut.adet += 1;
+  else msSepet.push({ id, ad: uAd(u), fiyat: uFiyat(u), adet: 1 });
+  msCiz();
+};
+
+window.msAdet = function (id, fark) {
+  const it = msSepet.find(x => x.id === id);
+  if (!it) return;
+  it.adet += fark;
+  if (it.adet <= 0) msSepet = msSepet.filter(x => x.id !== id);
+  msCiz();
+};
+
+window.msCiz = function () {
+  const kutu = document.getElementById("ms-sepet");
+  if (!msSepet.length) {
+    kutu.innerHTML = `<div style="color:#666;font-size:12.5px;">Henüz ürün eklenmedi.</div>`;
+    document.getElementById("ms-toplam").textContent = "0";
+    return;
+  }
+  kutu.innerHTML = msSepet.map(it => `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #1e1e1e;">
+      <span style="font-size:13px;">${it.ad}</span>
+      <span style="display:flex;align-items:center;gap:6px;">
+        <button onclick="msAdet('${it.id}',-1)" style="background:#222;color:#fff;border:none;width:26px;height:26px;border-radius:6px;cursor:pointer;">−</button>
+        <b style="min-width:18px;text-align:center;">${it.adet}</b>
+        <button onclick="msAdet('${it.id}',1)" style="background:#222;color:#fff;border:none;width:26px;height:26px;border-radius:6px;cursor:pointer;">+</button>
+        <b style="color:#c9a227;min-width:70px;text-align:right;">${(it.fiyat * it.adet).toLocaleString("tr-TR")} ₺</b>
+      </span>
+    </div>`).join("");
+  const toplam = msSepet.reduce((t, i) => t + i.fiyat * i.adet, 0);
+  document.getElementById("ms-toplam").textContent = toplam.toLocaleString("tr-TR");
+};
+
+window.msKapat = function () {
+  document.getElementById("ms-modal").style.display = "none";
+  msSepet = [];
+};
+
+window.msKaydet = async function () {
+  if (!msSepet.length) { alert("En az bir ürün ekleyin."); return; }
+
+  const secilen = document.getElementById("ms-masa").value;
+  let masaObj;
+  const m = masalar.find(x => x.id === secilen);
+  if (m) masaObj = { salon: m.salon || "Salon", no: m.no };
+  else if (secilen.includes("|")) {
+    const [salon, no] = secilen.split("|");
+    masaObj = { salon, no: Number(no) };
+  } else masaObj = { salon: "Salon", no: 1 };
+
+  const toplam = msSepet.reduce((t, i) => t + i.fiyat * i.adet, 0);
+  const odeme = document.getElementById("ms-odeme").value;
+
+  try {
+    await addOrder({
+      masa: masaObj,
+      urunler: msSepet.map(i => ({ id: i.id, ad: i.ad, fiyat: i.fiyat, adet: i.adet })),
+      toplam,
+      odeme,
+      durum: "beklemede",
+      kaynak: "yonetici",
+      konumDurum: "icerde",
+      konumMesafe: null
+    });
+    alert(`Masa ${masaObj.no} için sipariş eklendi · ${toplam.toLocaleString("tr-TR")} ₺`);
+    msKapat();
+  } catch (e) {
+    alert("Sipariş eklenemedi: " + e.message);
+  }
+};
 
 /* ===== BİLDİRİMLER ===== */
 let sonHatirlatma = 0;
