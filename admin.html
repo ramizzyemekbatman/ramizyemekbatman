@@ -90,7 +90,13 @@
     Beni hatırla (bu cihazda açık kal)
   </label>
   <button onclick="girisYap()">Giriş Yap</button>
+  <div style="text-align:center;margin-top:10px;">
+    <button onclick="sifreSifirla()" style="width:auto;background:transparent;color:#c9a227;border:none;padding:6px 4px;font-weight:600;cursor:pointer;font-size:12.5px;text-decoration:underline;">
+      Şifremi unuttum
+    </button>
+  </div>
   <div class="hata" id="giris-hata"></div>
+  <div id="sifirla-bilgi" style="display:none;text-align:center;font-size:12px;line-height:1.6;margin-top:10px;padding:10px;border-radius:8px;background:#11291c;color:#9fe0b8;"></div>
   <p style="text-align:center;margin:16px 0 0;font-size:12px;">
     <a href="rapor.html" style="color:#888;text-decoration:none;">📊 Satış Raporu sayfası →</a>
   </p>
@@ -713,7 +719,7 @@ import {
   getOrders, updateOrder, deleteOrder, addOrder,
   getKampanyalar, addKampanya, updateKampanya, deleteKampanya,
   getMasalar, addMasa, updateMasa, deleteMasa,
-  auth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
+  auth, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged,
   setPersistence, browserSessionPersistence, browserLocalPersistence,
   uploadImage,
   collection, onSnapshot, query, orderBy, deleteDoc, doc, addDoc, getDoc,
@@ -798,8 +804,44 @@ function sifreYap(s) {
   return /^\d{4}$/.test(t) ? t + "RMZ" : t;
 }
 
-window.girisYap = async function () {
-  let eposta = epostaYap(document.getElementById("email-input").value);
+/* ===== ŞİFREMİ UNUTTUM ===== */
+window.sifreSifirla = async function () {
+  const bilgi = document.getElementById("sifirla-bilgi");
+  const hata = document.getElementById("giris-hata");
+  if (hata) hata.textContent = "";
+
+  let giris = (document.getElementById("email-input").value || "").trim();
+  if (!giris) {
+    giris = prompt("Şifre sıfırlama için e-posta adresinizi girin:", "iscana35@gmail.com");
+    if (!giris) return;
+    document.getElementById("email-input").value = giris.trim();
+    giris = giris.trim();
+  }
+
+  const eposta = giris.includes("@") ? giris : giris + "@ramizkofte.com";
+
+  if (bilgi) {
+    bilgi.style.display = "block";
+    bilgi.style.background = "#2b2410";
+    bilgi.style.color = "#f0dfae";
+    bilgi.textContent = "Gönderiliyor…";
+  }
+
+  try {
+    await sendPasswordResetEmail(auth, eposta);
+    if (bilgi) {
+      bilgi.style.background = "#11291c";
+      bilgi.style.color = "#9fe0b8";
+      bilgi.innerHTML = `✅ Sıfırlama bağlantısı gönderildi:<br><b>${esc(eposta)}</b><br>
+        Gelen kutunu (ve spam klasörünü) kontrol et.<br>Bağlantıya tıklayıp yeni şifreni belirle.`;
+    }
+  } catch (e) {
+    if (bilgi) bilgi.style.display = "none";
+    if (hata) hata.textContent = "Gönderilemedi: " + (e.code === "auth/user-not-found" ? "Bu e-posta kayıtlı değil." : e.message);
+  }
+};
+
+window.girisYap = async function () {  let eposta = epostaYap(document.getElementById("email-input").value);
   const sifre = sifreYap(document.getElementById("sifre-input").value);
   const hata = document.getElementById("giris-hata");
   hata.textContent = "";
