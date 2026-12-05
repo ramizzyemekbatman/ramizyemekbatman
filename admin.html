@@ -274,79 +274,34 @@
   </div>
 </div>
 
-<!-- ANA EKRAN -->
+<!-- ANA EKRAN: İKİ KAPI -->
 <div id="sec-ana" style="display:none;">
-  <h2>RAMİZ KÖFTE · Yönetim</h2>
+  <div style="text-align:center;margin:10px 0 34px;">
+    <div style="font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:#8a8579;font-weight:800;">RAMİZ KÖFTE · BATMAN</div>
+    <h2 style="font-size:26px;margin:10px 0 0;letter-spacing:.02em;">NEREYE GİRECEKSİNİZ?</h2>
+  </div>
 
-  <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#777;font-weight:800;margin:18px 0 10px;">İşlemler</div>
-  <div class="karo-grid">
-    <button class="karo vurgu" onclick="git('siparis')">
-      <span class="ic">🍽️</span><span class="ad">MASA MODU</span><span class="alt">Siparişler</span>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;max-width:640px;margin:0 auto;">
+    <button onclick="git('garson')"
+      style="background:linear-gradient(165deg,#1d2a22,#0e1410);border:1.5px solid #2a5040;border-radius:18px;padding:34px 18px;cursor:pointer;font-family:inherit;color:#e8f5ec;display:flex;flex-direction:column;align-items:center;gap:12px;transition:.15s;">
+      <span style="font-size:46px;line-height:1;">👤</span>
+      <span style="font-size:17px;font-weight:900;letter-spacing:.04em;">GARSON GİRİŞİ</span>
+      <span style="font-size:12px;color:#8fae9c;line-height:1.5;text-align:center;">Sipariş al · masa işlemleri<br>Kendi 4 haneli şifrenle</span>
     </button>
-    <button class="karo" onclick="git('ciro')">
-      <span class="ic">💰</span><span class="ad">CİRO</span><span class="alt">Günlük kasa</span>
-    </button>
-    <button class="karo" onclick="git('arsiv')">
-      <span class="ic">📦</span><span class="ad">TAMAMLANANLAR</span><span class="alt">Arşiv</span>
-    </button>
-    <button class="karo" onclick="git('ikram')">
-      <span class="ic">🎁</span><span class="ad">İKRAMLAR</span><span class="alt">Kimin adına</span>
+
+    <button onclick="git('ofis')"
+      style="background:linear-gradient(165deg,#2b2410,#141005);border:1.5px solid #4a3f18;border-radius:18px;padding:34px 18px;cursor:pointer;font-family:inherit;color:#f7efd8;display:flex;flex-direction:column;align-items:center;gap:12px;transition:.15s;">
+      <span style="font-size:46px;line-height:1;">🏢</span>
+      <span style="font-size:17px;font-weight:900;letter-spacing:.04em;">OFİS GİRİŞİ</span>
+      <span style="font-size:12px;color:#b8a877;line-height:1.5;text-align:center;">Menü · ciro · raporlar<br>4050 şifresi gerekir</span>
     </button>
   </div>
 
-  <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#777;font-weight:800;margin:22px 0 10px;">Yönetim</div>
-  <div class="karo-grid">
-    <button class="karo" onclick="git('menu')">
-      <span class="ic">📋</span><span class="ad">MENÜ</span><span class="alt">Ürünler</span>
-    </button>
-    <button class="karo" onclick="git('kategori')">
-      <span class="ic">📂</span><span class="ad">KATEGORİLER</span><span class="alt">Gruplar</span>
-    </button>
-    <button class="karo" onclick="git('kampanya')">
-      <span class="ic">🎯</span><span class="ad">KAMPANYALAR</span><span class="alt">Afişler</span>
-    </button>
-    <button class="karo" onclick="git('masa')">
-      <span class="ic">🪑</span><span class="ad">MASALAR</span><span class="alt">Salon · Teras</span>
-    </button>
-  </div>
-
-  <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#777;font-weight:800;margin:22px 0 10px;">Kayıtlar</div>
-  <div class="karo-grid">
-    <button class="karo" onclick="git('takvim')">
-      <span class="ic">📅</span><span class="ad">TAKVİM</span><span class="alt">Gün gün</span>
-    </button>
-    <button class="karo" onclick="git('gecmis')">
-      <span class="ic">📜</span><span class="ad">İŞLEM GEÇMİŞİ</span><span class="alt">Kim ne yaptı</span>
-    </button>
-    <button class="karo" onclick="git('personel')">
-      <span class="ic">👥</span><span class="ad">MÜŞTERİ PUAN</span><span class="alt">Sadakat</span>
-    </button>
-    <button class="karo" onclick="git('garson')">
-      <span class="ic">👨‍🍳</span><span class="ad">PERSONEL</span><span class="alt">Yetki · şifre</span>
-    </button>
-  </div>
-
-  <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#777;font-weight:800;margin:22px 0 10px;">Sistem</div>
-  <div class="karo-grid">
-    <button class="karo" onclick="git('tema')">
-      <span class="ic">🎨</span><span class="ad">TEMA</span><span class="alt">Müşteri paneli</span>
-    </button>
-    <button class="karo" onclick="git('bildirimler')">
-      <span class="ic">🔔</span><span class="ad">BİLDİRİMLER</span><span class="alt">Yeni siparişler</span>
-    </button>
-    <button class="karo" onclick="git('alim')">
-      <span class="ic">🟢</span><span class="ad">SİPARİŞ ALIMI</span><span class="alt">Aç / kapat</span>
-    </button>
-    <button class="karo" onclick="git('cikis')">
-      <span class="ic">🚪</span><span class="ad">ÇIKIŞ</span><span class="alt">Oturumu kapat</span>
-    </button>
-  </div>
-
-  <div style="margin-top:22px;font-size:12px;color:#666;line-height:1.7;">
-    🔒 Ofis bölgesine girmek için <b style="color:#c9a227;">4050</b> şifresi istenir.
+  <div style="text-align:center;margin-top:26px;font-size:12px;color:#666;line-height:1.8;">
+    Garson girişi açıkken siparişler görünür.<br>
+    Ofis girişi yöneticiye özeldir.
   </div>
 </div>
-
 <!-- SİPARİŞLER -->
 <div id="sec-siparis">
   <div id="sp-kilit" style="display:none;background:var(--kart);border:1px solid #333;border-radius:16px;padding:34px 22px;text-align:center;margin-bottom:18px;">
@@ -1084,6 +1039,31 @@ const OFIS_SEKMELERI = ["ciro","menu","kategori","kampanya","masa","takvim","per
 
 window.git = async function (hedef) {
   if (hedef === "cikis") { cikisYap(); return; }
+
+  /* GARSON KAPISI */
+  if (hedef === "garson") {
+    if (!garsonlar.length) {
+      alert("Henüz personel tanımlı değil.\nOfis Girişi → Personel bölümünden garson ekleyin.");
+      return;
+    }
+    if (aktifGarson()) { sekmeAc("siparis"); return; }
+    const ok = await garsonGiris();
+    if (ok) sekmeAc("siparis");
+    return;
+  }
+
+  /* OFİS KAPISI */
+  if (hedef === "ofis") {
+    if (sessionStorage.getItem("ofis") !== "1") {
+      const ok = await sifreSor("Ofis girişi");
+      if (!ok) return;
+      sessionStorage.setItem("ofis", "1");
+      ofisNavGuncelle();
+    }
+    sekmeAc("menu");
+    return;
+  }
+
   if (hedef === "bildirimler") { bildirimPanelAc(); return; }
   if (hedef === "alim") { siparisAlimToggle(); return; }
 
