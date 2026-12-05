@@ -978,6 +978,7 @@ window.girisYap = async function () {  let eposta = epostaYap(document.getElemen
     const kaliciMi = hatirla ? hatirla.checked : true;
     await setPersistence(auth, kaliciMi ? browserLocalPersistence : browserSessionPersistence);
     await signInWithEmailAndPassword(auth, eposta, sifre);
+    if (kaliciMi) authKaydet(eposta, sifre); else authSil();
   } catch (e) {
     const mesajlar = {
       "auth/invalid-credential": "E-posta veya şifre hatalı.",
@@ -992,8 +993,35 @@ window.girisYap = async function () {  let eposta = epostaYap(document.getElemen
 };
 
 window.cikisYap = async function () {
+  authSil();
+  kaliciSil("garson");
+  kaliciSil("ofis");
   await signOut(auth);
 };
+
+/* ===== OTOMATİK GİRİŞ (uygulama kapansa da) ===== */
+function authKaydet(eposta, sifre) {
+  try { localStorage.setItem("rmz_auth", btoa(encodeURIComponent(JSON.stringify({ e: eposta, p: sifre })))); } catch (e) {}
+}
+function authOku() {
+  try {
+    const ham = localStorage.getItem("rmz_auth");
+    if (!ham) return null;
+    return JSON.parse(decodeURIComponent(atob(ham)));
+  } catch (e) { return null; }
+}
+function authSil() {
+  try { localStorage.removeItem("rmz_auth"); } catch (e) {}
+}
+
+function girisFormuGoster(mesaj) {
+  document.getElementById("admin-icerik").style.display = "none";
+  document.getElementById("giris-ekrani").style.display = "block";
+  const h = document.getElementById("giris-hata");
+  if (h && mesaj) h.textContent = mesaj;
+}
+
+let sessizDenemeYapildi = false;
 
 onAuthStateChanged(auth, async (user) => {
   if (user) {
@@ -1001,20 +1029,30 @@ onAuthStateChanged(auth, async (user) => {
     if (kullaniciRol === "admin") {
       panelAc();
     } else {
-      // İzleyici oturumu açık → yönetici girişi iste (oturum, yönetici girişiyle değişir)
-      document.getElementById("admin-icerik").style.display = "none";
-      document.getElementById("giris-ekrani").style.display = "block";
-      const h = document.getElementById("giris-hata");
-      if (h) h.textContent = "Bu cihazda izleyici oturumu açık. Yönetici bilgilerinizi girin.";
+      girisFormuGoster("Bu cihazda izleyici oturumu açık. Yönetici bilgilerinizi girin.");
       const eb = document.getElementById("email-input");
       if (eb) { eb.value = ""; eb.focus(); }
       const sb = document.getElementById("sifre-input");
       if (sb) sb.value = "";
     }
-  } else {
-    document.getElementById("admin-icerik").style.display = "none";
-    document.getElementById("giris-ekrani").style.display = "block";
+    return;
   }
+
+  /* Oturum yok → kayıtlı bilgilerle sessizce giriş dene */
+  const kayit = authOku();
+  if (kayit && !sessizDenemeYapildi) {
+    sessizDenemeYapildi = true;
+    try {
+      await setPersistence(auth, browserLocalPersistence);
+      await signInWithEmailAndPassword(auth, kayit.e, kayit.p);
+      return;   // onAuthStateChanged tekrar tetiklenir
+    } catch (e) {
+      authSil();
+      sessizDenemeYapildi = false;
+    }
+  }
+
+  girisFormuGoster("");
 });
 
 ["sifre-input", "email-input"].forEach(id => {
