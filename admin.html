@@ -360,6 +360,13 @@
     Garson girişi açıkken siparişler görünür.<br>
     Ofis girişi yöneticiye özeldir.
   </div>
+
+  <div style="text-align:center;margin-top:26px;">
+    <a href="rapor.html" style="display:inline-flex;align-items:center;gap:10px;background:#161616;border:1.5px solid #333;border-radius:14px;padding:16px 26px;text-decoration:none;color:#eee;font-weight:800;font-size:14px;">
+      📊 SATIŞ RAPORU
+      <span style="font-size:11.5px;color:#888;font-weight:600;">ciro · aylık karşılaştırma</span>
+    </a>
+  </div>
 </div>
 <!-- SİPARİŞLER -->
 <div id="sec-siparis">
@@ -1070,10 +1077,10 @@ function ofisNavGuncelle() {
   const g = aktifGarson();
   const yetki = g ? (Number(g.yetki) || 1) : 4;
   const ofisHakki = !g || yetki === 4;          // garson (1-3) Ofis göremez
-  if (!ofisHakki && sessionStorage.getItem("ofis") === "1") {
-    sessionStorage.removeItem("ofis");          // yetkisizse ofis kilidi kapanır
+  if (!ofisHakki && kaliciGet("ofis") === "1") {
+    kaliciSil("ofis");          // yetkisizse ofis kilidi kapanır
   }
-  const acik = ofisHakki && sessionStorage.getItem("ofis") === "1";
+  const acik = ofisHakki && kaliciGet("ofis") === "1";
 
   const nav = document.getElementById("ofis-nav");
   const btn = document.getElementById("ofis-btn");
@@ -1082,20 +1089,20 @@ function ofisNavGuncelle() {
 }
 
 window.ofisAc = async function () {
-  if (sessionStorage.getItem("ofis") === "1") {
+  if (kaliciGet("ofis") === "1") {
     ofisNavGuncelle();
     sekmeAc("menu");
     return;
   }
   const onay = await sifreSor("Ofis girişi");
   if (!onay) return;
-  sessionStorage.setItem("ofis", "1");
+  kaliciSet("ofis", "1");
   ofisNavGuncelle();
   sekmeAc("menu");
 };
 
 window.ofisKilitle = function () {
-  sessionStorage.removeItem("ofis");
+  kaliciSil("ofis");
   ofisNavGuncelle();
   sekmeAc("siparis");
 };
@@ -1120,10 +1127,10 @@ window.git = async function (hedef) {
 
   /* OFİS KAPISI */
   if (hedef === "ofis") {
-    if (sessionStorage.getItem("ofis") !== "1") {
+    if (kaliciGet("ofis") !== "1") {
       const ok = await sifreSor("Ofis girişi");
       if (!ok) return;
-      sessionStorage.setItem("ofis", "1");
+      kaliciSet("ofis", "1");
       ofisNavGuncelle();
     }
     sekmeAc("menu");
@@ -1133,10 +1140,10 @@ window.git = async function (hedef) {
   if (hedef === "bildirimler") { bildirimPanelAc(); return; }
   if (hedef === "alim") { siparisAlimToggle(); return; }
 
-  if (OFIS_SEKMELERI.includes(hedef) && sessionStorage.getItem("ofis") !== "1") {
+  if (OFIS_SEKMELERI.includes(hedef) && kaliciGet("ofis") !== "1") {
     const ok = await sifreSor("Ofis girişi");
     if (!ok) return;
-    sessionStorage.setItem("ofis", "1");
+    kaliciSet("ofis", "1");
     ofisNavGuncelle();
   }
 
@@ -2797,8 +2804,26 @@ window.msKaydet = async function () {
 /* ===== GARSONLAR ===== */
 let garsonlar = [];
 
+/* ===== KALICI HAFIZA (uygulama kapansa da hatırlar) ===== */
+function kaliciGet(anahtar) {
+  try {
+    const v = localStorage.getItem(anahtar);
+    if (v !== null && v !== undefined) return v;
+  } catch (e) {}
+  try { return sessionStorage.getItem(anahtar); } catch (e) { return null; }
+}
+
+function kaliciSet(anahtar, deger) {
+  try { localStorage.setItem(anahtar, deger); } catch (e) {}
+}
+
+function kaliciSil(anahtar) {
+  try { localStorage.removeItem(anahtar); } catch (e) {}
+  try { sessionStorage.removeItem(anahtar); } catch (e) {}
+}
+
 function aktifGarson() {
-  try { return JSON.parse(sessionStorage.getItem("garson") || "null"); }
+  try { return JSON.parse(kaliciGet("garson") || "null"); }
   catch (e) { return null; }
 }
 
@@ -2884,14 +2909,14 @@ window.garsonGiris = async function () {
   if (!kod) return false;
   const g = garsonlar.find(x => String(x.pin || "").trim() === String(kod).trim());
   if (!g) { alert("Hatalı garson şifresi."); return false; }
-  sessionStorage.setItem("garson", JSON.stringify({ id: g.id, ad: g.ad, yetki: Number(g.yetki) || 1 }));
+  kaliciSet("garson", JSON.stringify({ id: g.id, ad: g.ad, yetki: Number(g.yetki) || 1 }));
   garsonBadge();
   ofisNavGuncelle();
   return true;
 };
 
 window.garsonCikis = function () {
-  sessionStorage.removeItem("garson");
+  kaliciSil("garson");
   garsonBadge();
   siparisKilitGuncelle();
   ofisNavGuncelle();
