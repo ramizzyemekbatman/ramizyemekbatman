@@ -106,6 +106,7 @@
   <div id="ofis-nav" style="display:none;gap:10px;flex-wrap:wrap;align-items:center;">
     <button id="sekme-ciro" onclick="sekmeAc('ciro')">💰 Ciro</button>
     <button id="sekme-arsiv" onclick="sekmeAc('arsiv')">📦 Tamamlananlar</button>
+    <button id="sekme-ikram" onclick="sekmeAc('ikram')">🎁 İkramlar</button>
     <button id="sekme-menu" onclick="sekmeAc('menu')">Menü</button>
     <button id="sekme-kategori" onclick="sekmeAc('kategori')">Kategoriler</button>
     <button id="sekme-kampanya" onclick="sekmeAc('kampanya')">Kampanyalar</button>
@@ -454,6 +455,41 @@
     <thead><tr><th>Saat</th><th>Masa</th><th>Tutar</th><th>Ödeme</th><th>Garson</th><th>İşlem</th></tr></thead>
     <tbody id="ars-tablo"></tbody>
   </table>
+</div>
+
+<!-- İKRAMLAR -->
+<div id="sec-ikram" style="display:none;">
+  <h2>İkram Takibi</h2>
+  <p style="font-size:13px;color:#888;margin:0 0 14px;">
+    İkrama çevrilen menüler ciroya <b>eklenmez</b>. Burada kimin kaç kez, ne kadar ikram yaptığı görünür.
+  </p>
+
+  <div class="form-kutu" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+    <button type="button" onclick="ikramAyDegistir(-1)" style="background:#222;color:#fff;border:1px solid #333;border-radius:9px;padding:8px 15px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:800;">‹</button>
+    <div id="ikram-ay-baslik" style="font-size:15px;font-weight:800;color:#f5f5f5;min-width:150px;text-align:center;"></div>
+    <button type="button" onclick="ikramAyDegistir(1)" style="background:#222;color:#fff;border:1px solid #333;border-radius:9px;padding:8px 15px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:800;">›</button>
+    <button type="button" onclick="ikramBugun()" style="background:var(--altin);color:#000;border:none;border-radius:9px;padding:9px 15px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:800;">Bu Ay</button>
+    <span id="ikram-ozet" style="margin-left:auto;color:#c9a227;font-size:13px;font-weight:700;"></span>
+  </div>
+
+  <table>
+    <thead><tr><th>Kişi</th><th>İkram</th><th>Toplam Tutar</th><th>İşlem</th></tr></thead>
+    <tbody id="ikram-tablo"></tbody>
+  </table>
+</div>
+
+<!-- İKRAM DETAY -->
+<div id="ik-detay-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:2960;align-items:flex-start;justify-content:center;padding:18px;overflow:auto;">
+  <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:20px;width:100%;max-width:520px;margin:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div>
+        <div id="ik-detay-baslik" style="font-size:16px;font-weight:800;color:#fff;">İkram Detayı</div>
+        <div id="ik-detay-alt" style="font-size:12px;color:#888;margin-top:3px;"></div>
+      </div>
+      <button onclick="ikramDetayKapat()" style="background:none;border:none;color:#888;font-size:24px;cursor:pointer;line-height:1;">×</button>
+    </div>
+    <div id="ik-detay-liste" style="max-height:55vh;overflow:auto;"></div>
+  </div>
 </div>
 
 <!-- PUAN İŞLE -->
@@ -831,7 +867,7 @@ window.ofisKilitle = function () {
 
 // ===== SEKMELER =====
 window.sekmeAc = function(s) {
-  ["menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv"].forEach(x => {
+  ["menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram"].forEach(x => {
     document.getElementById("sec-" + x).style.display = x === s ? "block" : "none";
     document.getElementById("sekme-" + x).classList.toggle("aktif", x === s);
   });
@@ -840,6 +876,7 @@ window.sekmeAc = function(s) {
   if (s === "tema") temaYukle();
   if (s === "ciro") { ciroGosterAy = new Date(ciroTarih); ciroOzetCiz(); }
   if (s === "arsiv") { arsGosterAy = new Date(arsTarih); arsCiz(); }
+  if (s === "ikram") ikramCiz();
 };
 
 // ===== GERÇEK ZAMANLI DİNLEYİCİLER =====
@@ -3262,6 +3299,135 @@ window.ciroRaporYazdir = function () {
   const w = window.open("", "_blank", "width=420,height=760");
   if (!w) { alert("Açılır pencere engellendi."); return; }
   w.document.open(); w.document.write(html); w.document.close();
+};
+
+/* ===== İKRAM TAKİBİ ===== */
+let ikramAy = new Date();
+
+function ikramKayitlari() {
+  const liste = [];
+  siparisler.forEach(s => {
+    const masaNo = (s.masa && s.masa.no) || s.masaNo || "-";
+    (s.islemler || []).forEach((i, idx) => {
+      if (i.tip !== "ikram") return;
+      liste.push({
+        orderId: s.id, idx,
+        tarih: Number(i.tarih) || 0,
+        kim: i.kim || "Yönetici",
+        ad: i.ad || "Menü",
+        tutar: Number(i.tutar) || 0,
+        adet: i.adet || 1,
+        urunler: i.urunler || [],
+        masaNo
+      });
+    });
+  });
+  return liste;
+}
+
+function ikramAyKayitlari() {
+  const y = ikramAy.getFullYear(), m = ikramAy.getMonth();
+  const bas = new Date(y, m, 1).getTime();
+  const bit = new Date(y, m + 1, 0, 23, 59, 59, 999).getTime();
+  return ikramKayitlari().filter(k => k.tarih >= bas && k.tarih <= bit);
+}
+
+window.ikramAyDegistir = function (fark) {
+  ikramAy = new Date(ikramAy.getFullYear(), ikramAy.getMonth() + fark, 1);
+  ikramCiz();
+};
+
+window.ikramBugun = function () {
+  ikramAy = new Date();
+  ikramCiz();
+};
+
+function ikramCiz() {
+  const baslik = document.getElementById("ikram-ay-baslik");
+  if (baslik) baslik.textContent = CIRO_AYLAR[ikramAy.getMonth()] + " " + ikramAy.getFullYear();
+
+  const kayitlar = ikramAyKayitlari();
+  const gruplar = {};
+  kayitlar.forEach(k => {
+    if (!gruplar[k.kim]) gruplar[k.kim] = { kim: k.kim, adet: 0, tutar: 0 };
+    gruplar[k.kim].adet += 1;
+    gruplar[k.kim].tutar += k.tutar;
+  });
+
+  const satirlar = Object.values(gruplar).sort((a, b) => b.tutar - a.tutar);
+  const tbody = document.getElementById("ikram-tablo");
+  if (!tbody) return;
+
+  if (!satirlar.length) {
+    tbody.innerHTML = `<tr><td colspan="4" style="color:#888;">Bu ay ikram kaydı yok.</td></tr>`;
+    const o = document.getElementById("ikram-ozet");
+    if (o) o.textContent = "0 ikram · 0 ₺";
+    return;
+  }
+
+  tbody.innerHTML = satirlar.map(g => `
+    <tr>
+      <td><b>${esc(g.kim)}</b></td>
+      <td>${g.adet} kez</td>
+      <td style="color:#c9a227;font-weight:800;">${g.tutar.toLocaleString("tr-TR")} ₺</td>
+      <td><button onclick="ikramDetay('${esc(g.kim).replace(/'/g, "\\'")}')">📋 Detay</button></td>
+    </tr>`).join("");
+
+  const toplam = satirlar.reduce((t, g) => t + g.tutar, 0);
+  const adet = satirlar.reduce((t, g) => t + g.adet, 0);
+  const o = document.getElementById("ikram-ozet");
+  if (o) o.textContent = adet + " ikram · " + toplam.toLocaleString("tr-TR") + " ₺";
+}
+
+window.ikramDetay = function (kim) {
+  const kayitlar = ikramAyKayitlari().filter(k => k.kim === kim).sort((a, b) => b.tarih - a.tarih);
+  document.getElementById("ik-detay-baslik").textContent = kim;
+  document.getElementById("ik-detay-alt").textContent =
+    kayitlar.length + " ikram · " + kayitlar.reduce((t, k) => t + k.tutar, 0).toLocaleString("tr-TR") + " ₺";
+
+  document.getElementById("ik-detay-liste").innerHTML = kayitlar.length
+    ? kayitlar.map(k => `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #1e1e1e;">
+        <div style="min-width:0;">
+          <div style="font-size:13.5px;font-weight:700;">${esc(k.ad)}</div>
+          <div style="font-size:11.5px;color:#888;margin-top:2px;">
+            Masa ${k.masaNo} · ${new Date(k.tarih).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+            ${k.urunler && k.urunler.length ? " · " + esc(k.urunler.slice(0, 6).join(", ")) : ""}
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;white-space:nowrap;">
+          <b style="color:#c9a227;">${k.tutar.toLocaleString("tr-TR")} ₺</b>
+          <button onclick="ikramSil('${k.orderId}', ${k.tarih})" style="background:#3a1a1a;color:#ff8a80;border:none;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11.5px;">🗑 Sil</button>
+        </div>
+      </div>`).join("")
+    : `<div style="color:#888;padding:10px 0;">Kayıt yok.</div>`;
+
+  document.getElementById("ik-detay-modal").style.display = "flex";
+};
+
+window.ikramDetayKapat = function () {
+  document.getElementById("ik-detay-modal").style.display = "none";
+};
+
+window.ikramSil = async function (orderId, tarih) {
+  if (!await sifreSor("İkram kaydı silme")) return;
+  if (!confirm("Bu ikram kaydı silinsin mi?")) return;
+
+  const s = siparisler.find(x => x.id === orderId);
+  if (!s) return;
+  const yeni = (s.islemler || []).filter((i, idx) => !(i.tip === "ikram" && Number(i.tarih) === Number(tarih)));
+  try {
+    await updateOrder(orderId, { islemler: yeni });
+    ikramCiz();
+    const acik = document.getElementById("ik-detay-modal").style.display;
+    if (acik === "flex") {
+      const kim = document.getElementById("ik-detay-baslik").textContent;
+      if (ikramAyKayitlari().some(k => k.kim === kim)) ikramDetay(kim);
+      else ikramDetayKapat();
+    }
+  } catch (e) {
+    alert("Silinemedi: " + e.message);
+  }
 };
 
 /* ===== BİLDİRİMLER ===== */
