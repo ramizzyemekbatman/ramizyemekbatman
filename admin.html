@@ -488,7 +488,11 @@
       </div>
       <button onclick="ikramDetayKapat()" style="background:none;border:none;color:#888;font-size:24px;cursor:pointer;line-height:1;">×</button>
     </div>
-    <div id="ik-detay-liste" style="max-height:55vh;overflow:auto;"></div>
+    <div id="ik-detay-liste" style="max-height:48vh;overflow:auto;"></div>
+
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
+      <button onclick="ikramYazdir()" style="flex:1;background:var(--altin);color:#000;border:none;padding:12px;border-radius:9px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px;">🖨️ İkram Dökümü Yazdır</button>
+    </div>
   </div>
 </div>
 
@@ -3142,7 +3146,12 @@ function arsGunListesi(y, m, d) {
   const bit = new Date(y, m, d, 23, 59, 59, 999).getTime();
   return siparisler.filter(s => {
     const t = Number(s.createdAt) || 0;
-    return (s.durum || "beklemede") === "tamamlandi" && t >= bas && t <= bit;
+    if ((s.durum || "beklemede") !== "tamamlandi") return false;
+    if (t < bas || t > bit) return false;
+    // tamamı ikram/iptal olan siparişler arşivde görünmesin (İkramlar bölümünde)
+    const urunler = s.urunler || s.items || [];
+    if (urunler.length && !urunler.some(u => !u.durum || u.durum === "aktif")) return false;
+    return true;
   });
 }
 
@@ -3432,8 +3441,9 @@ window.ikramDetay = function (kim) {
           </div>
           ${k.urunler && k.urunler.length ? `<div style="font-size:10.5px;color:#6a6a6a;margin-top:2px;">${esc(k.urunler.slice(0, 8).join(", "))}</div>` : ""}
         </div>
-        <div style="display:flex;align-items:center;gap:10px;white-space:nowrap;">
+        <div style="display:flex;align-items:center;gap:8px;white-space:nowrap;">
           <b style="color:#c9a227;">${k.tutar.toLocaleString("tr-TR")} ₺</b>
+          <button onclick="ikramGeriCevir('${k.orderId}', ${k.tarih})" style="background:#2b2410;color:#f0dfae;border:none;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11.5px;">↩ Geri Çevir</button>
           <button onclick="ikramSil('${k.orderId}', ${k.tarih})" style="background:#3a1a1a;color:#ff8a80;border:none;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11.5px;">🗑 Sil</button>
         </div>
       </div>`).join("")
@@ -3536,6 +3546,89 @@ window.ikramKimeAta = async function (orderId, tarih) {
   } catch (e) {
     alert("Atanamadı: " + e.message);
   }
+};
+
+/* İkramı geri çevir: ürünler tekrar aktif olur, tutarı siparişe döner */
+window.ikramGeriCevir = async function (orderId, tarih) {
+  if (!await sifreSor("İkramı geri çevirme")) return;
+  if (!confirm("Bu ikram geri çevrilsin mi?\nÜrünler tekrar aktif olur ve tutar siparişe eklenir.")) return;
+
+  const s = siparisler.find(x => x.id === orderId);
+  if (!s) return;
+
+  const kayit = (s.islemler || []).find(i => i.tip === "ikram" && Number(i.tarih) === Number(tarih));
+  const isimler = (kayit && kayit.urunler && kayit.urunler.length) ? kayit.urunler : null;
+
+  const urunler = (s.urunler || s.items || []).map(u => {
+    const ad = u.ad || u.name;
+    if (u.durum === "ikram" && (!isimler || isimler.includes(ad))) {
+      return { ...u, durum: "aktif" };
+    }
+    return u;
+  });
+
+  const yeniIslemler = (s.islemler || []).filter(i => !(i.tip === "ikram" && Number(i.tarih) === Number(tarih)))
+    .concat([{
+      tip: "ikram geri çevrildi",
+      ad: kayit ? kayit.ad : "İkram",
+      adet: kayit ? (kayit.adet || 1) : 1,
+      tutar: kayit ? (kayit.tutar || 0) : 0,
+      tarih: Date.now(),
+      kim: (aktifGarson() || {}).ad || "Yönetici",
+      kime: kayit ? kayit.kime : null
+    }]);
+
+  try {
+    await updateOrder(orderId, { urunler, toplam: sdAktifTutar(urunler), islemler: yeniIslemler });
+    ikramCiz();
+    ikramDetayKapat();
+    alert("İkram geri çevrildi — ürünler tekrar siparişe eklendi.");
+  } catch (e) {
+    alert("Geri çevrilemedi: " + e.message);
+  }
+};
+
+/* Seçili kişinin ikram dökümünü yazdır */
+window.ikramYazdir = function () {
+  const kim = document.getElementById("ik-detay-baslik").textContent;
+  const kayitlar = ikramAyKayitlari().filter(k => (k.kime || k.kim) === kim).sort((a, b) => a.tarih - b.tarih);
+  if (!kayitlar.length) { alert("Yazdırılacak kayıt yok."); return; }
+
+  const para = n => (Number(n) || 0).toLocaleString("tr-TR");
+  const toplam = kayitlar.reduce((t, k) => t + k.tutar, 0);
+
+  const html = `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>İkram Dökümü</title>
+  <style>
+    @page { size: 80mm auto; margin: 3mm; }
+    * { box-sizing: border-box; }
+    body { width: 72mm; margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 12.5px; font-weight: 700; color: #000; -webkit-text-stroke: .35px #000; }
+    .orta { text-align: center; } .marka { font-size: 18px; font-weight: 900; -webkit-text-stroke: .6px #000; }
+    .alt { font-size: 10.5px; margin-top: 2px; }
+    .cizgi { border-top: 1.5px dashed #000; margin: 7px 0; }
+    .sat { display: flex; justify-content: space-between; font-size: 12.5px; margin: 4px 0; gap: 8px; }
+    .buyuk { display: flex; justify-content: space-between; font-size: 16px; font-weight: 900; -webkit-text-stroke: .55px #000; }
+    @media print { .yazdir { display: none; } }
+    .yazdir { position: fixed; top: 8px; right: 8px; padding: 10px 16px; background: #000; color: #fff; border: 0; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  </style></head><body>
+  <button class="yazdir" onclick="window.print()">Yazdır</button>
+  <div class="orta"><div class="marka">RAMİZ KÖFTE</div><div class="alt">İKRAM DÖKÜMÜ</div></div>
+  <div class="cizgi"></div>
+  <div class="sat"><span>${esc(kim)}</span><span>${new Date().toLocaleDateString("tr-TR")}</span></div>
+  <div class="cizgi"></div>
+  ${kayitlar.map(k => `<div class="sat">
+    <span>${new Date(k.tarih).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} · ${esc(k.ad)}</span>
+    <span>${para(k.tutar)}</span>
+  </div>`).join("")}
+  <div class="cizgi"></div>
+  <div class="buyuk"><span>TOPLAM (${kayitlar.length})</span><span>${para(toplam)} ₺</span></div>
+  <div class="cizgi"></div>
+  <div class="orta alt">Ramiz Köfte · Batman</div>
+  <script>window.onload=function(){setTimeout(function(){window.print();},350);};<\/script>
+  </body></html>`;
+
+  const w = window.open("", "_blank", "width=420,height=760");
+  if (!w) { alert("Açılır pencere engellendi."); return; }
+  w.document.open(); w.document.write(html); w.document.close();
 };
 
 /* ===== BİLDİRİMLER ===== */
