@@ -928,14 +928,20 @@ const KULLANICI_ALIAS = {
   admin: "iscana35@gmail.com"
 };
 
+/* Türkçe karakterleri güvenli biçimde sadeleştirir */
+function turkceNorm(giris) {
+  return String(giris || "")
+    .replace(/İ/g, "i").replace(/I/g, "i").replace(/ı/g, "i")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9@.]/g, "");
+}
+
 function epostaYap(giris) {
   const temiz = String(giris || "").trim();
-  if (temiz.includes("@")) return temiz;
-  const norm = temiz.toLowerCase()
-    .replace(/ı/g, "i").replace(/İ/g, "i")
-    .replace(/ş/g, "s").replace(/ğ/g, "g")
-    .replace(/ü/g, "u").replace(/ö/g, "o").replace(/ç/g, "c")
-    .replace(/\s+/g, "");
+  if (temiz.includes("@")) return temiz.toLowerCase();
+  const norm = turkceNorm(temiz);
   if (KULLANICI_ALIAS[norm]) return KULLANICI_ALIAS[norm];
   return norm + "@ramizkofte.com";
 }
