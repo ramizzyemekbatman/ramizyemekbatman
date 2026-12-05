@@ -1451,8 +1451,17 @@ async function sifreSor(islemAdi) {
   return true;
 }
 
+/* Siparişte hâlâ aktif (hesaba dahil) ürün var mı? */
+function siparisAktifMi(s) {
+  const urunler = s.urunler || s.items || [];
+  if (!urunler.length) return true;
+  return urunler.some(u => !u.durum || u.durum === "aktif");
+}
+
 function siparisBekleyenler() {
-  return siparisler.filter(s => (s.durum || "beklemede") === "beklemede");
+  return siparisler.filter(s =>
+    (s.durum || "beklemede") === "beklemede" && siparisAktifMi(s)
+  );
 }
 
 /* Ödeme tipine göre ciro kırılımı (bölünen siparişlerde parça bazlı) */
@@ -1480,7 +1489,11 @@ function siparisOzetCiz() {
   now.setHours(0, 0, 0, 0);
   const gunBasi = now.getTime();
 
-  const gunluk = siparisler.filter(s => (Number(s.createdAt) || 0) >= gunBasi);
+  const gunluk = siparisler.filter(s =>
+    (Number(s.createdAt) || 0) >= gunBasi &&
+    siparisAktifMi(s) &&
+    (s.durum || "beklemede") !== "reddedildi"
+  );
   const bekleyen = siparisBekleyenler();
   const gecikmis = bekleyen.filter(s => s.createdAt && (Date.now() - Number(s.createdAt)) > GECIKME_MS);
 
@@ -1706,7 +1719,11 @@ window.spMasaFiltreTemizle = function () { spMasaFiltre = null; spCiz(); siparis
 
 function siparisTablosuCiz() {
   const tbody = document.getElementById("siparis-tablo-body");
-  const aktifler = siparisler.filter(s => (s.durum || "beklemede") !== "tamamlandi");
+  const aktifler = siparisler.filter(s =>
+    (s.durum || "beklemede") !== "tamamlandi" &&
+    (s.durum || "beklemede") !== "reddedildi" &&
+    siparisAktifMi(s)
+  );
   const kaynak = spMasaFiltre
     ? aktifler.filter(s => Number((s.masa && s.masa.no) || s.masaNo) === spMasaFiltre.no)
     : aktifler;
