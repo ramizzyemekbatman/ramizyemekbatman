@@ -32,6 +32,16 @@
   .satir .t{color:var(--gri);font-size:12px}
   .satir .p{color:var(--altin);font-weight:700}
   .not{color:#666;font-size:11.5px;line-height:1.5;text-align:center;margin-top:16px}
+
+  .kosullar{margin-top:26px}
+  .kos-baslik{font-size:12px;letter-spacing:.16em;color:var(--altin);font-weight:800;margin-bottom:16px;text-align:center}
+  .kos-madde{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #222;align-items:flex-start}
+  .kos-madde:last-of-type{border-bottom:none}
+  .kos-no{flex:0 0 26px;height:26px;border-radius:50%;background:#2b2410;border:1px solid #4a3f18;color:var(--altin);
+    font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .kos-madde b{font-size:13.5px;color:#f0dfae;display:block;margin-bottom:3px}
+  .kos-madde p{margin:0;font-size:12px;color:#9a9a9a;line-height:1.6}
+  .kos-alt{text-align:center;font-size:10.5px;color:#666;margin-top:14px;letter-spacing:.06em}
   .sira{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;margin-bottom:6px;background:#111;border:1px solid #1e1e1e;font-size:13.5px}
   .sira .no{width:26px;color:#888;font-weight:700}
   .sira .p{flex:1;color:#ddd;font-weight:600}
@@ -55,6 +65,56 @@
   <button id="sorgula">Puanımı Gör</button>
   <div class="hata" id="hata"></div>
   <div id="sonuc"></div>
+
+  <div class="kart kosullar">
+    <div class="kos-baslik">📋 KULLANIM KOŞULLARI</div>
+
+    <div class="kos-madde">
+      <span class="kos-no">1</span>
+      <div>
+        <b>%10 puan</b>
+        <p>Yaptığınız her alışverişin tutarının <b>%10'u</b> puan olarak hesabınıza eklenir.</p>
+      </div>
+    </div>
+
+    <div class="kos-madde">
+      <span class="kos-no">2</span>
+      <div>
+        <b>Sadece kendi alışverişiniz</b>
+        <p>Puan, yalnızca <b>kendi yaptığınız alışveriş</b> için geçerlidir.
+        Başka biri adına puan kaydı yapılamaz, puan devredilemez.</p>
+      </div>
+    </div>
+
+    <div class="kos-madde">
+      <span class="kos-no">3</span>
+      <div>
+        <b>30 gün geçerli</b>
+        <p>Puanlar <b>30 gün</b> (içinde bulunduğumuz ay) geçerlidir.
+        Süresi dolan puanlar kendiliğinden silinir.</p>
+      </div>
+    </div>
+
+    <div class="kos-madde">
+      <span class="kos-no">4</span>
+      <div>
+        <b>Sıralamada sadece puanlar</b>
+        <p>Sıralama listesinde <b>yalnızca puanlar</b> görünür.
+        Kimse başka bir müşterinin adını, kodunu veya bilgisini göremez.</p>
+      </div>
+    </div>
+
+    <div class="kos-madde">
+      <span class="kos-no">5</span>
+      <div>
+        <b>Kod gizliliği</b>
+        <p>6 haneli kodunuzu <b>kimseyle paylaşmayın</b>.
+        Kodunuzla yapılan işlemler size ait sayılır.</p>
+      </div>
+    </div>
+
+    <div class="kos-alt">Ramiz Köfte · Batman · Puan sistemi</div>
+  </div>
 </div>
 
 <script type="module">
