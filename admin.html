@@ -353,7 +353,7 @@
       style="background:linear-gradient(165deg,#2b2410,#141005);border:1.5px solid #4a3f18;border-radius:18px;padding:34px 18px;cursor:pointer;font-family:inherit;color:#f7efd8;display:flex;flex-direction:column;align-items:center;gap:12px;transition:.15s;">
       <span style="font-size:46px;line-height:1;">🏢</span>
       <span style="font-size:17px;font-weight:900;letter-spacing:.04em;">OFİS GİRİŞİ</span>
-      <span style="font-size:12px;color:#b8a877;line-height:1.5;text-align:center;">Menü · ciro · raporlar<br>4050 şifresi gerekir</span>
+      <span style="font-size:12px;color:#b8a877;line-height:1.5;text-align:center;">Menü · ciro · raporlar<br>Yönetici erişimi</span>
     </button>
   </div>
 
@@ -1066,7 +1066,7 @@ function raporCiz() {
   yaz("rapor-yemek", dag.yemek_karti.toLocaleString("tr-TR") + " ₺");
 }
 
-/* ===== OFİS (4050 ile açılan bölge) ===== */
+/* ===== OFİS (yönetici şifresiyle açılan bölge) ===== */
 function ofisNavGuncelle() {
   const g = aktifGarson();
   const yetki = g ? (Number(g.yetki) || 1) : 4;
