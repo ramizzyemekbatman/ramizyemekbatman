@@ -432,6 +432,13 @@
     <button onclick="msAc()" style="background:var(--altin);color:#000;border:none;padding:11px 18px;border-radius:9px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px;">
       ➕ Masaya Sipariş Ekle
     </button>
+
+    <button id="yenile-btn" onclick="verileriYenile()" title="Verileri yenile"
+      style="background:#222;color:#fff;border:1px solid #444;padding:11px 16px;border-radius:9px;font-weight:700;cursor:pointer;font-family:inherit;font-size:13px;">
+      🔄 Yenile
+    </button>
+
+    <span id="son-guncelleme" style="font-size:11.5px;color:#777;"></span>
     <span id="garson-badge"></span>
   </div>
 
@@ -2110,6 +2117,25 @@ function spCiz() {
   if (temizle) temizle.style.display = spMasaFiltre ? "inline-block" : "none";
 }
 
+/* Manuel yenileme — takılma olursa verileri tazeler */
+window.verileriYenile = function () {
+  const b = document.getElementById("yenile-btn");
+  if (b) {
+    b.disabled = true;
+    b.textContent = "⏳ Yenileniyor…";
+    b.style.opacity = "0.7";
+  }
+  const s = document.getElementById("son-guncelleme");
+  if (s) s.textContent = "Yenileniyor…";
+
+  // önbelleği atlayarak sayfayı tazele (en garantili yol)
+  setTimeout(function () {
+    try { location.reload(); } catch (e) {
+      if (b) { b.disabled = false; b.textContent = "🔄 Yenile"; b.style.opacity = "1"; }
+    }
+  }, 180);
+};
+
 window.spSalonSec = function (sa) { spSalon = sa; spMasaFiltre = null; spCiz(); siparisTablosuCiz(); };
 window.spMasaSec = function (no) { spMasaFiltre = { salon: spSalon, no: Number(no) }; spCiz(); siparisTablosuCiz(); };
 window.spMasaFiltreTemizle = function () { spMasaFiltre = null; spCiz(); siparisTablosuCiz(); };
@@ -2192,6 +2218,9 @@ function siparisTablosuCiz() {
   siparisOzetCiz();
   bildirimleriCiz();
   spCiz();
+
+  const sg = document.getElementById("son-guncelleme");
+  if (sg) sg.textContent = "Son: " + new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
 window.odemeSec = async function (id, tip, el) {
