@@ -922,6 +922,12 @@ async function rolYukle(user) {
 }
 
 /* Kullanıcı adını e-postaya çevirir: "Abdullah47" -> "abdullah47@ramizkofte.com" */
+const KULLANICI_ALIAS = {
+  ramiz: "iscana35@gmail.com",
+  yonetici: "iscana35@gmail.com",
+  admin: "iscana35@gmail.com"
+};
+
 function epostaYap(giris) {
   const temiz = String(giris || "").trim();
   if (temiz.includes("@")) return temiz;
@@ -930,6 +936,7 @@ function epostaYap(giris) {
     .replace(/ş/g, "s").replace(/ğ/g, "g")
     .replace(/ü/g, "u").replace(/ö/g, "o").replace(/ç/g, "c")
     .replace(/\s+/g, "");
+  if (KULLANICI_ALIAS[norm]) return KULLANICI_ALIAS[norm];
   return norm + "@ramizkofte.com";
 }
 
@@ -1215,7 +1222,7 @@ window.raporAc = async function () {
     alert("Hatalı şifre.");
     return;
   }
-  window.open("rapor.html", "_blank");
+  location.href = "rapor.html";   // uygulama içinde açılır (tarayıcıya atmaz)
 };
 
 window.sekmeAc = function(s) {
