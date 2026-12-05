@@ -89,6 +89,15 @@
 </head>
 <body>
 
+<script>
+  setTimeout(function () {
+    if (typeof window.girisYap !== "function") {
+      var el = document.getElementById("giris-hata");
+      if (el) el.textContent = "Sayfa tam yüklenemedi. Ctrl+F5 ile yenileyin.";
+    }
+  }, 4000);
+</script>
+
 <!-- GİRİŞ EKRANI -->
 <div id="giris-ekrani">
   <h1>RAMİZ KÖFTE <span>ADMİN</span></h1>
