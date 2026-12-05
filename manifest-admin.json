@@ -1,0 +1,20 @@
+{
+  "name": "Ramiz Köfte — Yönetim",
+  "short_name": "Ramiz Yönetim",
+  "description": "Ramiz Köfte Batman yönetim paneli",
+  "start_url": "./admin.html",
+  "scope": "./admin.html",
+  "id": "/ramizyemekbatman/admin.html",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0a0a0a",
+  "theme_color": "#c9a227",
+  "lang": "tr",
+  "dir": "ltr",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
