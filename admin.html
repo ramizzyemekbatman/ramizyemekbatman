@@ -523,6 +523,41 @@
   </div>
 </div>
 
+<!-- TAMAMLA / ÖDEME SEÇİMİ -->
+<div id="tm-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:2980;align-items:flex-start;justify-content:center;padding:18px;overflow:auto;">
+  <div style="background:var(--kart);border:1px solid #333;border-radius:18px;padding:22px;width:100%;max-width:400px;margin:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;">
+      <div>
+        <div id="tm-baslik" style="font-size:16px;font-weight:800;color:#fff;"></div>
+        <div style="font-size:11.5px;color:#888;margin-top:3px;">Siparişi kapat — ödeme tipini seç</div>
+      </div>
+      <button onclick="tamamlaKapat()" style="background:none;border:none;color:#888;font-size:24px;cursor:pointer;line-height:1;">×</button>
+    </div>
+
+    <div style="text-align:center;margin:18px 0 20px;">
+      <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#888;">Tutar</div>
+      <div id="tm-tutar" style="font-size:32px;font-weight:900;color:var(--altin);line-height:1.1;">0 ₺</div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <button id="tm-nakit" onclick="tamamlaOdeme('nakit')"
+        style="display:flex;align-items:center;gap:12px;background:#161616;border:2px solid #333;border-radius:12px;padding:16px 18px;cursor:pointer;font-family:inherit;font-size:15px;font-weight:800;color:#fff;text-align:left;">
+        <span style="font-size:22px;">💰</span><span style="flex:1;">NAKİT</span><span style="color:#888;font-size:12px;">→</span>
+      </button>
+      <button id="tm-kart" onclick="tamamlaOdeme('kart')"
+        style="display:flex;align-items:center;gap:12px;background:#161616;border:2px solid #333;border-radius:12px;padding:16px 18px;cursor:pointer;font-family:inherit;font-size:15px;font-weight:800;color:#fff;text-align:left;">
+        <span style="font-size:22px;">💳</span><span style="flex:1;">KREDİ KARTI</span><span style="color:#888;font-size:12px;">→</span>
+      </button>
+      <button id="tm-yemek_karti" onclick="tamamlaOdeme('yemek_karti')"
+        style="display:flex;align-items:center;gap:12px;background:#161616;border:2px solid #333;border-radius:12px;padding:16px 18px;cursor:pointer;font-family:inherit;font-size:15px;font-weight:800;color:#fff;text-align:left;">
+        <span style="font-size:22px;">🍽️</span><span style="flex:1;">YEMEK KARTI</span><span style="color:#888;font-size:12px;">→</span>
+      </button>
+    </div>
+
+    <button onclick="tamamlaKapat()" style="width:100%;margin-top:14px;background:transparent;color:#888;border:1px solid #333;padding:12px;border-radius:10px;cursor:pointer;font-family:inherit;">Vazgeç</button>
+  </div>
+</div>
+
 <!-- PUAN İŞLE -->
 <div id="puan-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:2900;align-items:center;justify-content:center;padding:20px;">
   <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:24px 22px;width:100%;max-width:360px;">
@@ -1795,7 +1830,7 @@ function siparisTablosuCiz() {
       <td>
         ${onayBekliyor ? `<button onclick="siparisOnayla('${s.id}')">✔ Onayla</button><button onclick="siparisReddet('${s.id}')">✖ Reddet</button>` : ''}
         ${durum === 'beklemede' ? `<button onclick="siparisDurum('${s.id}','hazirlaniyor')">Hazırlanıyor</button>` : ''}
-        ${durum === 'hazirlaniyor' ? `<button onclick="siparisDurum('${s.id}','tamamlandi')">Tamamla</button>` : ''}
+        ${durum === 'hazirlaniyor' ? `<button onclick="tamamlaSor('${s.id}')" style="background:#2a5040;color:#c6f0d8;font-weight:800;">✔ Tamamla</button>` : ''}
         <button onclick="sdAc('${s.id}')">📋 Detay</button>
         <button onclick="puanAc('${s.id}')">Puan</button>
         <button onclick="bolAc('${s.id}')">Böl</button>
@@ -1949,6 +1984,49 @@ window.bolKaydet = async function () {
 
 window.siparisDurum = async function(id, durum) {
   await updateOrder(id, { durum });
+};
+
+/* ===== TAMAMLA → ÖDEME SEÇİMİ ===== */
+let tamamlaId = null;
+
+window.tamamlaSor = function (id) {
+  const s = siparisler.find(x => x.id === id);
+  if (!s) return;
+  tamamlaId = id;
+
+  const masaNo = (s.masa && s.masa.no) || s.masaNo || "-";
+  const salon = (s.masa && s.masa.salon) || "";
+  const tutar = Number(s.toplam != null ? s.toplam : s.total) || 0;
+
+  document.getElementById("tm-baslik").textContent = `Masa ${masaNo}${salon ? " · " + salon : ""}`;
+  document.getElementById("tm-tutar").textContent = tutar.toLocaleString("tr-TR") + " ₺";
+
+  ["nakit", "kart", "yemek_karti"].forEach(t => {
+    const b = document.getElementById("tm-" + t);
+    if (!b) return;
+    const secili = (s.odeme || "") === t;
+    b.style.borderColor = secili ? "#c9a227" : "#333";
+    b.style.background = secili ? "#2b2410" : "#161616";
+  });
+
+  document.getElementById("tm-modal").style.display = "flex";
+};
+
+window.tamamlaKapat = function () {
+  document.getElementById("tm-modal").style.display = "none";
+  tamamlaId = null;
+};
+
+window.tamamlaOdeme = async function (tip) {
+  if (!tamamlaId) return;
+  const id = tamamlaId;
+  try {
+    await updateOrder(id, { durum: "tamamlandi", odeme: tip });
+    document.getElementById("tm-modal").style.display = "none";
+    tamamlaId = null;
+  } catch (e) {
+    alert("Tamamlanamadı: " + e.message);
+  }
 };
 
 window.siparisOnayla = async function (id) {
