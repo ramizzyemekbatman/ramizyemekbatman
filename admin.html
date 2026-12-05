@@ -142,10 +142,21 @@
     }
   })();
 
-  /* Service worker — sadece yönetici paneli */
+  /* Service worker — sadece yönetici paneli; her açılışta güncelleme kontrolü */
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw-admin.js", { scope: "./" })
+    navigator.serviceWorker.register("./sw-admin.js", { scope: "./", updateViaCache: "none" })
+      .then(function (reg) {
+        reg.update().catch(function () {});
+        setInterval(function () { reg.update().catch(function () {}); }, 60 * 60 * 1000);
+      })
       .catch(function () { /* sessiz geç */ });
+
+    var yeniSurum = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (yeniSurum) return;
+      yeniSurum = true;
+      location.reload();
+    });
   }
 </script>
 
@@ -362,10 +373,10 @@
   </div>
 
   <div style="text-align:center;margin-top:26px;">
-    <a href="rapor.html" style="display:inline-flex;align-items:center;gap:10px;background:#161616;border:1.5px solid #333;border-radius:14px;padding:16px 26px;text-decoration:none;color:#eee;font-weight:800;font-size:14px;">
+    <button onclick="raporAc()" style="display:inline-flex;align-items:center;gap:10px;background:#161616;border:1.5px solid #333;border-radius:14px;padding:16px 26px;font-family:inherit;cursor:pointer;color:#eee;font-weight:800;font-size:14px;">
       📊 SATIŞ RAPORU
       <span style="font-size:11.5px;color:#888;font-weight:600;">ciro · aylık karşılaştırma</span>
-    </a>
+    </button>
   </div>
 </div>
 <!-- SİPARİŞLER -->
@@ -1189,6 +1200,13 @@ window.git = async function (hedef) {
 };
 
 // ===== SEKMELER =====
+/* Satış raporu — yönetici şifresi ile açılır */
+window.raporAc = async function () {
+  const ok = await sifreSor("Satış raporu");
+  if (!ok) return;
+  window.open("rapor.html", "_blank");
+};
+
 window.sekmeAc = function(s) {
   ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram"].forEach(x => {
     document.getElementById("sec-" + x).style.display = x === s ? "block" : "none";
