@@ -802,12 +802,12 @@ import {
   getOrders, updateOrder, deleteOrder, addOrder,
   getKampanyalar, addKampanya, updateKampanya, deleteKampanya,
   getMasalar, addMasa, updateMasa, deleteMasa,
-  auth, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged,
+  auth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
   setPersistence, browserSessionPersistence, browserLocalPersistence,
   uploadImage,
   collection, onSnapshot, query, orderBy, deleteDoc, doc, addDoc, getDoc,
   setDoc, updateDoc
-} from "./firebase-config.js";
+} from "./firebase-config.js?v=5";
 
 let urunler = [];
 let kategoriler = [];
@@ -861,11 +861,22 @@ const IZLEYICI_EPOSTA = "izleyici@ramizkofte.com";
 let kullaniciRol = "admin";
 
 async function rolYukle(user) {
+  const sahipEposta = (user && user.email ? user.email : "").toLowerCase() === "iscana35@gmail.com";
   try {
     const snap = await getDoc(doc(db, "users", user.uid));
-    kullaniciRol = snap.exists() ? (snap.data().rol || "izleyici") : "izleyici";
+    const veri = snap.exists() ? snap.data() : {};
+    let rol = veri.rol || "";
+    if (!rol) {
+      rol = sahipEposta ? "admin" : "izleyici";
+      try {
+        const { setDoc } = await import("./firebase-config.js?v=5");
+        await setDoc(doc(db, "users", user.uid), { rol, eposta: user.email || "" }, { merge: true });
+      } catch (e) { /* yazamasa da devam */ }
+    }
+    kullaniciRol = rol;
   } catch (e) {
-    kullaniciRol = "izleyici";
+    /* Firestore okunamazsa sahip her hâlükârda girebilsin */
+    kullaniciRol = sahipEposta ? "admin" : "izleyici";
   }
 }
 
@@ -911,7 +922,10 @@ window.sifreSifirla = async function () {
   }
 
   try {
-    await sendPasswordResetEmail(auth, eposta);
+    const mod = await import("./firebase-config.js?v=5");
+    mod.sendPasswordResetEmail
+      ? await mod.sendPasswordResetEmail(auth, eposta)
+      : await (await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js")).sendPasswordResetEmail(auth, eposta);
     if (bilgi) {
       bilgi.style.background = "#11291c";
       bilgi.style.color = "#9fe0b8";
@@ -920,7 +934,7 @@ window.sifreSifirla = async function () {
     }
   } catch (e) {
     if (bilgi) bilgi.style.display = "none";
-    if (hata) hata.textContent = "Gönderilemedi: " + (e.code === "auth/user-not-found" ? "Bu e-posta kayıtlı değil." : e.message);
+    if (hata) hata.textContent = "Gönderilemedi: " + (e.code === "auth/user-not-found" ? "Bu e-posta kayıtlı değil." : (e.message || e));
   }
 };
 
