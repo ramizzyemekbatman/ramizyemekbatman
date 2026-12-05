@@ -1008,11 +1008,18 @@ function raporCiz() {
 
 /* ===== OFİS (4050 ile açılan bölge) ===== */
 function ofisNavGuncelle() {
-  const acik = sessionStorage.getItem("ofis") === "1";
+  const g = aktifGarson();
+  const yetki = g ? (Number(g.yetki) || 1) : 4;
+  const ofisHakki = !g || yetki === 4;          // garson (1-3) Ofis göremez
+  if (!ofisHakki && sessionStorage.getItem("ofis") === "1") {
+    sessionStorage.removeItem("ofis");          // yetkisizse ofis kilidi kapanır
+  }
+  const acik = ofisHakki && sessionStorage.getItem("ofis") === "1";
+
   const nav = document.getElementById("ofis-nav");
   const btn = document.getElementById("ofis-btn");
   if (nav) nav.style.display = acik ? "flex" : "none";
-  if (btn) btn.style.display = acik ? "none" : "inline-block";
+  if (btn) btn.style.display = (ofisHakki && !acik) ? "inline-block" : "none";
 }
 
 window.ofisAc = async function () {
@@ -2793,6 +2800,7 @@ window.garsonGiris = async function () {
   if (!g) { alert("Hatalı garson şifresi."); return false; }
   sessionStorage.setItem("garson", JSON.stringify({ id: g.id, ad: g.ad, yetki: Number(g.yetki) || 1 }));
   garsonBadge();
+  ofisNavGuncelle();
   return true;
 };
 
@@ -2800,6 +2808,7 @@ window.garsonCikis = function () {
   sessionStorage.removeItem("garson");
   garsonBadge();
   siparisKilitGuncelle();
+  ofisNavGuncelle();
 };
 
 function garsonCiz() {
