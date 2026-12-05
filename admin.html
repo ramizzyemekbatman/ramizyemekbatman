@@ -251,6 +251,16 @@
 
 <!-- SİPARİŞLER -->
 <div id="sec-siparis">
+  <div id="sp-kilit" style="display:none;background:var(--kart);border:1px solid #333;border-radius:16px;padding:34px 22px;text-align:center;margin-bottom:18px;">
+    <div style="font-size:40px;margin-bottom:10px;">🔒</div>
+    <div style="font-size:17px;font-weight:800;color:#fff;margin-bottom:6px;">Garson Girişi Gerekli</div>
+    <div style="font-size:13px;color:#888;margin-bottom:18px;line-height:1.6;">
+      Siparişleri görmek ve işlem yapmak için<br>kendi 4 haneli şifrenizle giriş yapın.
+    </div>
+    <button onclick="garsonGiris()" style="background:var(--altin);color:#000;border:none;padding:13px 26px;border-radius:10px;font-weight:900;cursor:pointer;font-family:inherit;font-size:14px;">
+      👤 Garson Girişi
+    </button>
+  </div>
   <h2>Siparişler</h2>
   <div style="margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
     <button onclick="msAc()" style="background:var(--altin);color:#000;border:none;padding:11px 18px;border-radius:9px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px;">
@@ -893,6 +903,7 @@ window.sekmeAc = function(s) {
     document.getElementById("sekme-" + x).classList.toggle("aktif", x === s);
   });
   if (s === "takvim") takvimCiz();
+  if (s === "siparis") siparisKilitGuncelle();
   if (s === "gecmis") gcCiz();
   if (s === "tema") temaYukle();
   if (s === "ciro") { ciroGosterAy = new Date(ciroTarih); ciroOzetCiz(); }
@@ -933,6 +944,7 @@ function dinleyicileriBaslat() {
       .filter(u => u.tip === "garson")
       .sort((a, b) => String(a.ad || "").localeCompare(String(b.ad || ""), "tr"));
     garsonCiz();
+    siparisKilitGuncelle();
   });
   onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc")), (snap) => {
     siparisler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -2495,7 +2507,7 @@ function garsonBadge() {
   const g = aktifGarson();
   if (g) {
     el.innerHTML = `<span style="display:inline-flex;align-items:center;gap:8px;background:#11291c;border:1px solid #2a5040;color:#9fe0b8;padding:9px 14px;border-radius:100px;font-size:12.5px;font-weight:700;">
-      👤 Garson: ${esc(g.ad)}
+      👤 Garson: ${esc(g.ad)} <span style="color:#7aa;font-weight:600;">(${YETKI_ADI[Number(g.yetki) || 1] || "1"})</span>
       <button onclick="garsonCikis()" style="background:transparent;border:none;color:#f66;cursor:pointer;font-size:12px;text-decoration:underline;font-family:inherit;">çıkış</button>
     </span>`;
   } else {
@@ -2503,6 +2515,38 @@ function garsonBadge() {
       👤 Garson Girişi
     </button>`;
   }
+  siparisKilitGuncelle();
+}
+
+/* Siparişler ekranını garson girişine kilitler */
+const SP_KILIT_HTML = `<div style="font-size:40px;margin-bottom:10px;">🔒</div>
+  <div style="font-size:17px;font-weight:800;color:#fff;margin-bottom:6px;">Garson Girişi Gerekli</div>
+  <div style="font-size:13px;color:#888;margin-bottom:18px;line-height:1.6;">
+    Siparişleri görmek ve işlem yapmak için<br>kendi 4 haneli şifrenizle giriş yapın.
+  </div>
+  <button onclick="garsonGiris()" style="background:var(--altin);color:#000;border:none;padding:13px 26px;border-radius:10px;font-weight:900;cursor:pointer;font-family:inherit;font-size:14px;">
+    👤 Garson Girişi
+  </button>`;
+
+const SP_KILIT_PERSONEL_YOK = `<div style="font-size:36px;margin-bottom:10px;">👨‍🍳</div>
+  <div style="font-size:16px;font-weight:800;color:#fff;margin-bottom:6px;">Henüz personel tanımlı değil</div>
+  <div style="font-size:13px;color:#888;">Ofis → 👨‍🍳 Personel bölümünden garson ekleyin.</div>`;
+
+function siparisKilitGuncelle() {
+  const sec = document.getElementById("sec-siparis");
+  const kilit = document.getElementById("sp-kilit");
+  if (!sec || !kilit) return;
+
+  const personelVar = garsonlar.length > 0;
+  const kilitli = !aktifGarson();   // giriş yoksa daima kilitli
+
+  [...sec.children].forEach(c => {
+    if (c.id === "sp-kilit") return;
+    c.style.display = kilitli ? "none" : "";
+  });
+
+  kilit.style.display = kilitli ? "block" : "none";
+  if (kilitli) kilit.innerHTML = personelVar ? SP_KILIT_HTML : SP_KILIT_PERSONEL_YOK;
 }
 
 window.garsonGiris = async function () {
@@ -2519,6 +2563,7 @@ window.garsonGiris = async function () {
 window.garsonCikis = function () {
   sessionStorage.removeItem("garson");
   garsonBadge();
+  siparisKilitGuncelle();
 };
 
 function garsonCiz() {
