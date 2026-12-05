@@ -3443,6 +3443,7 @@ window.ikramDetay = function (kim) {
         </div>
         <div style="display:flex;align-items:center;gap:8px;white-space:nowrap;">
           <b style="color:#c9a227;">${k.tutar.toLocaleString("tr-TR")} ₺</b>
+          <button onclick="ikramTekYazdir('${k.orderId}', ${k.tarih})" title="Bu ikramı tek başına yazdır" style="background:#222;color:#ddd;border:1px solid #444;padding:6px 9px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11.5px;">🖨️</button>
           <button onclick="ikramGeriCevir('${k.orderId}', ${k.tarih})" style="background:#2b2410;color:#f0dfae;border:none;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11.5px;">↩ Geri Çevir</button>
           <button onclick="ikramSil('${k.orderId}', ${k.tarih})" style="background:#3a1a1a;color:#ff8a80;border:none;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11.5px;">🗑 Sil</button>
         </div>
@@ -3627,6 +3628,54 @@ window.ikramYazdir = function () {
   </body></html>`;
 
   const w = window.open("", "_blank", "width=420,height=760");
+  if (!w) { alert("Açılır pencere engellendi."); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+};
+
+/* Tek bir ikramın fişi */
+window.ikramTekYazdir = function (orderId, tarih) {
+  const s = siparisler.find(x => x.id === orderId);
+  if (!s) return;
+  const k = (s.islemler || []).find(i => i.tip === "ikram" && Number(i.tarih) === Number(tarih));
+  if (!k) { alert("Kayıt bulunamadı."); return; }
+
+  const para = n => (Number(n) || 0).toLocaleString("tr-TR");
+  const adina = k.kime || "—";
+  const yapan = k.kim || "—";
+  const masaNo = (s.masa && s.masa.no) || s.masaNo || "-";
+  const salon = (s.masa && s.masa.salon) || "";
+
+  const html = `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>İkram Fişi</title>
+  <style>
+    @page { size: 80mm auto; margin: 3mm; }
+    * { box-sizing: border-box; }
+    body { width: 72mm; margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 12.5px; font-weight: 700; color: #000; -webkit-text-stroke: .35px #000; }
+    .orta { text-align: center; } .marka { font-size: 18px; font-weight: 900; -webkit-text-stroke: .6px #000; }
+    .alt { font-size: 10.5px; margin-top: 2px; }
+    .cizgi { border-top: 1.5px dashed #000; margin: 7px 0; }
+    .sat { display: flex; justify-content: space-between; font-size: 12.5px; margin: 4px 0; gap: 8px; }
+    .buyuk { display: flex; justify-content: space-between; font-size: 16px; font-weight: 900; -webkit-text-stroke: .55px #000; }
+    @media print { .yazdir { display: none; } }
+    .yazdir { position: fixed; top: 8px; right: 8px; padding: 10px 16px; background: #000; color: #fff; border: 0; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  </style></head><body>
+  <button class="yazdir" onclick="window.print()">Yazdır</button>
+  <div class="orta"><div class="marka">RAMİZ KÖFTE</div><div class="alt">İKRAM FİŞİ</div></div>
+  <div class="cizgi"></div>
+  <div class="sat"><span>${new Date(k.tarih).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span><span>Masa ${masaNo}${salon ? " (" + salon + ")" : ""}</span></div>
+  <div class="cizgi"></div>
+  <div class="sat"><span>Adına</span><span>${esc(adina)}</span></div>
+  <div class="sat"><span>Yapan</span><span>${esc(yapan)}</span></div>
+  <div class="cizgi"></div>
+  <div class="sat"><span>${esc(k.ad)}</span><span>${para(k.tutar)}</span></div>
+  ${k.urunler && k.urunler.length ? `<div class="alt">${esc(k.urunler.join(", "))}</div>` : ""}
+  <div class="cizgi"></div>
+  <div class="buyuk"><span>TOPLAM</span><span>${para(k.tutar)} ₺</span></div>
+  <div class="cizgi"></div>
+  <div class="orta alt">Ramiz Köfte · Batman</div>
+  <script>window.onload=function(){setTimeout(function(){window.print();},350);};<\/script>
+  </body></html>`;
+
+  const w = window.open("", "_blank", "width=420,height=700");
   if (!w) { alert("Açılır pencere engellendi."); return; }
   w.document.open(); w.document.write(html); w.document.close();
 };
