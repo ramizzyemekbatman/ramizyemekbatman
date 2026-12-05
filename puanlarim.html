@@ -33,15 +33,20 @@
   .satir .p{color:var(--altin);font-weight:700}
   .not{color:#666;font-size:11.5px;line-height:1.5;text-align:center;margin-top:16px}
 
-  .kosullar{margin-top:26px}
-  .kos-baslik{font-size:12px;letter-spacing:.16em;color:var(--altin);font-weight:800;margin-bottom:16px;text-align:center}
-  .kos-madde{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #222;align-items:flex-start}
-  .kos-madde:last-of-type{border-bottom:none}
-  .kos-no{flex:0 0 26px;height:26px;border-radius:50%;background:#2b2410;border:1px solid #4a3f18;color:var(--altin);
-    font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
-  .kos-madde b{font-size:13.5px;color:#f0dfae;display:block;margin-bottom:3px}
-  .kos-madde p{margin:0;font-size:12px;color:#9a9a9a;line-height:1.6}
-  .kos-alt{text-align:center;font-size:10.5px;color:#666;margin-top:14px;letter-spacing:.06em}
+  /* ===== KULLANIM KOŞULLARI ===== */
+  .kosullar{margin-top:26px;padding:26px 22px}
+  .kos-ust{text-align:center;border-bottom:1px solid #2a2a2a;padding-bottom:16px;margin-bottom:16px}
+  .kos-ust-baslik{font-size:10.5px;letter-spacing:.34em;color:#8a8579;font-weight:800}
+  .kos-ust-alt{font-size:16px;letter-spacing:.12em;color:var(--altin);font-weight:900;margin-top:6px}
+  .kos-giris{font-size:11.5px;color:#8f8f8f;line-height:1.75;text-align:justify;margin:0 0 18px}
+  .kos-list{display:flex;flex-direction:column;gap:14px}
+  .kos-madde{background:#131313;border:1px solid #232323;border-left:2px solid #c9a227;border-radius:0 10px 10px 0;padding:13px 15px}
+  .kos-bas{display:flex;align-items:center;gap:9px;margin-bottom:6px;flex-wrap:wrap}
+  .kos-no{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:#c9a227;font-weight:800;background:#241e0c;border:1px solid #3d3312;border-radius:5px;padding:3px 7px}
+  .kos-bas b{font-size:13px;color:#f0dfae;letter-spacing:.01em}
+  .kos-madde p{margin:0;font-size:11.5px;color:#9a9a9a;line-height:1.75;text-align:justify}
+  .kos-madde p b{color:#ddd;font-weight:700}
+  .kos-alt{text-align:center;font-size:10px;color:#5f5f5f;margin-top:20px;line-height:1.8;letter-spacing:.05em;border-top:1px solid #222;padding-top:14px}
   .sira{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;margin-bottom:6px;background:#111;border:1px solid #1e1e1e;font-size:13.5px}
   .sira .no{width:26px;color:#888;font-weight:700}
   .sira .p{flex:1;color:#ddd;font-weight:600}
@@ -67,53 +72,85 @@
   <div id="sonuc"></div>
 
   <div class="kart kosullar">
-    <div class="kos-baslik">📋 KULLANIM KOŞULLARI</div>
-
-    <div class="kos-madde">
-      <span class="kos-no">1</span>
-      <div>
-        <b>%10 puan</b>
-        <p>Yaptığınız her alışverişin tutarının <b>%10'u</b> puan olarak hesabınıza eklenir.</p>
-      </div>
+    <div class="kos-ust">
+      <div class="kos-ust-baslik">SADAKAT PROGRAMI</div>
+      <div class="kos-ust-alt">KULLANIM KOŞULLARI</div>
     </div>
 
-    <div class="kos-madde">
-      <span class="kos-no">2</span>
-      <div>
-        <b>Sadece kendi alışverişiniz</b>
-        <p>Puan, yalnızca <b>kendi yaptığınız alışveriş</b> için geçerlidir.
-        Başka biri adına puan kaydı yapılamaz, puan devredilemez.</p>
+    <p class="kos-giris">
+      Aşağıdaki koşullar, Ramiz Köfte Batman sadakat (puan) programına katılan
+      tüm müşteriler için geçerlidir. Programı kullanmaya devam etmeniz,
+      bu koşulları kabul ettiğiniz anlamına gelir.
+    </p>
+
+    <div class="kos-list">
+
+      <div class="kos-madde">
+        <div class="kos-bas">
+          <span class="kos-no">Madde 1</span>
+          <b>Puan Kazanımı</b>
+        </div>
+        <p>Gerçekleştirilen her alışveriş tutarının <b>%10'u</b>, müşteri hesabına puan olarak tanımlanır.
+        Puan kazanımı yalnızca ödemesi tamamlanmış siparişler için geçerlidir; iptal edilen veya
+        ikrama dönüştürülen ürünler puan kapsamı dışındadır.</p>
       </div>
+
+      <div class="kos-madde">
+        <div class="kos-bas">
+          <span class="kos-no">Madde 2</span>
+          <b>Kişiye Özellik ve Devredilemezlik</b>
+        </div>
+        <p>Puanlar yalnızca alışverişi gerçekleştiren müşteriye aittir.
+        Puanlar üçüncü kişilere <b>devredilemez</b>, başka bir müşteri adına kayıt oluşturulamaz
+        ve puanlar nakde çevrilemez.</p>
+      </div>
+
+      <div class="kos-madde">
+        <div class="kos-bas">
+          <span class="kos-no">Madde 3</span>
+          <b>Geçerlilik Süresi</b>
+        </div>
+        <p>Puanlar, kazanıldıkları tarihten itibaren <b>30 (otuz) gün</b> süreyle geçerlidir.
+        Süresi dolan puanlar otomatik olarak silinir; silinen puanların iadesi veya
+        nakde dönüştürülmesi talep edilemez.</p>
+      </div>
+
+      <div class="kos-madde">
+        <div class="kos-bas">
+          <span class="kos-no">Madde 4</span>
+          <b>Gizlilik ve Sıralama</b>
+        </div>
+        <p>Sıralama ekranında <b>yalnızca puan tutarları</b> gösterilir.
+        Müşterilerin ad, kod, çalıştığı yer veya benzeri kimlik bilgileri üçüncü kişilerle
+        paylaşılmaz. Her müşteri yalnızca kendi bilgilerini görüntüleyebilir.</p>
+      </div>
+
+      <div class="kos-madde">
+        <div class="kos-bas">
+          <span class="kos-no">Madde 5</span>
+          <b>Kod Güvenliği</b>
+        </div>
+        <p>Müşteriye özel <b>6 haneli kod</b> kişiye özeldir. Kodun üçüncü kişilerle paylaşılması
+        hâlinde doğabilecek işlem ve kayıplardan müşteri sorumludur. Kodun kaybolması veya
+        unutulması durumunda işletmeye başvurulmalıdır.</p>
+      </div>
+
+      <div class="kos-madde">
+        <div class="kos-bas">
+          <span class="kos-no">Madde 6</span>
+          <b>Değişiklik Hakkı</b>
+        </div>
+        <p>Ramiz Köfte Batman, sadakat programının koşullarını, puan oranını ve kampanya
+        detaylarını önceden bildirimde bulunmaksızın değiştirme veya programı sona erdirme
+        hakkını saklı tutar.</p>
+      </div>
+
     </div>
 
-    <div class="kos-madde">
-      <span class="kos-no">3</span>
-      <div>
-        <b>30 gün geçerli</b>
-        <p>Puanlar <b>30 gün</b> (içinde bulunduğumuz ay) geçerlidir.
-        Süresi dolan puanlar kendiliğinden silinir.</p>
-      </div>
+    <div class="kos-alt">
+      Son güncelleme: Aralık 2026<br>
+      Ramiz Köfte · Batman
     </div>
-
-    <div class="kos-madde">
-      <span class="kos-no">4</span>
-      <div>
-        <b>Sıralamada sadece puanlar</b>
-        <p>Sıralama listesinde <b>yalnızca puanlar</b> görünür.
-        Kimse başka bir müşterinin adını, kodunu veya bilgisini göremez.</p>
-      </div>
-    </div>
-
-    <div class="kos-madde">
-      <span class="kos-no">5</span>
-      <div>
-        <b>Kod gizliliği</b>
-        <p>6 haneli kodunuzu <b>kimseyle paylaşmayın</b>.
-        Kodunuzla yapılan işlemler size ait sayılır.</p>
-      </div>
-    </div>
-
-    <div class="kos-alt">Ramiz Köfte · Batman · Puan sistemi</div>
   </div>
 </div>
 
