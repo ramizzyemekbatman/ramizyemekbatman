@@ -100,6 +100,43 @@
 <body>
 
 <script>
+  /* ===== CANLI BAĞLANTI: kopukluk olmasın ===== */
+  (function () {
+    var bar = document.createElement("div");
+    bar.id = "canliBar";
+    bar.style.cssText = "display:none;position:fixed;left:0;right:0;bottom:0;z-index:99999;padding:9px 14px;text-align:center;font:700 12.5px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;";
+    document.addEventListener("DOMContentLoaded", function () { document.body.appendChild(bar); });
+
+    function goster(metin, tip) {
+      bar.textContent = metin;
+      bar.style.display = "block";
+      bar.style.background = tip === "ok" ? "#11291c" : (tip === "uyari" ? "#3a3212" : "#2b2410");
+      bar.style.color = tip === "ok" ? "#9fe0b8" : (tip === "uyari" ? "#f0dfae" : "#ffffff");
+    }
+    function gizle() { bar.style.display = "none"; }
+
+    window.addEventListener("offline", function () {
+      goster("📴 İnternet bağlantısı yok — son veriler gösteriliyor", "uyari");
+    });
+
+    window.addEventListener("online", function () {
+      goster("🔄 Bağlantı geri geldi — güncelleniyor…", "ok");
+      setTimeout(function () { location.reload(); }, 900);
+    });
+
+    // uygulama arka plandan dönünce verileri tazele
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) return;
+      try { if (typeof siparisOzetCiz === "function") siparisOzetCiz(); } catch (e) {}
+      try { if (typeof siparisTablosuCiz === "function") siparisTablosuCiz(); } catch (e) {}
+      try { if (typeof spCiz === "function") spCiz(); } catch (e) {}
+      try { if (typeof bildirimleriCiz === "function") bildirimleriCiz(); } catch (e) {}
+      gizle();
+    });
+
+    setTimeout(gizle, 4000);
+  })();
+
   setTimeout(function () {
     if (typeof window.girisYap !== "function") {
       var el = document.getElementById("giris-hata");
@@ -142,12 +179,11 @@
     }
   })();
 
-  /* Service worker — sadece yönetici paneli; her açılışta güncelleme kontrolü */
-  if ("serviceWorker" in navigator) {
+  /* Service worker — sadece yönetici paneli; her açılışta güncelleme kontrolü */  if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw-admin.js", { scope: "./", updateViaCache: "none" })
       .then(function (reg) {
         reg.update().catch(function () {});
-        setInterval(function () { reg.update().catch(function () {}); }, 60 * 60 * 1000);
+        setInterval(function () { reg.update().catch(function () {}); }, 5 * 60 * 1000);
       })
       .catch(function () { /* sessiz geç */ });
 
