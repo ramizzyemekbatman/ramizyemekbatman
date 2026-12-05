@@ -1047,6 +1047,9 @@ function girisFormuGoster(mesaj) {
 
 let sessizDenemeYapildi = false;
 
+/* Oturum her zaman cihazda kalsın */
+setPersistence(auth, browserLocalPersistence).catch(function () {});
+
 onAuthStateChanged(auth, async (user) => {
   if (user) {
     await rolYukle(user);
@@ -1066,13 +1069,25 @@ onAuthStateChanged(auth, async (user) => {
   const kayit = authOku();
   if (kayit && !sessizDenemeYapildi) {
     sessizDenemeYapildi = true;
+
+    // form yerine "giriş yapılıyor" göster (ekran zıplamasın)
+    const h = document.getElementById("giris-hata");
+    if (h) h.textContent = "Giriş yapılıyor…";
+
     try {
       await setPersistence(auth, browserLocalPersistence);
       await signInWithEmailAndPassword(auth, kayit.e, kayit.p);
       return;   // onAuthStateChanged tekrar tetiklenir
     } catch (e) {
-      authSil();
-      sessizDenemeYapildi = false;
+      const kod = (e && e.code) || "";
+      const kaliciHata = ["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found", "auth/user-disabled", "auth/invalid-email"].includes(kod);
+      if (kaliciHata) {
+        authSil();          // şifre gerçekten değişmiş → bilgileri temizle
+        sessizDenemeYapildi = false;
+      } else {
+        // internet/geçici hata → bilgileri KORU, bir sonraki açılışta tekrar dene
+        sessizDenemeYapildi = false;
+      }
     }
   }
 
@@ -2875,7 +2890,6 @@ window.msKaydet = async function () {
     });
     alert(`Masa ${masaObj.no} için sipariş eklendi · ${toplam.toLocaleString("tr-TR")} ₺`);
     msKapat();
-    garsonCikis();
   } catch (e) {
     alert("Sipariş eklenemedi: " + e.message);
   }
@@ -3401,7 +3415,6 @@ window.sdOnayla = async function () {
     sdBekleyenCiz();
     sdCiz();
     sdSiparisFisi(eklenecekler);
-    garsonCikis();
   } catch (e) {
     alert("Sipariş kaydedilemedi: " + e.message);
   }
