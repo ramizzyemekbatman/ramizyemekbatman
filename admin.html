@@ -186,7 +186,6 @@
 <nav class="admin-nav">
   <button id="sekme-ana" onclick="sekmeAc('ana')" title="Ana ekran">🏠</button>
   <button id="sekme-siparis" class="aktif" onclick="sekmeAc('siparis')">Siparişler</button>
-  <button id="ofis-btn" onclick="ofisAc()">🏢 Ofis</button>
 
   <div id="ofis-nav" style="display:none;gap:10px;flex-wrap:wrap;align-items:center;">
     <button id="sekme-ciro" onclick="sekmeAc('ciro')">💰 Ciro</button>
@@ -201,13 +200,13 @@
     <button id="sekme-garson" onclick="sekmeAc('garson')">👨‍🍳 Personel</button>
     <button id="sekme-gecmis" onclick="sekmeAc('gecmis')">📜 İşlem Geçmişi</button>
     <button id="sekme-tema" onclick="sekmeAc('tema')">🎨 Tema</button>
+    <button id="siparis-acma-btn" onclick="siparisAlimToggle()" style="color:#9fe0b8;">🟢 Sipariş Alımı AÇIK</button>
     <a href="index.html" style="color:#c9a227;text-decoration:none;font-size:14px;white-space:nowrap;">← Siteye Dön</a>
     <button onclick="ofisKilitle()" style="color:#f66;">🔒 Kilitle</button>
   </div>
   <button id="notif-btn" onclick="bildirimPanelAc()" style="position:relative;">    🔔 Bildirimler
     <span id="notif-badge" style="display:none;position:absolute;top:-7px;right:-7px;background:#a8322d;color:#fff;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:none;align-items:center;justify-content:center;padding:0 5px;">0</span>
   </button>
-  <button id="siparis-acma-btn" onclick="siparisAlimToggle()" style="color:#f66;">🔴 Sipariş Alımı KAPALI</button>
   <button onclick="cikisYap()" style="color:#f66;">Çıkış</button>
 </nav>
 
@@ -2196,13 +2195,21 @@ window.bolKaydet = async function () {
 };
 
 window.siparisDurum = async function(id, durum) {
+  if (!aktifGarson()) {
+    const ok = await garsonGiris();
+    if (!ok) return;
+  }
   await updateOrder(id, { durum });
 };
 
 /* ===== TAMAMLA → ÖDEME SEÇİMİ ===== */
 let tamamlaId = null;
 
-window.tamamlaSor = function (id) {
+window.tamamlaSor = async function (id) {
+  if (!aktifGarson()) {
+    const ok = await garsonGiris();
+    if (!ok) return;
+  }
   const s = siparisler.find(x => x.id === id);
   if (!s) return;
   tamamlaId = id;
@@ -2840,16 +2847,35 @@ function siparisKilitGuncelle() {
   const kilit = document.getElementById("sp-kilit");
   if (!sec || !kilit) return;
 
-  const personelVar = garsonlar.length > 0;
-  const kilitli = !aktifGarson();   // giriş yoksa daima kilitli
-
+  // Siparişler her zaman GÖRÜNÜR. İşlem yapmak için garson şifresi gerekir.
   [...sec.children].forEach(c => {
     if (c.id === "sp-kilit") return;
-    c.style.display = kilitli ? "none" : "";
+    c.style.display = "";
   });
 
-  kilit.style.display = kilitli ? "block" : "none";
-  if (kilitli) kilit.innerHTML = personelVar ? SP_KILIT_HTML : SP_KILIT_PERSONEL_YOK;
+  const g = aktifGarson();
+  if (g) {
+    kilit.style.display = "none";
+    kilit.innerHTML = "";
+    return;
+  }
+
+  kilit.style.display = "block";
+  kilit.style.padding = "12px 16px";
+  kilit.style.textAlign = "left";
+  kilit.innerHTML = garsonlar.length
+    ? `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <span style="font-size:20px;">👁️</span>
+        <span style="flex:1;font-size:12.5px;color:#bbb;line-height:1.5;">
+          <b style="color:#f0dfae;">Görüntüleme modu</b> — siparişleri görüyorsunuz.
+          İşlem yapmak (hazırla / tamamla / ürün ekle) için şifre gerekir.
+        </span>
+        <button onclick="garsonGiris()" style="background:var(--altin);color:#000;border:none;padding:10px 16px;border-radius:9px;font-weight:800;cursor:pointer;font-family:inherit;font-size:12.5px;white-space:nowrap;">👤 Garson Girişi</button>
+      </div>`
+    : `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <span style="font-size:20px;">👨‍🍳</span>
+        <span style="flex:1;font-size:12.5px;color:#bbb;">Henüz personel tanımlı değil. Ofis → 👨‍🍳 Personel bölümünden ekleyin.</span>
+      </div>`;
 }
 
 window.garsonGiris = async function () {
