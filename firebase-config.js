@@ -11,7 +11,7 @@ import {
   getStorage, ref, uploadString, deleteObject, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
 import {
-  getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
+  getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged,
   setPersistence, browserSessionPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
@@ -442,7 +442,7 @@ export {
   db, storage, auth, COLLECTIONS, DEFAULT_ADMIN_PASSWORD,
 
   // Auth (admin girişi)
-  signInWithEmailAndPassword, signOut, onAuthStateChanged,
+  signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged,
   setPersistence, browserSessionPersistence, browserLocalPersistence,
 
   // Storage
