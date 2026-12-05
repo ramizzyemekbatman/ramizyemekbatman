@@ -3423,10 +3423,14 @@ window.ikramDetay = function (kim) {
           <div style="font-size:11.5px;color:#888;margin-top:2px;">
             Masa ${k.masaNo} · ${new Date(k.tarih).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
           </div>
-          <div style="font-size:11px;color:#6a6a6a;margin-top:2px;">
-            ${k.kime ? `👤 Yaptı: ${esc(k.kim)} → ${esc(k.kime)} adına` : `👤 ${esc(k.kim)}`}
-            ${k.urunler && k.urunler.length ? "<br>" + esc(k.urunler.slice(0, 8).join(", ")) : ""}
+          <div style="font-size:11.5px;color:#9a9a9a;margin-top:3px;">
+            👤 Yaptı: <b style="color:#ccc;">${esc(k.kim)}</b>
           </div>
+          <div style="font-size:11.5px;margin-top:2px;color:${k.kime ? "#9fe0b8" : "#f0a"};">
+            🎯 Adına: <b>${k.kime ? esc(k.kime) : "belirtilmemiş"}</b>
+            ${k.kime ? "" : `<button onclick="ikramKimeAta('${k.orderId}', ${k.tarih})" style="margin-left:6px;background:#3a3212;color:#f0dfae;border:none;padding:4px 8px;border-radius:6px;cursor:pointer;font-family:inherit;font-size:10.5px;">Kimin adına?</button>`}
+          </div>
+          ${k.urunler && k.urunler.length ? `<div style="font-size:10.5px;color:#6a6a6a;margin-top:2px;">${esc(k.urunler.slice(0, 8).join(", "))}</div>` : ""}
         </div>
         <div style="display:flex;align-items:center;gap:10px;white-space:nowrap;">
           <b style="color:#c9a227;">${k.tutar.toLocaleString("tr-TR")} ₺</b>
@@ -3511,6 +3515,27 @@ window.ikKimeOnayla = function () {
 window.ikKimeVazgec = function () {
   document.getElementById("ik-modal").style.display = "none";
   if (ikCoz) { ikCoz(null); ikCoz = null; }
+};
+
+window.ikramKimeAta = async function (orderId, tarih) {
+  if (!await sifreSor("Kimin adına atama")) return;
+  const ad = await ikramKimeSor();
+  if (!ad) return;
+
+  const s = siparisler.find(x => x.id === orderId);
+  if (!s) return;
+
+  const yeni = (s.islemler || []).map(i =>
+    (i.tip === "ikram" && Number(i.tarih) === Number(tarih)) ? { ...i, kime: ad } : i
+  );
+
+  try {
+    await updateOrder(orderId, { islemler: yeni });
+    ikramCiz();
+    ikramDetay(ad);
+  } catch (e) {
+    alert("Atanamadı: " + e.message);
+  }
 };
 
 /* ===== BİLDİRİMLER ===== */
