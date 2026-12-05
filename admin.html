@@ -326,7 +326,7 @@
   <div id="takvim-ozet" style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px;"></div>
 
   <table>
-    <thead><tr><th>Saat</th><th>Masa</th><th>Ürünler</th><th>Tutar</th><th>Durum</th></tr></thead>
+    <thead><tr><th>Saat</th><th>Masa</th><th>Ürünler</th><th>Tutar</th><th>Durum</th><th>İşlem</th></tr></thead>
     <tbody id="takvim-tablo-body"></tbody>
   </table>
 </div>
@@ -2106,7 +2106,7 @@ function takvimCiz() {
   const tbody = document.getElementById("takvim-tablo-body");
   if (!tbody) return;
   if (!gunluk.length) {
-    tbody.innerHTML = `<tr><td colspan="5" style="color:#888;">Bu günde sipariş yok.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="color:#888;">Bu günde sipariş yok.</td></tr>`;
     return;
   }
   tbody.innerHTML = gunluk.slice()
@@ -2120,9 +2120,21 @@ function takvimCiz() {
         <td>${urunler}</td>
         <td>${tutar(s)} ₺</td>
         <td>${s.durum || "beklemede"}</td>
+        <td><button onclick="takvimSiparisSil('${s.id}')" style="background:#3a1a1a;color:#ff8a80;border:none;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11.5px;">🗑 Sil</button></td>
       </tr>`;
     }).join("");
 }
+
+window.takvimSiparisSil = async function (id) {
+  if (!await sifreSor("Sipariş silme")) return;
+  if (!confirm("Bu sipariş kaydı tamamen silinsin mi?\n(Geri alınamaz)")) return;
+  try {
+    await deleteOrder(id);
+    takvimCiz();
+  } catch (e) {
+    alert("Silinemedi: " + e.message);
+  }
+};
 
 const takvimInput = document.getElementById("takvim-tarih");
 if (takvimInput) {
