@@ -39,6 +39,13 @@
   .hata{color:#f66;font-size:13px;text-align:center;margin-top:10px;min-height:16px}
   #rapor{display:none}
   .dipnot{color:#666;font-size:11.5px;text-align:center;margin-top:18px;line-height:1.5}
+    .aylik-tablo{width:100%;border-collapse:collapse;font-size:13.5px}
+    .aylik-tablo th{background:#0f0f0f;color:#888;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:10px;text-align:left}
+    .aylik-tablo td{padding:11px 10px;border-top:1px solid #222;white-space:nowrap}
+    .aylik-tablo tr.buay td{background:#1a1608;color:#f2e0ad;font-weight:700}
+    .degisim-arti{color:#7bd88f;font-weight:800}
+    .degisim-eksi{color:#ff8a80;font-weight:800}
+    .degisim-esit{color:#888;font-weight:700}
 </style>
 </head>
 <body>
@@ -113,6 +120,16 @@
         <div class="kart"><span>Sipariş</span><b id="ayAdet">0</b></div>
         <div class="kart kucuk"><span>Ortalama Sepet</span><b id="ayOrt">0 ₺</b></div>
       </div>
+    </div>
+
+    <div class="kutu">
+      <h2>Önceki Aylarla Karşılaştırma</h2>
+      <table class="aylik-tablo">
+        <thead>
+          <tr><th>Ay</th><th>Sipariş</th><th>Ciro</th><th>Ortalama</th><th>Değişim</th></tr>
+        </thead>
+        <tbody id="aylikTablo"></tbody>
+      </table>
     </div>
 
     <p class="dipnot">
@@ -252,7 +269,58 @@ function ciz() {
   if (!document.getElementById("bas").value || !document.getElementById("bit").value) {
     aralikSec("ay");
   }
+
+  aylikKarsilastir(now);
   aralikCiz();
+}
+
+/* ===== ÖNCEKİ AYLARLA KARŞILAŞTIRMA ===== */
+function aylikKarsilastir(now) {
+  const tbody = document.getElementById("aylikTablo");
+  if (!tbody) return;
+
+  const t = s => Number(s.toplam != null ? s.toplam : s.total) || 0;
+  const ayAdlari = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+  const satirlar = [];
+
+  for (let i = 0; i < 6; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const bas = d.getTime();
+    const bit = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
+    const liste = siparisler.filter(s => {
+      const x = Number(s.createdAt) || 0;
+      return x >= bas && x < bit;
+    });
+    const ciro = liste.reduce((a, s) => a + t(s), 0);
+    satirlar.push({
+      ad: ayAdlari[d.getMonth()] + " " + d.getFullYear(),
+      adet: liste.length,
+      ciro,
+      ort: liste.length ? Math.round(ciro / liste.length) : 0,
+      buAy: i === 0
+    });
+  }
+
+  tbody.innerHTML = satirlar.map((r, i) => {
+    const onceki = satirlar[i + 1];
+    let degisim = '<span class="degisim-esit">—</span>';
+    if (onceki && onceki.ciro > 0) {
+      const yuzde = Math.round(((r.ciro - onceki.ciro) / onceki.ciro) * 100);
+      if (yuzde > 0) degisim = `<span class="degisim-arti">▲ %${yuzde}</span>`;
+      else if (yuzde < 0) degisim = `<span class="degisim-eksi">▼ %${Math.abs(yuzde)}</span>`;
+      else degisim = '<span class="degisim-esit">=</span>';
+    } else if (onceki && onceki.ciro === 0 && r.ciro > 0) {
+      degisim = '<span class="degisim-arti">yeni</span>';
+    }
+
+    return `<tr class="${r.buAy ? "buay" : ""}">
+      <td>${r.ad}${r.buAy ? " · bu ay" : ""}</td>
+      <td>${r.adet}</td>
+      <td>${para(r.ciro)}</td>
+      <td>${para(r.ort)}</td>
+      <td>${degisim}</td>
+    </tr>`;
+  }).join("");
 }
 
 document.querySelectorAll(".hizli").forEach(b => {
