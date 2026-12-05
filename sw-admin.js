@@ -1,26 +1,26 @@
 /* Ramiz Köfte — Yönetici uygulaması service worker
-   Sadece admin.html kapsamında çalışır, müşteri sayfaları etkilenmez. */
-const CACHE = "ramiz-admin-v1";
+   Sadece yönetici dosyaları; müşteri sayfalarına karışmaz. */
+const CACHE = "ramiz-admin-v3";
 const VARLIKLAR = [
   "./admin.html",
+  "./rapor.html",
   "./manifest-admin.json",
   "./icon-192.png",
   "./icon-512.png",
-  "./firebase-config.js"
+  "./firebase-config.js",
+  "./tema.js"
 ];
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();
-  e.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(VARLIKLAR)).catch(() => null)
-  );
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(VARLIKLAR)).catch(() => null));
 });
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys().then((adlar) =>
-      Promise.all(adlar.filter((a) => a !== CACHE).map((a) => caches.delete(a)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then((adlar) => Promise.all(adlar.filter((a) => a !== CACHE).map((a) => caches.delete(a))))
+      .then(() => self.clients.claim())
   );
 });
 
@@ -29,13 +29,12 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   if (url.origin !== location.origin) return;
 
-  // Müşteri sayfalarına KARIŞMA — sadece yönetici varlıkları
-  const ilgili = /admin\.html|manifest-admin\.json|icon-(192|512)\.png|firebase-config\.js/.test(url.pathname);
+  const ilgili = /admin\.html|rapor\.html|manifest-admin\.json|icon-(192|512)\.png|firebase-config\.js|tema\.js/.test(url.pathname);
   if (!ilgili) return;
 
-  // Ağ önceliği: panel her zaman güncel kalsın
+  // Ağ önceliği + HTTP önbelleğini atla → her zaman güncel sürüm
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: "no-store" })
       .then((res) => {
         const kopya = res.clone();
         caches.open(CACHE).then((c) => c.put(e.request, kopya)).catch(() => {});
