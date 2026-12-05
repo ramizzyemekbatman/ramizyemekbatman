@@ -492,6 +492,23 @@
   </div>
 </div>
 
+<!-- İKRAM: KİMİN ADINA -->
+<div id="ik-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:2970;align-items:flex-start;justify-content:center;padding:18px;overflow:auto;">
+  <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:20px;width:100%;max-width:440px;margin:auto;">
+    <div style="font-size:16px;font-weight:800;color:#fff;margin-bottom:4px;">Kimin adına ikram?</div>
+    <div style="font-size:12px;color:#888;margin-bottom:14px;">Bu ikram hangi kişinin hesabına yazılsın?</div>
+
+    <div id="ik-liste" style="display:flex;flex-wrap:wrap;gap:7px;max-height:34vh;overflow:auto;margin-bottom:12px;"></div>
+
+    <input id="ik-yeni" placeholder="Yeni isim yaz…" style="width:100%;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;font-size:13px;margin-bottom:14px;" />
+
+    <div style="display:flex;gap:10px;">
+      <button onclick="ikKimeVazgec()" style="flex:1;background:transparent;color:#888;border:1px solid #333;padding:12px;border-radius:9px;cursor:pointer;font-family:inherit;">Vazgeç</button>
+      <button onclick="ikKimeOnayla()" style="flex:1;background:var(--altin);color:#000;border:none;padding:12px;border-radius:9px;font-weight:800;cursor:pointer;font-family:inherit;">Onayla</button>
+    </div>
+  </div>
+</div>
+
 <!-- PUAN İŞLE -->
 <div id="puan-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:2900;align-items:center;justify-content:center;padding:20px;">
   <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:24px 22px;width:100%;max-width:360px;">
@@ -2668,6 +2685,12 @@ window.sdTopluIslem = async function (tip) {
   }
   if (!await sifreSor(isim + " işlemi")) return;
 
+  let kime = null;
+  if (tip === "ikram") {
+    kime = await ikramKimeSor();
+    if (!kime) { alert("İkram iptal edildi — kimin adına olduğu seçilmedi."); return; }
+  }
+
   const liste = (s.urunler || s.items || []).slice();
   const secilenAdlar = [];
   let tutarToplam = 0;
@@ -2702,6 +2725,7 @@ window.sdTopluIslem = async function (tip) {
     tutar: tutarToplam,
     tarih: Date.now(),
     kim: (aktifGarson() || {}).ad || "Yönetici",
+    kime: kime || null,
     urunler: secilenAdlar.slice(0, 20)
   }];
 
@@ -3318,6 +3342,7 @@ function ikramKayitlari() {
         orderId: s.id, idx,
         tarih: Number(i.tarih) || 0,
         kim: i.kim || "Yönetici",
+        kime: i.kime || null,
         ad: i.ad || "Menü",
         tutar: Number(i.tutar) || 0,
         adet: i.adet || 1,
@@ -3353,9 +3378,10 @@ function ikramCiz() {
   const kayitlar = ikramAyKayitlari();
   const gruplar = {};
   kayitlar.forEach(k => {
-    if (!gruplar[k.kim]) gruplar[k.kim] = { kim: k.kim, adet: 0, tutar: 0 };
-    gruplar[k.kim].adet += 1;
-    gruplar[k.kim].tutar += k.tutar;
+    const anahtar = k.kime || k.kim;
+    if (!gruplar[anahtar]) gruplar[anahtar] = { kim: anahtar, adet: 0, tutar: 0 };
+    gruplar[anahtar].adet += 1;
+    gruplar[anahtar].tutar += k.tutar;
   });
 
   const satirlar = Object.values(gruplar).sort((a, b) => b.tutar - a.tutar);
@@ -3384,7 +3410,7 @@ function ikramCiz() {
 }
 
 window.ikramDetay = function (kim) {
-  const kayitlar = ikramAyKayitlari().filter(k => k.kim === kim).sort((a, b) => b.tarih - a.tarih);
+  const kayitlar = ikramAyKayitlari().filter(k => (k.kime || k.kim) === kim).sort((a, b) => b.tarih - a.tarih);
   document.getElementById("ik-detay-baslik").textContent = kim;
   document.getElementById("ik-detay-alt").textContent =
     kayitlar.length + " ikram · " + kayitlar.reduce((t, k) => t + k.tutar, 0).toLocaleString("tr-TR") + " ₺";
@@ -3396,7 +3422,10 @@ window.ikramDetay = function (kim) {
           <div style="font-size:13.5px;font-weight:700;">${esc(k.ad)}</div>
           <div style="font-size:11.5px;color:#888;margin-top:2px;">
             Masa ${k.masaNo} · ${new Date(k.tarih).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
-            ${k.urunler && k.urunler.length ? " · " + esc(k.urunler.slice(0, 6).join(", ")) : ""}
+          </div>
+          <div style="font-size:11px;color:#6a6a6a;margin-top:2px;">
+            ${k.kime ? `👤 Yaptı: ${esc(k.kim)} → ${esc(k.kime)} adına` : `👤 ${esc(k.kim)}`}
+            ${k.urunler && k.urunler.length ? "<br>" + esc(k.urunler.slice(0, 8).join(", ")) : ""}
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:10px;white-space:nowrap;">
@@ -3426,12 +3455,62 @@ window.ikramSil = async function (orderId, tarih) {
     const acik = document.getElementById("ik-detay-modal").style.display;
     if (acik === "flex") {
       const kim = document.getElementById("ik-detay-baslik").textContent;
-      if (ikramAyKayitlari().some(k => k.kim === kim)) ikramDetay(kim);
+      if (ikramAyKayitlari().some(k => (k.kime || k.kim) === kim)) ikramDetay(kim);
       else ikramDetayKapat();
     }
   } catch (e) {
     alert("Silinemedi: " + e.message);
   }
+};
+
+/* ===== İKRAM: KİMİN ADINA SORUSU ===== */
+let ikSecim = null;
+let ikCoz = null;
+
+window.ikramKimeSor = function () {
+  return new Promise(resolve => {
+    ikCoz = resolve;
+    ikSecim = null;
+
+    const isimler = [...new Set([
+      ...ikramKayitlari().map(k => k.kime).filter(Boolean),
+      ...personeller.map(p => p.ad).filter(Boolean)
+    ])].sort((a, b) => a.localeCompare(b, "tr"));
+
+    document.getElementById("ik-liste").innerHTML = isimler.length
+      ? isimler.map(ad => `
+        <button onclick="ikKimeSec(this, '${esc(ad).replace(/'/g, "\\'")}')"
+          style="background:#161616;border:1.5px solid #333;color:#ddd;border-radius:100px;padding:9px 15px;cursor:pointer;font-family:inherit;font-size:12.5px;">${esc(ad)}</button>`).join("")
+      : `<div style="color:#777;font-size:12.5px;">Henüz kayıtlı isim yok — aşağıya yaz.</div>`;
+
+    document.getElementById("ik-yeni").value = "";
+    document.getElementById("ik-modal").style.display = "flex";
+    setTimeout(() => { const e = document.getElementById("ik-yeni"); if (e) e.focus(); }, 50);
+  });
+};
+
+window.ikKimeSec = function (btn, ad) {
+  ikSecim = ad;
+  [...document.querySelectorAll("#ik-liste button")].forEach(b => {
+    b.style.background = "#161616";
+    b.style.borderColor = "#333";
+    b.style.color = "#ddd";
+  });
+  btn.style.background = "#c9a227";
+  btn.style.borderColor = "#c9a227";
+  btn.style.color = "#000";
+};
+
+window.ikKimeOnayla = function () {
+  const yeni = (document.getElementById("ik-yeni").value || "").trim();
+  const ad = yeni || ikSecim;
+  document.getElementById("ik-modal").style.display = "none";
+  if (ikCoz) { ikCoz(ad || null); ikCoz = null; }
+};
+
+window.ikKimeVazgec = function () {
+  document.getElementById("ik-modal").style.display = "none";
+  if (ikCoz) { ikCoz(null); ikCoz = null; }
 };
 
 /* ===== BİLDİRİMLER ===== */
