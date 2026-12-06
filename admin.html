@@ -241,6 +241,7 @@
     <button id="sekme-stok" onclick="sekmeAc('stok')">📦 Stok</button>
     <button id="sekme-urunrapor" onclick="sekmeAc('urunrapor')">📈 Ürün Raporu</button>
     <button id="sekme-kasa" onclick="sekmeAc('kasa')">💵 Kasa</button>
+    <button id="sekme-geri" onclick="sekmeAc('geri')">⭐ Geri Bildirim</button>
     <button id="sekme-menu" onclick="sekmeAc('menu')">Menü</button>
     <button id="sekme-kategori" onclick="sekmeAc('kategori')">Kategoriler</button>
     <button id="sekme-kampanya" onclick="sekmeAc('kampanya')">Kampanyalar</button>
@@ -866,6 +867,19 @@
   </table>
 </div>
 
+<!-- GERİ BİLDİRİM -->
+<div id="sec-geri" style="display:none;">
+  <h2>Geri Bildirimler</h2>
+  <p style="font-size:13px;color:#888;margin:0 0 14px;">
+    Müşterilerin sipariş sonrası verdiği yıldız ve yorumlar. Düşük puanlar kırmızı.
+  </p>
+  <div id="gr-ozet" style="margin-bottom:12px;font-size:13px;font-weight:700;color:#c9a227;"></div>
+  <table>
+    <thead><tr><th>Tarih</th><th>Masa</th><th>Puan</th><th>Yorum</th></tr></thead>
+    <tbody id="gr-tablo"></tbody>
+  </table>
+</div>
+
 <!-- PUAN İŞLE -->
 <div id="puan-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:2900;align-items:center;justify-content:center;padding:20px;">
   <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:24px 22px;width:100%;max-width:360px;">
@@ -1075,6 +1089,8 @@ function panelAc() {
     temaYukle();
     stokBaslat();
     kasaBaslat();
+    cagriBaslat();
+    geriBaslat();
   }
 }
 
@@ -1427,7 +1443,7 @@ window.raporAc = async function () {
 };
 
 window.sekmeAc = function(s) {
-  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok","urunrapor","kasa"].forEach(x => {
+  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok","urunrapor","kasa","geri"].forEach(x => {
     document.getElementById("sec-" + x).style.display = x === s ? "block" : "none";
     document.getElementById("sekme-" + x).classList.toggle("aktif", x === s);
   });
@@ -1441,6 +1457,7 @@ window.sekmeAc = function(s) {
   if (s === "stok") { stokBaslat(); stokCiz(); }
   if (s === "urunrapor") urunRaporCiz();
   if (s === "kasa") { kasaBaslat(); kasaCiz(); }
+  if (s === "geri") { geriBaslat(); geriCiz(); }
 };
 
 // ===== GERÇEK ZAMANLI DİNLEYİCİLER =====
@@ -5049,6 +5066,108 @@ window.kasaKaydet = async function () {
     alert("Kaydedilemedi: " + e.message);
   }
 };
+
+/* ===== GARSON ÇAĞRILARI ===== */
+let cagrilar = [];
+let cagriDinleyiciBasladi = false;
+
+function cagriBaslat() {
+  if (cagriDinleyiciBasladi) return;
+  cagriDinleyiciBasladi = true;
+
+  onSnapshot(collection(db, "cagrilar"), (snap) => {
+    cagrilar = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .filter(c => (c.durum || "bekliyor") === "bekliyor")
+      .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
+    cagriBannerCiz();
+    if (cagrilar.length) cagriSesi();
+  }, (e) => console.warn("Çağrılar okunamadı:", e.message));
+}
+
+let sonCagriSayi = 0;
+function cagriSesi() {
+  if (cagrilar.length > sonCagriSayi) {
+    try {
+      const ses = document.getElementById("bildirim-ses");
+      if (ses) { ses.volume = 1; ses.currentTime = 0; ses.play().catch(() => {}); }
+    } catch (e) {}
+  }
+  sonCagriSayi = cagrilar.length;
+}
+
+function cagriBannerCiz() {
+  let bar = document.getElementById("cagriBar");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "cagriBar";
+    bar.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:99998;display:none;gap:10px;flex-wrap:wrap;justify-content:center;padding:10px 14px;background:#a8322d;color:#fff;font:800 13px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;";
+    document.body.appendChild(bar);
+  }
+
+  if (!cagrilar.length) { bar.style.display = "none"; return; }
+
+  bar.style.display = "flex";
+  bar.innerHTML = cagrilar.slice(0, 3).map(c => {
+    const no = (c.masa && c.masa.no) || "?";
+    const salon = (c.masa && c.masa.salon) || "";
+    const dk = Math.max(0, Math.floor((Date.now() - (Number(c.createdAt) || Date.now())) / 60000));
+    return `<span style="display:inline-flex;align-items:center;gap:8px;background:rgba(0,0,0,.25);padding:6px 12px;border-radius:100px;">
+      🔔 MASA ${no}${salon ? " · " + salon : ""} — ${dk} dk
+      <button onclick="cagriGitti('${c.id}')" style="background:#fff;color:#a8322d;border:none;padding:5px 10px;border-radius:100px;font-weight:800;cursor:pointer;font-family:inherit;font-size:11.5px;">Gidiyorum</button>
+    </span>`;
+  }).join("");
+}
+
+window.cagriGitti = async function (id) {
+  try {
+    await setDoc(doc(db, "cagrilar", id), { durum: "gitti", kapandi: Date.now() }, { merge: true });
+  } catch (e) { alert("Güncellenemedi: " + e.message); }
+};
+
+/* ===== GERİ BİLDİRİMLER ===== */
+let geriBildirimler = [];
+let geriDinleyiciBasladi = false;
+
+function geriBaslat() {
+  if (geriDinleyiciBasladi) return;
+  geriDinleyiciBasladi = true;
+  onSnapshot(collection(db, "geriBildirim"), (snap) => {
+    geriBildirimler = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+    geriCiz();
+  }, (e) => console.warn("Geri bildirim okunamadı:", e.message));
+}
+
+function geriCiz() {
+  const tbody = document.getElementById("gr-tablo");
+  if (!tbody) return;
+
+  const ozet = document.getElementById("gr-ozet");
+  if (ozet) {
+    const ort = geriBildirimler.length
+      ? (geriBildirimler.reduce((t, g) => t + (Number(g.puan) || 0), 0) / geriBildirimler.length)
+      : 0;
+    ozet.textContent = geriBildirimler.length + " yorum · Ortalama " + ort.toFixed(1) + " / 5";
+  }
+
+  if (!geriBildirimler.length) {
+    tbody.innerHTML = `<tr><td colspan="4" style="color:#888;">Henüz geri bildirim yok.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = geriBildirimler.slice(0, 100).map(g => {
+    const p = Number(g.puan) || 0;
+    const yildiz = "★".repeat(p) + "☆".repeat(5 - p);
+    const renk = p <= 2 ? "#ff8a80" : (p === 3 ? "#f0dfae" : "#9fe0b8");
+    const masa = g.masa && g.masa.no ? "Masa " + g.masa.no + (g.masa.salon ? " · " + g.masa.salon : "") : "—";
+    return `<tr>
+      <td style="font-size:12px;white-space:nowrap;">${new Date(Number(g.createdAt) || Date.now()).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</td>
+      <td>${masa}</td>
+      <td style="color:${renk};font-weight:800;white-space:nowrap;">${yildiz}</td>
+      <td style="font-size:12.5px;color:#ccc;">${esc(g.yorum || "—")}</td>
+    </tr>`;
+  }).join("");
+}
 
 /* ===== BİLDİRİMLER ===== */
 let sonHatirlatma = 0;
