@@ -129,15 +129,16 @@ onSnapshot(collection(db, "menu_items"), (snap) => {
   urunleriCiz();
 });
 onSnapshot(collection(db, "kategoriler"), (snap) => {
-
-/* RAVIZ_30SN: sessiz otomatik yenileme */
-setInterval(function () {
-  try { urunleriCiz(); } catch (e) {}
-}, 30000);
-// RAVIZ_30SN_BITIS
   kategoriler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   kategoriNavCiz();
+  urunleriCiz();
 });
+
+/* RAVIZ_30SN: sessiz otomatik yenileme (30 sn) */
+setInterval(function () {
+  try { urunleriCiz(); } catch (e) {}
+  try { kategoriNavCiz(); } catch (e) {}
+}, 30000);
 </script>
 
 </body>
