@@ -723,6 +723,13 @@ if (fbGonderBtn) {
 }
 
 setTimeout(fbKontrol, 3000);
+
+/* RAVIZ_30SN: sessiz otomatik yenileme */
+setInterval(function () {
+  try { urunleriCiz(); } catch (e) {}
+  try { if (aktifKategori === "kampanyalar") kampanyaCiz(); } catch (e) {}
+  try { cagirBtnGuncelle(); } catch (e) {}
+}, 30000);
 </script>
 
 <!-- GARSON ÇAĞIR -->
