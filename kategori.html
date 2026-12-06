@@ -77,7 +77,7 @@ function sepeteEkle(urun) {
 function kategoriNavCiz() {
   const nav = document.getElementById("kategori-nav");
   nav.innerHTML = `<button class="${aktifKategori==="tumu"?"aktif":""}" data-kat="tumu">Tümü</button>`;
-  kategoriler.forEach(k => {
+  kategoriler.filter(k => k.aktif !== false).forEach(k => {
     const b = document.createElement("button");
     b.textContent = k.ad || k.name;
     b.dataset.kat = k.kod || k.id;
