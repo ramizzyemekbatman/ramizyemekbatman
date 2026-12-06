@@ -258,6 +258,14 @@ document.getElementById("siparis-btn").onclick = async () => {
     localStorage.setItem("ramiz_son_siparis", String(Date.now()));
     localStorage.setItem("ramiz_son_siparis_masa", masaNo);
     if (yeniId) localStorage.setItem("ramiz_son_siparis_id", yeniId);
+    /* 30 dk sonra geri bildirim hatırlatması için kaydet */
+    localStorage.setItem("ramiz_fb", JSON.stringify({
+      id: yeniId || null,
+      t: Date.now(),
+      masa: { salon: (masa && masa.salon) || "Salon", no: masaNo }
+    }));
+    localStorage.removeItem("ramiz_fb_verildi");
+    localStorage.removeItem("ramiz_fb_ertelendi");
     sepet = [];
     localStorage.setItem("sepet", "[]");
     sepetCiz();
