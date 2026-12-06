@@ -1841,8 +1841,9 @@ function urunTablosuCiz() {
 
   tbody.innerHTML = liste.map(u => {
     const aktif = u.aktif !== false;
+    const sec = urunSecili.has(u.id);
     return `<tr${aktif ? "" : ' style="opacity:.55;"'}>
-      <td><input type="checkbox" ${sec ? "checked" : ""} onchange="urunSec('', this.checked)" style="width:16px;height:16px;accent-color:#c9a227;cursor:pointer;" /></td>
+      <td><input type="checkbox" ${sec ? "checked" : ""} data-uid="${u.id}" onchange="urunSec(this.dataset.uid, this.checked)" style="width:16px;height:16px;accent-color:#c9a227;cursor:pointer;" /></td>
       <td><img src="${uFoto(u)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;" /></td>
       <td>${uAd(u)}</td>
       <td>${uFiyat(u)} ₺</td>
