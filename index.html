@@ -138,9 +138,20 @@ sepetBarGuncelle();
 function sepeteEkle(urun) {
   const mevcut = sepet.find(u => u.id === urun.id && !u.kampanya);
   if (mevcut) mevcut.adet = (mevcut.adet || 1) + 1;
-  else sepet.push({ id: urun.id, ad: urun.name, fiyat: urun.price, adet: 1 });
+  else sepet.push({ id: urun.id, ad: urun.name || urun.ad, fiyat: satisFiyat(urun), adet: 1 });
   localStorage.setItem("sepet", JSON.stringify(sepet));
   sepetBarGuncelle();
+}
+
+/* İndirimli satış fiyatı */
+function satisFiyat(u) {
+  const liste = Number(u.price != null ? u.price : u.fiyat) || 0;
+  const ind = u.indirim;
+  if (!ind || !ind.deger) return liste;
+  const satis = ind.tip === "tutar"
+    ? liste - Number(ind.deger)
+    : liste - (liste * Number(ind.deger) / 100);
+  return Math.max(0, Math.round(satis * 100) / 100);
 }
 
 const kategoriNav = document.getElementById("kategori-nav");
@@ -198,13 +209,20 @@ function urunleriCiz() {
   grid.innerHTML = filtre.map(u => {
     const a = alan(u);
     const tukendi = stokBittiMi(u.id);
+    const satis = satisFiyat(u);
+    const indirimVar = satis < a.fiyat;
     return `
     <div class="urun-karti" ${tukendi ? 'style="opacity:.55;"' : ""}>
       <div class="urun-gorsel-alan"><img src="${a.foto}" alt="${a.ad}" loading="lazy" /></div>
       <div class="urun-icerik">
         <div class="urun-ust">
           <h3 class="urun-ad">${a.ad}</h3>
-          <span class="urun-fiyat">${a.fiyat} ₺</span>
+          <span class="urun-fiyat">
+            ${indirimVar
+              ? `<span style="font-size:11px;color:#888;text-decoration:line-through;display:block;">${a.fiyat.toLocaleString("tr-TR")} ₺</span>
+                 <span style="color:#ff6b6b;">${satis.toLocaleString("tr-TR")} ₺</span>`
+              : `${a.fiyat.toLocaleString("tr-TR")} ₺`}
+          </span>
         </div>
         <p class="urun-aciklama">${a.aciklama}</p>
         <button class="urun-ekle-btn" data-id="${u.id}" ${tukendi ? "disabled" : ""}
