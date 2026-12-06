@@ -314,7 +314,7 @@
     <button type="button" id="k-iptal-btn" class="iptal" style="display:none;" onclick="kategoriIptal()">İptal</button>
   </form>
   <table>
-    <thead><tr><th>Kategori</th><th>Kod</th><th>Sıra</th><th>Ürün</th><th>İşlem</th></tr></thead>
+    <thead><tr><th>Kategori</th><th>Kod</th><th>Sıra</th><th>Ürün</th><th>Durum</th><th>İşlem</th></tr></thead>
     <tbody id="kategori-tablo-body"></tbody>
   </table>
 </div>
@@ -1708,8 +1708,8 @@ function slugYap(metin) {
 
 function kategoriListesi() {
   const liste = (kategoriler && kategoriler.length)
-    ? kategoriler.map(k => ({ id: k.id, kod: k.kod || k.id, ad: k.ad, sira: Number(k.sira) || 0 }))
-    : KATEGORILER.map(k => ({ id: k.id, kod: k.id, ad: k.ad, sira: 0 }));
+    ? kategoriler.map(k => ({ id: k.id, kod: k.kod || k.id, ad: k.ad, sira: Number(k.sira) || 0, aktif: k.aktif !== false }))
+    : KATEGORILER.map(k => ({ id: k.id, kod: k.id, ad: k.ad, sira: 0, aktif: true }));
   return liste.sort((a, b) => a.sira - b.sira || a.ad.localeCompare(b.ad, 'tr'));
 }
 
@@ -1785,7 +1785,7 @@ function kategoriTablosuCiz() {
   if (!tbody) return;
   const liste = kategoriListesi();
   if (!liste.length) {
-    tbody.innerHTML = `<tr><td colspan="5" style="color:#888;">Henüz kategori yok.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="color:#888;">Henüz kategori yok.</td></tr>`;
     return;
   }
   tbody.innerHTML = liste.map(k => {
@@ -1795,13 +1795,26 @@ function kategoriTablosuCiz() {
       <td>${k.kod}</td>
       <td>${k.sira}</td>
       <td>${adet}</td>
+      <td>${k.aktif === false ? "🔴 Pasif" : "🟢 Aktif"}</td>
       <td>
         <button onclick="kategoriDuzenle('${k.id}')">✏️ Düzenle</button>
+        <button onclick="kategoriPasifYap('${k.id}')">${k.aktif === false ? "Aktife Al" : "Pasife Al"}</button>
         <button onclick="kategoriSil('${k.id}')">Sil</button>
       </td>
     </tr>`;
   }).join("");
 }
+
+window.kategoriPasifYap = async function (id) {
+  const k = kategoriListesi().find(x => x.id === id);
+  if (!k) return;
+  if (!await sifreSor(k.aktif === false ? "Kategoriyi açma" : "Kategoriyi kapatma")) return;
+  try {
+    await setDoc(doc(db, "kategoriler", id), { aktif: k.aktif === false }, { merge: true });
+  } catch (e) {
+    alert("Değiştirilemedi: " + e.message);
+  }
+};
 
 window.kategoriSil = async function (id) {
   const k = kategoriListesi().find(x => x.id === id);
