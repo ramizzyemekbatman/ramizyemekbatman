@@ -238,6 +238,7 @@
     <button id="sekme-ciro" onclick="sekmeAc('ciro')">💰 Ciro</button>
     <button id="sekme-arsiv" onclick="sekmeAc('arsiv')">📦 Tamamlananlar</button>
     <button id="sekme-ikram" onclick="sekmeAc('ikram')">🎁 İkramlar</button>
+    <button id="sekme-stok" onclick="sekmeAc('stok')">📦 Stok</button>
     <button id="sekme-menu" onclick="sekmeAc('menu')">Menü</button>
     <button id="sekme-kategori" onclick="sekmeAc('kategori')">Kategoriler</button>
     <button id="sekme-kampanya" onclick="sekmeAc('kampanya')">Kampanyalar</button>
@@ -731,6 +732,40 @@
   </div>
 </div>
 
+<!-- STOK -->
+<div id="sec-stok" style="display:none;">
+  <h2>Stok Takibi</h2>
+  <p style="font-size:13px;color:#888;margin:0 0 14px;">
+    Malzeme ve ürün stoklarını takip et. Kritik seviyenin altına düşenler kırmızı görünür.
+  </p>
+
+  <div class="form-kutu" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:10px;align-items:center;">
+    <input id="st-ad" placeholder="Malzeme adı (örn. Kıyma)" style="flex:2 1 180px;" />
+    <select id="st-birim" style="flex:1 1 110px;">
+      <option value="Adet">Adet</option>
+      <option value="Kg">Kg</option>
+      <option value="Litre">Litre</option>
+      <option value="Paket">Paket</option>
+      <option value="Koli">Koli</option>
+      <option value="Porsiyon">Porsiyon</option>
+    </select>
+    <input id="st-miktar" type="number" min="0" step="0.01" placeholder="Miktar" style="flex:1 1 100px;" />
+    <input id="st-kritik" type="number" min="0" step="0.01" placeholder="Kritik seviye" style="flex:1 1 120px;" />
+    <button type="button" onclick="stokEkle()" style="flex:0 0 auto;">+ Ekle</button>
+  </div>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+    <input id="st-ara" placeholder="Stokta ara…" oninput="stokCiz()"
+      style="flex:1 1 220px;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;font-size:13px;" />
+    <span id="st-ozet" style="color:#c9a227;font-size:13px;font-weight:700;"></span>
+  </div>
+
+  <table>
+    <thead><tr><th>Malzeme</th><th>Miktar</th><th>Kritik</th><th>Durum</th><th>İşlem</th></tr></thead>
+    <tbody id="st-tablo"></tbody>
+  </table>
+</div>
+
 <!-- PUAN İŞLE -->
 <div id="puan-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:2900;align-items:center;justify-content:center;padding:20px;">
   <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:24px 22px;width:100%;max-width:360px;">
@@ -938,6 +973,7 @@ function panelAc() {
     silmeSifresiniYukle();
     siparisAlimYukle();
     temaYukle();
+    stokBaslat();
   }
 }
 
@@ -1290,7 +1326,7 @@ window.raporAc = async function () {
 };
 
 window.sekmeAc = function(s) {
-  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram"].forEach(x => {
+  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok"].forEach(x => {
     document.getElementById("sec-" + x).style.display = x === s ? "block" : "none";
     document.getElementById("sekme-" + x).classList.toggle("aktif", x === s);
   });
@@ -1301,6 +1337,7 @@ window.sekmeAc = function(s) {
   if (s === "ciro") { ciroGosterAy = new Date(ciroTarih); ciroOzetCiz(); }
   if (s === "arsiv") { arsGosterAy = new Date(arsTarih); arsCiz(); }
   if (s === "ikram") ikramCiz();
+  if (s === "stok") { stokBaslat(); stokCiz(); }
 };
 
 // ===== GERÇEK ZAMANLI DİNLEYİCİLER =====
@@ -4255,6 +4292,124 @@ window.ikramTekYazdir = function (orderId, tarih) {
   if (!w) { alert("Açılır pencere engellendi."); return; }
   w.document.open(); w.document.write(html); w.document.close();
 };
+
+/* ===== STOK TAKİBİ ===== */
+let stoklar = [];
+let stokDinleyiciBasladi = false;
+
+function stokBaslat() {
+  if (stokDinleyiciBasladi) return;
+  stokDinleyiciBasladi = true;
+  onSnapshot(doc(db, "users", "_stok"), (snap) => {
+    stoklar = (snap.exists() && Array.isArray(snap.data().items)) ? snap.data().items : [];
+    stokCiz();
+  }, (err) => {
+    console.warn("Stok okunamadı:", err.message);
+  });
+}
+
+async function stokKaydet() {
+  await setDoc(doc(db, "users", "_stok"), { items: stoklar, guncelleme: Date.now() }, { merge: true });
+}
+
+window.stokEkle = async function () {
+  const ad = (document.getElementById("st-ad").value || "").trim();
+  const birim = document.getElementById("st-birim").value || "Adet";
+  const miktar = Number(document.getElementById("st-miktar").value) || 0;
+  const kritik = Number(document.getElementById("st-kritik").value) || 0;
+
+  if (!ad) { alert("Malzeme adı girin."); return; }
+  if (stoklar.some(s => s.ad.toLowerCase() === ad.toLowerCase())) {
+    alert("Bu malzeme stokta zaten var.");
+    return;
+  }
+
+  stoklar.push({
+    id: "st_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+    ad, birim, miktar, kritik
+  });
+
+  try {
+    await stokKaydet();
+    document.getElementById("st-ad").value = "";
+    document.getElementById("st-miktar").value = "";
+    document.getElementById("st-kritik").value = "";
+    document.getElementById("st-ad").focus();
+  } catch (e) {
+    alert("Eklenemedi: " + e.message);
+  }
+};
+
+window.stokHareket = async function (id, yon) {
+  const s = stoklar.find(x => x.id === id);
+  if (!s) return;
+
+  const cevap = prompt(
+    `${s.ad} — ${yon > 0 ? "GİRİŞ" : "ÇIKIŞ"} miktarı (${s.birim}):\nMevcut: ${s.miktar} ${s.birim}`,
+    "1"
+  );
+  if (cevap === null) return;
+
+  const miktar = Number(String(cevap).replace(",", "."));
+  if (!miktar || miktar <= 0) { alert("Geçerli bir miktar girin."); return; }
+
+  s.miktar = Number((yon > 0 ? s.miktar + miktar : s.miktar - miktar).toFixed(2));
+  if (s.miktar < 0) s.miktar = 0;
+
+  try { await stokKaydet(); }
+  catch (e) { alert("Güncellenemedi: " + e.message); }
+};
+
+window.stokSil = async function (id) {
+  const s = stoklar.find(x => x.id === id);
+  if (!s) return;
+  if (!await sifreSor("Stok silme")) return;
+  if (!confirm(`"${s.ad}" stoktan silinsin mi?`)) return;
+
+  stoklar = stoklar.filter(x => x.id !== id);
+  try { await stokKaydet(); }
+  catch (e) { alert("Silinemedi: " + e.message); }
+};
+
+function stokCiz() {
+  const tbody = document.getElementById("st-tablo");
+  if (!tbody) return;
+
+  const ara = (document.getElementById("st-ara")?.value || "").trim().toLowerCase();
+  let liste = stoklar.slice();
+  if (ara) liste = liste.filter(s => String(s.ad).toLowerCase().includes(ara));
+
+  const kritikAlt = stoklar.filter(s => Number(s.miktar) <= Number(s.kritik)).length;
+  const ozet = document.getElementById("st-ozet");
+  if (ozet) ozet.textContent = stoklar.length + " kalem · " + kritikAlt + " kritik";
+
+  if (!liste.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="color:#888;">Kayıt yok. Yukarıdan malzeme ekleyin.</td></tr>`;
+    return;
+  }
+
+  liste.sort((a, b) => String(a.ad).localeCompare(String(b.ad), "tr"));
+
+  tbody.innerHTML = liste.map(s => {
+    const m = Number(s.miktar) || 0;
+    const k = Number(s.kritik) || 0;
+    const kritikMi = m <= k;
+    const renk = kritikMi ? "#ff8a80" : "#9fe0b8";
+    const etiket = m <= 0 ? "TÜKENDİ" : (kritikMi ? "KRİTİK" : "YETERLİ");
+
+    return `<tr>
+      <td><b>${esc(s.ad)}</b></td>
+      <td style="color:${renk};font-weight:800;">${m.toLocaleString("tr-TR")} ${esc(s.birim || "")}</td>
+      <td style="color:#888;">${k.toLocaleString("tr-TR")} ${esc(s.birim || "")}</td>
+      <td style="color:${renk};font-size:12px;font-weight:700;">${etiket}</td>
+      <td style="white-space:nowrap;">
+        <button onclick="stokHareket('${s.id}', 1)" style="background:#2a5040;color:#c6f0d8;border:none;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11.5px;font-weight:700;">+ Giriş</button>
+        <button onclick="stokHareket('${s.id}', -1)" style="background:#3a3212;color:#f0dfae;border:none;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11.5px;font-weight:700;">− Çıkış</button>
+        <button onclick="stokSil('${s.id}')" style="background:#3a1a1a;color:#ff8a80;border:none;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11.5px;">🗑</button>
+      </td>
+    </tr>`;
+  }).join("");
+}
 
 /* ===== BİLDİRİMLER ===== */
 let sonHatirlatma = 0;
