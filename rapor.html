@@ -330,6 +330,11 @@ document.querySelectorAll(".hizli").forEach(b => {
 document.getElementById("bas").addEventListener("change", aralikCiz);
 document.getElementById("bit").addEventListener("change", aralikCiz);
 
+/* RAVIZ_30SN: sessiz otomatik yenileme */
+setInterval(function () {
+  try { ciz(); } catch (e) {}
+}, 30000);
+
 function dinleBaslat() {
   onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc")), (snap) => {
     siparisler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
