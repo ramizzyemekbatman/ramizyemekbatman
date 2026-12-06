@@ -638,6 +638,18 @@
   </div>
 
   <div id="tema-durum" style="margin-top:18px;font-size:13.5px;font-weight:700;color:#c9a227;"></div>
+
+  <div style="margin-top:24px;border-top:1px solid #222;padding-top:18px;">
+    <div style="font-size:13px;font-weight:800;color:#f0dfae;margin-bottom:8px;">🔔 Telefon Bildirimi (VAPID)</div>
+    <div style="font-size:11.5px;color:#888;line-height:1.6;margin-bottom:10px;">
+      Firebase Console → Cloud Messaging → Web Push certificates → anahtar oluştur → buraya yapıştır.
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <input id="vapid-input" placeholder="BAAA... (VAPID anahtarı)" style="flex:1 1 260px;" />
+      <button type="button" onclick="vapidKaydet()" style="flex:0 0 auto;">Kaydet</button>
+    </div>
+    <div id="vapid-durum" style="font-size:11.5px;color:#9fe0b8;margin-top:8px;"></div>
+  </div>
 </div>
 
 <!-- TAMAMLANANLAR (ARŞİV) -->
@@ -1451,7 +1463,7 @@ window.sekmeAc = function(s) {
   if (s === "takvim") takvimCiz();
   if (s === "siparis") siparisKilitGuncelle();
   if (s === "gecmis") gcCiz();
-  if (s === "tema") temaYukle();
+  if (s === "tema") { temaYukle(); vapidYukle(); }
   if (s === "ciro") { ciroGosterAy = new Date(ciroTarih); ciroOzetCiz(); grafikMod(grafikTip); }
   if (s === "arsiv") { arsGosterAy = new Date(arsTarih); arsCiz(); }
   if (s === "ikram") ikramCiz();
@@ -5205,6 +5217,30 @@ window.yedekAl = async function () {
     alert("Yedek alınamadı: " + e.message);
   }
 };
+
+/* VAPID anahtarı (telefon bildirimi) */
+window.vapidKaydet = async function () {
+  const key = (document.getElementById("vapid-input").value || "").trim();
+  if (!key) { alert("Anahtarı yapıştırın."); return; }
+  try {
+    await setDoc(doc(db, "ayarlar", "vapid"), { key, guncelleme: Date.now() });
+    const d = document.getElementById("vapid-durum");
+    if (d) d.textContent = "✅ Kaydedildi — müşteriler siteden izin verince bildirim alacak.";
+    alert("VAPID anahtarı kaydedildi.");
+  } catch (e) {
+    alert("Kaydedilemedi: " + e.message);
+  }
+};
+
+async function vapidYukle() {
+  try {
+    const snap = await getDoc(doc(db, "ayarlar", "vapid"));
+    const el = document.getElementById("vapid-input");
+    if (el && snap.exists() && snap.data().key) el.value = snap.data().key;
+    const d = document.getElementById("vapid-durum");
+    if (d && snap.exists()) d.textContent = "Kayıtlı anahtar mevcut.";
+  } catch (e) {}
+}
 
 /* ===== BİLDİRİMLER ===== */
 let sonHatirlatma = 0;
