@@ -325,7 +325,7 @@ function kampanyaFotolar(k) {
 }
 
 function kampanyaCiz() {
-  const liste = kampanyalar.filter(kampanyaAktif);
+  const liste = kampanyalar.filter(k => kampanyaAktif(k) && k.personel !== true);
   if (!liste.length) {
     kampanyaGrid.innerHTML = `<div class="bos-mesaj">Şu an aktif kampanya yok.</div>`;
     return;
