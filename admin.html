@@ -240,6 +240,7 @@
     <button id="sekme-ikram" onclick="sekmeAc('ikram')">🎁 İkramlar</button>
     <button id="sekme-stok" onclick="sekmeAc('stok')">📦 Stok</button>
     <button id="sekme-urunrapor" onclick="sekmeAc('urunrapor')">📈 Ürün Raporu</button>
+    <button id="sekme-indirim" onclick="sekmeAc('indirim')">🏷️ İndirim</button>
     <button id="sekme-kasa" onclick="sekmeAc('kasa')">💵 Kasa</button>
     <button id="sekme-geri" onclick="sekmeAc('geri')">⭐ Geri Bildirim</button>
     <button onclick="yedekAl()" style="color:#9fe0b8;">💾 Yedek Al</button>
@@ -894,6 +895,36 @@
   </table>
 </div>
 
+<!-- İNDİRİM -->
+<div id="sec-indirim" style="display:none;">
+  <h2>Toplu Ürün İndirimi</h2>
+  <p style="font-size:13px;color:#888;margin:0 0 14px;">
+    Seçtiğin ürünlere tek seferde indirim uygula. Müşteri menüsünde eski fiyat üstü çizili, yeni fiyat kırmızı görünür.
+  </p>
+
+  <div class="form-kutu" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:10px;align-items:center;">
+    <select id="ind-tip" style="flex:1 1 130px;">
+      <option value="yuzde">% Yüzde</option>
+      <option value="tutar">₺ Tutar</option>
+    </select>
+    <input id="ind-deger" type="number" min="0" step="0.01" placeholder="İndirim (10)" style="flex:1 1 120px;" />
+    <button type="button" onclick="indirimUygula()" style="flex:0 0 auto;background:#2a5040;color:#c6f0d8;">İndirim Uygula</button>
+    <button type="button" onclick="indirimKaldirSecili()" style="flex:0 0 auto;background:#3a1a1a;color:#ff8a80;">İndirimi Kaldır</button>
+  </div>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#ddd;cursor:pointer;">
+      <input type="checkbox" id="ind-hepsi" onchange="indirimHepsiniSec(this.checked)" style="width:16px;height:16px;accent-color:#c9a227;" />
+      Tümünü seç
+    </label>
+    <input id="ind-ara" placeholder="Ürün ara…" oninput="indirimCiz()"
+      style="flex:1 1 200px;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:10px;border-radius:8px;font-family:inherit;font-size:13px;" />
+    <span id="ind-ozet" style="color:#c9a227;font-size:13px;font-weight:700;"></span>
+  </div>
+
+  <div id="ind-liste" style="max-height:60vh;overflow:auto;background:var(--kart);border-radius:12px;padding:8px;"></div>
+</div>
+
 <!-- PUAN İŞLE -->
 <div id="puan-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:2900;align-items:center;justify-content:center;padding:20px;">
   <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:24px 22px;width:100%;max-width:360px;">
@@ -1457,7 +1488,7 @@ window.raporAc = async function () {
 };
 
 window.sekmeAc = function(s) {
-  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok","urunrapor","kasa","geri"].forEach(x => {
+  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok","urunrapor","kasa","geri","indirim"].forEach(x => {
     document.getElementById("sec-" + x).style.display = x === s ? "block" : "none";
     document.getElementById("sekme-" + x).classList.toggle("aktif", x === s);
   });
@@ -1471,6 +1502,7 @@ window.sekmeAc = function(s) {
   if (s === "stok") { stokBaslat(); stokCiz(); }
   if (s === "urunrapor") urunRaporCiz();
   if (s === "kasa") { kasaBaslat(); kasaCiz(); }
+  if (s === "indirim") indirimCiz();
   if (s === "geri") { geriBaslat(); geriCiz(); }
 };
 
@@ -5312,6 +5344,103 @@ async function vapidYukle() {
     if (d && snap.exists()) d.textContent = "Kayıtlı anahtar mevcut.";
   } catch (e) {}
 }
+
+/* ===== TOPLU ÜRÜN İNDİRİMİ ===== */
+let indSecili = new Set();
+
+function indirimFiyat(u) {
+  const liste = Number(u.fiyat != null ? u.fiyat : u.price) || 0;
+  const ind = u.indirim;
+  if (!ind || !ind.deger) return { liste, satis: liste };
+  const satis = ind.tip === "tutar"
+    ? liste - Number(ind.deger)
+    : liste - (liste * Number(ind.deger) / 100);
+  return { liste, satis: Math.max(0, Math.round(satis * 100) / 100) };
+}
+
+function indirimCiz() {
+  const kutu = document.getElementById("ind-liste");
+  if (!kutu) return;
+
+  const ara = (document.getElementById("ind-ara")?.value || "").trim().toLowerCase();
+  let liste = urunleriMenuSirala(urunler.filter(u => u.aktif !== false));
+  if (ara) liste = liste.filter(u => uAd(u).toLowerCase().includes(ara));
+
+  const indirimliSayi = urunler.filter(u => u.indirim && u.indirim.deger > 0).length;
+  const ozet = document.getElementById("ind-ozet");
+  if (ozet) ozet.textContent = indSecili.size + " seçili · " + indirimliSayi + " üründe indirim var";
+
+  if (!liste.length) {
+    kutu.innerHTML = `<div style="padding:14px;color:#888;">Ürün yok.</div>`;
+    return;
+  }
+
+  kutu.innerHTML = liste.map(u => {
+    const f = indirimFiyat(u);
+    const sec = indSecili.has(u.id);
+    const varMi = u.indirim && u.indirim.deger > 0;
+    return `<label style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-bottom:1px solid #1e1e1e;cursor:pointer;${sec ? "background:#1b1a10;" : ""}">
+      <input type="checkbox" ${sec ? "checked" : ""} onchange="indirimSec('${u.id}', this.checked)"
+        style="width:16px;height:16px;accent-color:#c9a227;cursor:pointer;" />
+      <span style="flex:1;font-size:13px;">${esc(uAd(u))}</span>
+      ${varMi
+        ? `<span style="font-size:11.5px;color:#888;text-decoration:line-through;">${f.liste.toLocaleString("tr-TR")} ₺</span>
+           <b style="font-size:13px;color:#ff8a80;">${f.satis.toLocaleString("tr-TR")} ₺</b>
+           <span style="font-size:10.5px;color:#c9a227;font-weight:800;">%${u.indirim.tip === "yuzde" ? u.indirim.deger : ""}${u.indirim.tip === "tutar" ? u.indirim.deger + "₺" : ""}</span>`
+        : `<b style="font-size:13px;color:#c9a227;">${f.liste.toLocaleString("tr-TR")} ₺</b>`}
+    </label>`;
+  }).join("");
+}
+
+window.indirimSec = function (id, sec) {
+  if (sec) indSecili.add(id); else indSecili.delete(id);
+  indirimCiz();
+};
+
+window.indirimHepsiniSec = function (sec) {
+  indSecili = new Set();
+  if (sec) urunler.filter(u => u.aktif !== false).forEach(u => indSecili.add(u.id));
+  indirimCiz();
+};
+
+window.indirimUygula = async function () {
+  if (!indSecili.size) { alert("Önce ürün seçin."); return; }
+  const tip = document.getElementById("ind-tip").value;
+  const deger = Number(document.getElementById("ind-deger").value);
+  if (!deger || deger <= 0) { alert("İndirim değeri girin."); return; }
+  if (tip === "yuzde" && deger >= 100) { alert("Yüzde 100'den küçük olmalı."); return; }
+  if (!await sifreSor("İndirim uygulama")) return;
+
+  const hedef = [...indSecili];
+  let basarili = 0;
+  for (const id of hedef) {
+    try {
+      await setDoc(doc(db, "menu_items", id), { indirim: { tip, deger } }, { merge: true });
+      basarili++;
+    } catch (e) { console.warn(e.message); }
+  }
+  alert(`${basarili} ürüne indirim uygulandı.`);
+  indSecili.clear();
+  document.getElementById("ind-hepsi").checked = false;
+  indirimCiz();
+};
+
+window.indirimKaldirSecili = async function () {
+  if (!indSecili.size) { alert("Önce ürün seçin."); return; }
+  if (!await sifreSor("İndirim kaldırma")) return;
+
+  const hedef = [...indSecili];
+  let basarili = 0;
+  for (const id of hedef) {
+    try {
+      await setDoc(doc(db, "menu_items", id), { indirim: null }, { merge: true });
+      basarili++;
+    } catch (e) { console.warn(e.message); }
+  }
+  alert(`${basarili} üründen indirim kaldırıldı.`);
+  indSecili.clear();
+  indirimCiz();
+};
 
 /* ===== BİLDİRİMLER ===== */
 let sonHatirlatma = 0;
