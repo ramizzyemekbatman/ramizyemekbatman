@@ -242,6 +242,7 @@
     <button id="sekme-urunrapor" onclick="sekmeAc('urunrapor')">📈 Ürün Raporu</button>
     <button id="sekme-indirim" onclick="sekmeAc('indirim')">🏷️ İndirim</button>
     <button id="sekme-kasa" onclick="sekmeAc('kasa')">💵 Kasa</button>
+    <button id="sekme-harcama" onclick="sekmeAc('harcama')">📊 Harcama</button>
     <button id="sekme-geri" onclick="sekmeAc('geri')">⭐ Geri Bildirim</button>
     <button onclick="yedekAl()" style="color:#9fe0b8;">💾 Yedek Al</button>
     <button id="sekme-menu" onclick="sekmeAc('menu')">Menü</button>
@@ -941,6 +942,24 @@
   <div id="ind-liste" style="max-height:60vh;overflow:auto;background:var(--kart);border-radius:12px;padding:8px;"></div>
 </div>
 
+<!-- HARCAMA TABLOSU (EXCEL) -->
+<div id="sec-harcama" style="display:none;">
+  <h2>Harcama Tablosu</h2>
+  <p style="font-size:13px;color:#888;margin:0 0 14px;">
+    Başlık (kolon) ekle → altına tarih, harcama yeri ve tutar gir. Tutarlar otomatik toplanır.
+  </p>
+
+  <div class="form-kutu" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:10px;align-items:center;">
+    <input id="hr-yeni-baslik" placeholder="Yeni başlık (ör: Kira, Maaş, Market, Personel)" style="flex:2 1 220px;" />
+    <button type="button" onclick="harcamaBaslikEkle()" style="flex:0 0 auto;">+ Başlık Ekle</button>
+    <button type="button" onclick="harcamaCsv()" style="flex:0 0 auto;background:#2a5040;color:#c6f0d8;">📥 Excel (CSV) İndir</button>
+  </div>
+
+  <div id="hr-ozet" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;"></div>
+
+  <div id="hr-kolonlar" style="display:flex;gap:14px;overflow-x:auto;padding-bottom:10px;align-items:flex-start;"></div>
+</div>
+
 <!-- PUAN İŞLE -->
 <div id="puan-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:2900;align-items:center;justify-content:center;padding:20px;">
   <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:24px 22px;width:100%;max-width:360px;">
@@ -1150,6 +1169,7 @@ function panelAc() {
     temaYukle();
     stokBaslat();
     kasaBaslat();
+    harcamaBaslat();
     cagriBaslat();
     geriBaslat();
   }
@@ -1504,7 +1524,7 @@ window.raporAc = async function () {
 };
 
 window.sekmeAc = function(s) {
-  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok","urunrapor","kasa","geri","indirim"].forEach(x => {
+  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok","urunrapor","kasa","geri","indirim","harcama"].forEach(x => {
     document.getElementById("sec-" + x).style.display = x === s ? "block" : "none";
     document.getElementById("sekme-" + x).classList.toggle("aktif", x === s);
   });
@@ -1519,6 +1539,7 @@ window.sekmeAc = function(s) {
   if (s === "urunrapor") urunRaporCiz();
   if (s === "kasa") { kasaBaslat(); kasaCiz(); }
   if (s === "indirim") indirimCiz();
+  if (s === "harcama") { harcamaBaslat(); harcamaCiz(); }
   if (s === "geri") { geriBaslat(); geriCiz(); }
 };
 
@@ -5524,6 +5545,151 @@ window.urunKategoriDegistir = async function () {
   const h = document.getElementById("u-hepsi");
   if (h) h.checked = false;
   urunTablosuCiz();
+};
+
+/* ===== HARCAMA TABLOSU ===== */
+let harcamaKolonlari = [];
+let harcamaDinleyiciBasladi = false;
+
+function harcamaBaslat() {
+  if (harcamaDinleyiciBasladi) return;
+  harcamaDinleyiciBasladi = true;
+  onSnapshot(doc(db, "users", "_harcama"), (snap) => {
+    harcamaKolonlari = (snap.exists() && Array.isArray(snap.data().kolonlar)) ? snap.data().kolonlar : [];
+    harcamaCiz();
+  }, (e) => console.warn("Harcama okunamadı:", e.message));
+}
+
+async function harcamaKaydet() {
+  await setDoc(doc(db, "users", "_harcama"), { kolonlar: harcamaKolonlari, guncelleme: Date.now() }, { merge: true });
+}
+
+window.harcamaBaslikEkle = async function () {
+  const el = document.getElementById("hr-yeni-baslik");
+  const ad = (el.value || "").trim();
+  if (!ad) { alert("Başlık adı girin."); return; }
+  if (harcamaKolonlari.some(k => k.ad.toLowerCase() === ad.toLowerCase())) {
+    alert("Bu başlık zaten var.");
+    return;
+  }
+  harcamaKolonlari.push({ id: "hr_" + Date.now(), ad, satirlar: [] });
+  try {
+    await harcamaKaydet();
+    el.value = "";
+  } catch (e) { alert("Eklenemedi: " + e.message); }
+};
+
+window.harcamaSatirEkle = async function (kolonId) {
+  const k = harcamaKolonlari.find(x => x.id === kolonId);
+  if (!k) return;
+
+  const bugun = new Date();
+  const varsayilanTarih = bugun.getFullYear() + "-" + String(bugun.getMonth() + 1).padStart(2, "0") + "-" + String(bugun.getDate()).padStart(2, "0");
+
+  const tarih = prompt("Tarih (YYYY-AA-GG):", varsayilanTarih);
+  if (tarih === null) return;
+  const yer = prompt("Harcama yeri / açıklama (ör: Depo, Maaş - Ahmet):", "");
+  if (yer === null) return;
+  const tutarStr = prompt("Tutar (₺):", "");
+  if (tutarStr === null) return;
+
+  const tutar = Number(String(tutarStr).replace(",", "."));
+  if (!tutar || tutar <= 0) { alert("Geçerli bir tutar girin."); return; }
+
+  k.satirlar.push({ id: "sat_" + Date.now(), tarih: tarih || varsayilanTarih, yer: yer || "-", tutar });
+  try { await harcamaKaydet(); }
+  catch (e) { alert("Eklenemedi: " + e.message); }
+};
+
+window.harcamaSatirSil = async function (kolonId, satirId) {
+  const k = harcamaKolonlari.find(x => x.id === kolonId);
+  if (!k) return;
+  if (!await sifreSor("Harcama satırı silme")) return;
+  k.satirlar = k.satirlar.filter(s => s.id !== satirId);
+  try { await harcamaKaydet(); }
+  catch (e) { alert("Silinemedi: " + e.message); }
+};
+
+window.harcamaKolonSil = async function (kolonId) {
+  const k = harcamaKolonlari.find(x => x.id === kolonId);
+  if (!k) return;
+  if (!await sifreSor("Başlık silme")) return;
+  if (!confirm(`"${k.ad}" başlığı ve içindeki ${k.satirlar.length} satır silinsin mi?`)) return;
+  harcamaKolonlari = harcamaKolonlari.filter(x => x.id !== kolonId);
+  try { await harcamaKaydet(); }
+  catch (e) { alert("Silinemedi: " + e.message); }
+};
+
+function harcamaCiz() {
+  const kutu = document.getElementById("hr-kolonlar");
+  if (!kutu) return;
+
+  let genel = 0;
+
+  kutu.innerHTML = harcamaKolonlari.map(k => {
+    const toplam = (k.satirlar || []).reduce((t, s) => t + (Number(s.tutar) || 0), 0);
+    genel += toplam;
+
+    const satirlar = (k.satirlar || []).slice().sort((a, b) => String(a.tarih).localeCompare(String(b.tarih)));
+
+    return `<div style="flex:0 0 280px;background:var(--kart);border:1px solid #2a2a2a;border-radius:12px;overflow:hidden;">
+      <div style="display:flex;align-items:center;gap:8px;padding:12px 14px;background:#111;border-bottom:1px solid #222;">
+        <b style="flex:1;font-size:13.5px;color:#f0dfae;">${esc(k.ad)}</b>
+        <button onclick="harcamaKolonSil('${k.id}')" style="background:#3a1a1a;color:#ff8a80;border:none;border-radius:6px;padding:5px 9px;cursor:pointer;font-family:inherit;font-size:11px;">🗑</button>
+      </div>
+
+      <div style="max-height:46vh;overflow:auto;">
+        ${satirlar.length ? satirlar.map(s => `
+          <div style="display:flex;align-items:center;gap:6px;padding:9px 12px;border-bottom:1px solid #1c1c1c;">
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:11px;color:#777;">${esc(s.tarih || "")}</div>
+              <div style="font-size:12.5px;color:#ddd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(s.yer || "-")}</div>
+            </div>
+            <b style="color:#c9a227;font-size:12.5px;white-space:nowrap;">${(Number(s.tutar) || 0).toLocaleString("tr-TR")} ₺</b>
+            <button onclick="harcamaSatirSil('${k.id}','${s.id}')" style="background:transparent;border:none;color:#f66;cursor:pointer;font-size:14px;">×</button>
+          </div>`).join("")
+          : `<div style="padding:14px;color:#666;font-size:12px;">Satır yok.</div>`}
+      </div>
+
+      <div style="padding:10px 12px;border-top:1px solid #222;background:#0f0f0f;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#888;margin-bottom:8px;">
+          <span>Toplam</span><b style="color:#c9a227;">${toplam.toLocaleString("tr-TR")} ₺</b>
+        </div>
+        <button onclick="harcamaSatirEkle('${k.id}')" style="width:100%;background:#222;color:#fff;border:1px solid #333;padding:9px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;">+ Satır Ekle</button>
+      </div>
+    </div>`;
+  }).join("") || `<div style="padding:20px;color:#888;">Henüz başlık yok. Yukarıdan başlık ekleyin.</div>`;
+
+  const ozet = document.getElementById("hr-ozet");
+  if (ozet) {
+    ozet.innerHTML = `<div class="ozet-kutu"><span>Başlık</span><b>${harcamaKolonlari.length}</b></div>
+      <div class="ozet-kutu"><span>GENEL TOPLAM</span><b>${genel.toLocaleString("tr-TR")} ₺</b></div>`;
+  }
+}
+
+window.harcamaCsv = function () {
+  if (!harcamaKolonlari.length) { alert("Önce başlık ekleyin."); return; }
+
+  let satirlar = ["Baslik;Tarih;Harcama Yeri;Tutar (TL)"];
+  let genel = 0;
+
+  harcamaKolonlari.forEach(k => {
+    (k.satirlar || []).forEach(s => {
+      genel += Number(s.tutar) || 0;
+      satirlar.push([k.ad, s.tarih || "", s.yer || "", String(Number(s.tutar) || 0).replace(".", ",")].join(";"));
+    });
+    satirlar.push([k.ad + " TOPLAM", "", "", String((k.satirlar || []).reduce((t, s) => t + (Number(s.tutar) || 0), 0)).replace(".", ",")].join(";"));
+  });
+  satirlar.push(["GENEL TOPLAM", "", "", String(genel).replace(".", ",")]);
+
+  const blob = new Blob(["\uFEFF" + satirlar.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "ramiz-harcama-" + new Date().toISOString().slice(0, 10) + ".csv";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1200);
 };
 
 /* ===== BİLDİRİMLER ===== */
