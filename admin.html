@@ -239,6 +239,8 @@
     <button id="sekme-arsiv" onclick="sekmeAc('arsiv')">📦 Tamamlananlar</button>
     <button id="sekme-ikram" onclick="sekmeAc('ikram')">🎁 İkramlar</button>
     <button id="sekme-stok" onclick="sekmeAc('stok')">📦 Stok</button>
+    <button id="sekme-urunrapor" onclick="sekmeAc('urunrapor')">📈 Ürün Raporu</button>
+    <button id="sekme-kasa" onclick="sekmeAc('kasa')">💵 Kasa</button>
     <button id="sekme-menu" onclick="sekmeAc('menu')">Menü</button>
     <button id="sekme-kategori" onclick="sekmeAc('kategori')">Kategoriler</button>
     <button id="sekme-kampanya" onclick="sekmeAc('kampanya')">Kampanyalar</button>
@@ -817,6 +819,53 @@
   </div>
 </div>
 
+<!-- ÜRÜN RAPORU -->
+<div id="sec-urunrapor" style="display:none;">
+  <h2>Ürün Satış Raporu</h2>
+  <p style="font-size:13px;color:#888;margin:0 0 14px;">
+    Hangi ürün ne kadar satıldı, ciroya katkısı ne? (İptal/ikram hariç)
+  </p>
+
+  <div class="form-kutu" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:10px;align-items:center;">
+    <input type="date" id="ur-bas" style="flex:1 1 150px;" />
+    <span style="color:#666;">—</span>
+    <input type="date" id="ur-bit" style="flex:1 1 150px;" />
+    <button type="button" onclick="urunRaporSon(30)" style="flex:0 0 auto;">Son 30 gün</button>
+    <button type="button" onclick="urunRaporSon(7)" style="flex:0 0 auto;">Son 7 gün</button>
+    <button type="button" onclick="urunRaporCiz()" style="flex:0 0 auto;">Göster</button>
+  </div>
+
+  <div id="ur-ozet" style="margin-bottom:12px;color:#c9a227;font-size:13px;font-weight:700;"></div>
+
+  <table>
+    <thead><tr><th>#</th><th>Ürün</th><th>Adet</th><th>Ciro</th><th>Pay</th></tr></thead>
+    <tbody id="ur-tablo"></tbody>
+  </table>
+</div>
+
+<!-- KASA -->
+<div id="sec-kasa" style="display:none;">
+  <h2>Gün Sonu Kasa</h2>
+  <p style="font-size:13px;color:#888;margin:0 0 14px;">
+    Açılış ve kapanış sayımını gir; sistem nakit ciroyla karşılaştırıp farkı gösterir.
+  </p>
+
+  <div class="form-kutu" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:10px;align-items:center;">
+    <input type="date" id="ks-tarih" onchange="kasaCiz()" style="flex:1 1 150px;" />
+    <input id="ks-acilis" type="number" step="0.01" placeholder="Açılış (₺)" style="flex:1 1 120px;" />
+    <input id="ks-kapanis" type="number" step="0.01" placeholder="Kapanış sayımı (₺)" style="flex:1 1 150px;" />
+    <input id="ks-not" placeholder="Not (opsiyonel)" style="flex:2 1 160px;" />
+    <button type="button" onclick="kasaKaydet()" style="flex:0 0 auto;">Kaydet</button>
+  </div>
+
+  <div id="ks-ozet" style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px;"></div>
+
+  <table>
+    <thead><tr><th>Tarih</th><th>Açılış</th><th>Sistem Nakit</th><th>Kapanış</th><th>Fark</th><th>Not</th></tr></thead>
+    <tbody id="ks-tablo"></tbody>
+  </table>
+</div>
+
 <!-- PUAN İŞLE -->
 <div id="puan-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:2900;align-items:center;justify-content:center;padding:20px;">
   <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:24px 22px;width:100%;max-width:360px;">
@@ -1025,6 +1074,7 @@ function panelAc() {
     siparisAlimYukle();
     temaYukle();
     stokBaslat();
+    kasaBaslat();
   }
 }
 
@@ -1377,7 +1427,7 @@ window.raporAc = async function () {
 };
 
 window.sekmeAc = function(s) {
-  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok"].forEach(x => {
+  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok","urunrapor","kasa"].forEach(x => {
     document.getElementById("sec-" + x).style.display = x === s ? "block" : "none";
     document.getElementById("sekme-" + x).classList.toggle("aktif", x === s);
   });
@@ -1389,6 +1439,8 @@ window.sekmeAc = function(s) {
   if (s === "arsiv") { arsGosterAy = new Date(arsTarih); arsCiz(); }
   if (s === "ikram") ikramCiz();
   if (s === "stok") { stokBaslat(); stokCiz(); }
+  if (s === "urunrapor") urunRaporCiz();
+  if (s === "kasa") { kasaBaslat(); kasaCiz(); }
 };
 
 // ===== GERÇEK ZAMANLI DİNLEYİCİLER =====
@@ -4823,6 +4875,178 @@ window.pmSiparis = async function (kampanyaId) {
     pmKapat();
   } catch (e) {
     alert("Sipariş oluşturulamadı: " + e.message);
+  }
+};
+
+/* ===== ÜRÜN SATIŞ RAPORU ===== */
+function urunRaporSon(gun) {
+  const bugun = new Date();
+  const bas = new Date(bugun); bas.setDate(bas.getDate() - (gun - 1));
+  const f = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  document.getElementById("ur-bas").value = f(bas);
+  document.getElementById("ur-bit").value = f(bugun);
+  urunRaporCiz();
+}
+
+function urunRaporCiz() {
+  const basEl = document.getElementById("ur-bas");
+  const bitEl = document.getElementById("ur-bit");
+  if (!basEl.value || !bitEl.value) { urunRaporSon(30); return; }
+
+  const bas = new Date(basEl.value + "T00:00:00").getTime();
+  const bit = new Date(bitEl.value + "T23:59:59").getTime();
+
+  const harita = {};
+  let genel = 0, adetToplam = 0;
+
+  siparisler.forEach(s => {
+    const t = Number(s.createdAt) || 0;
+    if (t < bas || t > bit) return;
+    if ((s.durum || "beklemede") === "reddedildi") return;
+
+    (s.urunler || s.items || []).forEach(u => {
+      const durum = u.durum || "aktif";
+      if (durum !== "aktif") return;
+      const ad = u.ad || u.name || "Ürün";
+      const adet = Number(u.adet) || 1;
+      const tutar = (Number(u.fiyat) || 0) * adet;
+      const anahtar = ad;
+
+      if (!harita[anahtar]) harita[anahtar] = { ad, adet: 0, ciro: 0 };
+      harita[anahtar].adet += adet;
+      harita[anahtar].ciro += tutar;
+      genel += tutar;
+      adetToplam += adet;
+    });
+  });
+
+  const liste = Object.values(harita).sort((a, b) => b.ciro - a.ciro);
+  const tbody = document.getElementById("ur-tablo");
+  const ozet = document.getElementById("ur-ozet");
+
+  if (ozet) ozet.textContent = liste.length + " çeşit ürün · " + adetToplam + " adet · " + genel.toLocaleString("tr-TR") + " ₺";
+
+  if (!liste.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="color:#888;">Bu aralıkta satış yok.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = liste.map((u, i) => {
+    const pay = genel ? Math.round((u.ciro / genel) * 100) : 0;
+    return `<tr>
+      <td style="color:#666;">${i + 1}</td>
+      <td><b>${esc(u.ad)}</b></td>
+      <td>${u.adet}</td>
+      <td style="color:#c9a227;font-weight:700;">${u.ciro.toLocaleString("tr-TR")} ₺</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div style="flex:1;height:6px;background:#222;border-radius:3px;overflow:hidden;min-width:60px;">
+            <div style="width:${pay}%;height:100%;background:#c9a227;"></div>
+          </div>
+          <span style="font-size:11.5px;color:#999;">%${pay}</span>
+        </div>
+      </td>
+    </tr>`;
+  }).join("");
+}
+
+/* ===== GÜN SONU KASA ===== */
+let kasaKayitlar = {};
+let kasaDinleyiciBasladi = false;
+
+function kasaBaslat() {
+  if (kasaDinleyiciBasladi) return;
+  kasaDinleyiciBasladi = true;
+  onSnapshot(doc(db, "users", "_kasa"), (snap) => {
+    kasaKayitlar = (snap.exists() && snap.data().gunler) ? snap.data().gunler : {};
+    kasaCiz();
+  }, (e) => console.warn("Kasa okunamadı:", e.message));
+}
+
+async function kasaKaydetSunucu() {
+  await setDoc(doc(db, "users", "_kasa"), { gunler: kasaKayitlar, guncelleme: Date.now() }, { merge: true });
+}
+
+function gunNakitCiro(tarih) {
+  const bas = new Date(tarih + "T00:00:00").getTime();
+  const bit = new Date(tarih + "T23:59:59").getTime();
+  const gunluk = siparisler.filter(s => {
+    const t = Number(s.createdAt) || 0;
+    return t >= bas && t <= bit && (s.durum || "beklemede") !== "reddedildi";
+  });
+  return odemeDagilimi(gunluk).nakit;
+}
+
+function kasaCiz() {
+  const tarihEl = document.getElementById("ks-tarih");
+  if (!tarihEl) return;
+  if (!tarihEl.value) tarihEl.value = bugunAnahtari();
+
+  const tarih = tarihEl.value;
+  const kayit = kasaKayitlar[tarih] || {};
+  const sistem = gunNakitCiro(tarih);
+
+  document.getElementById("ks-acilis").value = kayit.acilis != null ? kayit.acilis : "";
+  document.getElementById("ks-kapanis").value = kayit.kapanis != null ? kayit.kapanis : "";
+  document.getElementById("ks-not").value = kayit.not || "";
+
+  const beklenen = (Number(kayit.acilis) || 0) + sistem;
+  const kapanis = kayit.kapanis != null ? Number(kayit.kapanis) : null;
+  const fark = kapanis != null ? kapanis - beklenen : null;
+
+  const kutu = (b, d, renk) => `<div class="ozet-kutu"><span>${b}</span><b style="color:${renk || "#c9a227"};">${d}</b></div>`;
+  document.getElementById("ks-ozet").innerHTML =
+    kutu("Açılış (nakit)", (Number(kayit.acilis) || 0).toLocaleString("tr-TR") + " ₺") +
+    kutu("Sistem nakit ciro", sistem.toLocaleString("tr-TR") + " ₺") +
+    kutu("Beklenen kasa", beklenen.toLocaleString("tr-TR") + " ₺") +
+    (kapanis != null
+      ? kutu("Sayılan", kapanis.toLocaleString("tr-TR") + " ₺") +
+        kutu("FARK", (fark > 0 ? "+" : "") + fark.toLocaleString("tr-TR") + " ₺",
+             fark === 0 ? "#9fe0b8" : (fark > 0 ? "#f0dfae" : "#ff8a80"))
+      : kutu("Fark", "—", "#888"));
+
+  const tbody = document.getElementById("ks-tablo");
+  const gunler = Object.keys(kasaKayitlar).sort().reverse();
+  if (!gunler.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="color:#888;">Kasa kaydı yok.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = gunler.slice(0, 60).map(g => {
+    const k = kasaKayitlar[g];
+    const sis = gunNakitCiro(g);
+    const bek = (Number(k.acilis) || 0) + sis;
+    const kap = k.kapanis != null ? Number(k.kapanis) : null;
+    const fark = kap != null ? kap - bek : null;
+    const renk = fark == null ? "#888" : (fark === 0 ? "#9fe0b8" : (fark > 0 ? "#f0dfae" : "#ff8a80"));
+    return `<tr>
+      <td>${new Date(g + "T00:00:00").toLocaleDateString("tr-TR")}</td>
+      <td>${(Number(k.acilis) || 0).toLocaleString("tr-TR")} ₺</td>
+      <td>${sis.toLocaleString("tr-TR")} ₺</td>
+      <td>${kap != null ? kap.toLocaleString("tr-TR") + " ₺" : "—"}</td>
+      <td style="color:${renk};font-weight:800;">${fark != null ? (fark > 0 ? "+" : "") + fark.toLocaleString("tr-TR") + " ₺" : "—"}</td>
+      <td style="font-size:11.5px;color:#888;">${esc(k.not || "")}</td>
+    </tr>`;
+  }).join("");
+}
+
+window.kasaKaydet = async function () {
+  const tarih = document.getElementById("ks-tarih").value;
+  if (!tarih) { alert("Tarih seçin."); return; }
+
+  const acilis = Number(document.getElementById("ks-acilis").value) || 0;
+  const kapStr = document.getElementById("ks-kapanis").value;
+  const kapanis = kapStr === "" ? null : Number(kapStr);
+  const not = document.getElementById("ks-not").value.trim();
+
+  kasaKayitlar[tarih] = { acilis, kapanis, not, guncelleme: Date.now() };
+
+  try {
+    await kasaKaydetSunucu();
+    kasaCiz();
+    alert("Kasa kaydedildi.");
+  } catch (e) {
+    alert("Kaydedilemedi: " + e.message);
   }
 };
 
