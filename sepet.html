@@ -273,12 +273,59 @@ document.getElementById("siparis-btn").onclick = async () => {
     if (notEl) notEl.value = "";
     document.getElementById("tesekkur-modal").classList.add("aktif");
   } catch (e) {
+    /* İnternet yoksa siparişi kuyruğa al — bağlantı gelince otomatik gönder */
+    const cevrimdisi = (typeof navigator !== "undefined" && navigator.onLine === false) ||
+      /unavailable|offline|network/i.test(String(e.code || e.message || ""));
+
+    if (cevrimdisi) {
+      const kuyruk = JSON.parse(localStorage.getItem("ramiz_kuyruk") || "[]");
+      kuyruk.push({
+        masa,
+        urunler: siparisUrunleri,
+        toplam,
+        not: (document.getElementById("siparis-notu")?.value || "").trim().slice(0, 200),
+        konumDurum, konumMesafe, tekrarSiparis,
+        durum: tekrarSiparis ? "onay_bekliyor" : "beklemede"
+      });
+      localStorage.setItem("ramiz_kuyruk", JSON.stringify(kuyruk));
+      sepet = [];
+      localStorage.setItem("sepet", "[]");
+      sepetCiz();
+      alert("📴 İnternet yok.\n\nSiparişiniz telefonda kaydedildi — bağlantı gelince KENDİLİĞİNDEN gönderilecek.");
+      return;
+    }
+
     alert("Sipariş hatası: " + e.message);
   }
 };
 
 masaGoster();
 sepetCiz();
+
+/* ===== ÇEVRİMDIŞI KUYRUK: bağlantı gelince gönder ===== */
+async function kuyrukGonder() {
+  let kuyruk = [];
+  try { kuyruk = JSON.parse(localStorage.getItem("ramiz_kuyruk") || "[]"); } catch (e) { return; }
+  if (!kuyruk.length) return;
+
+  const kalanlar = [];
+  for (const s of kuyruk) {
+    try {
+      const id = await addOrder(s);
+      if (id) localStorage.setItem("ramiz_son_siparis_id", id);
+    } catch (e) {
+      kalanlar.push(s);
+    }
+  }
+  localStorage.setItem("ramiz_kuyruk", JSON.stringify(kalanlar));
+
+  if (!kalanlar.length) {
+    alert("✅ Bekleyen siparişiniz gönderildi.");
+  }
+}
+
+window.addEventListener("online", kuyrukGonder);
+setTimeout(kuyrukGonder, 2000);
 
 /* ===== SİPARİŞ SONRASI GERİ SAYIM + ONAY DURUMU ===== */
 const BEKLEME_SN = 300; // 5 dakika
