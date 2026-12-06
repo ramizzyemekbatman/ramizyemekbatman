@@ -71,8 +71,16 @@
   <div class="hata" id="hata"></div>
   <div id="sonuc"></div>
 
-  <div class="kart kosullar">
-    <div class="kos-ust">
+  <!-- PERSONEL KAMPANYALARI -->
+  <div class="kart" id="personel-kampanya-kart" style="display:none;margin-top:22px;">
+    <div class="kos-ust" style="border-bottom:1px solid #2a2a2a;padding-bottom:14px;margin-bottom:16px;">
+      <div class="kos-ust-baslik">AVM PERSONELİNE ÖZEL</div>
+      <div class="kos-ust-alt">PERSONEL MENÜLERİ</div>
+    </div>
+    <div id="personel-kampanya-liste" style="display:flex;flex-direction:column;gap:12px;"></div>
+  </div>
+
+  <div class="kart kosullar">    <div class="kos-ust">
       <div class="kos-ust-baslik">SADAKAT PROGRAMI</div>
       <div class="kos-ust-alt">KULLANIM KOŞULLARI</div>
     </div>
@@ -156,7 +164,7 @@
 
 <script type="module">
 import { db } from "./firebase-config.js";
-import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { doc, getDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const kodEl = document.getElementById("kod");
 const hataEl = document.getElementById("hata");
@@ -215,6 +223,62 @@ async function sorgula() {
     btn.disabled = false;
     btn.textContent = "Puanımı Gör";
   }
+}
+
+/* ===== PERSONEL KAMPANYALARI (AVM personeline özel) ===== */
+let urunAdlari = {};
+
+onSnapshot(collection(db, "menu_items"), (snap) => {
+  urunAdlari = {};
+  snap.docs.forEach(d => {
+    const v = d.data();
+    urunAdlari[d.id] = v.ad || v.name || "";
+  });
+  personelKampanyaCiz();
+}, () => {});
+
+let personelKampanyalar = [];
+
+onSnapshot(collection(db, "kampanyalar"), (snap) => {
+  personelKampanyalar = snap.docs
+    .map(d => ({ id: d.id, ...d.data() }))
+    .filter(k => k.personel === true && k.yayinda !== false);
+  personelKampanyaCiz();
+}, () => {});
+
+function personelKampanyaCiz() {
+  const kart = document.getElementById("personel-kampanya-kart");
+  const listeEl = document.getElementById("personel-kampanya-liste");
+  if (!kart || !listeEl) return;
+
+  if (!personelKampanyalar.length) {
+    kart.style.display = "none";
+    return;
+  }
+  kart.style.display = "block";
+
+  listeEl.innerHTML = personelKampanyalar.map(k => {
+    const adlar = (k.urunler || []).map(id => urunAdlari[id]).filter(Boolean).join(" · ");
+    const foto = k.gorsel || "";
+    return `<div style="background:#131313;border:1px solid #4a3f18;border-radius:12px;overflow:hidden;">
+      ${foto ? `<div style="height:130px;background:url('${foto}') center/cover no-repeat;"></div>` : ""}
+      <div style="padding:14px;">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline;">
+          <b style="font-size:14.5px;color:#f0dfae;">${esc(k.baslik || "Personel Menüsü")}</b>
+          <b style="color:#c9a227;white-space:nowrap;">${(Number(k.fiyat) || 0).toLocaleString("tr-TR")} ₺</b>
+        </div>
+        ${k.aciklama ? `<div style="font-size:12px;color:#9a9a9a;margin-top:5px;line-height:1.5;">${esc(k.aciklama)}</div>` : ""}
+        ${adlar ? `<div style="font-size:11.5px;color:#7f7f7f;margin-top:7px;line-height:1.5;">${esc(adlar)}</div>` : ""}
+        <div style="font-size:10.5px;color:#5f8f74;margin-top:9px;font-weight:800;letter-spacing:.04em;">
+          🏢 Sadece AVM personeli · Garsona söyleyin
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
 btn.addEventListener("click", sorgula);
