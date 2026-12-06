@@ -1777,7 +1777,7 @@ document.getElementById("kampanya-form").onsubmit = async (e) => {
     urunler: urunleriMenuSirala(urunler.filter(u => seciliKampanyaUrunleri.includes(u.id))).map(u => u.id),
     gorsel: yuklenenKampanyaGorsel || "",
     personel: !!(document.getElementById("kp-personel") && document.getElementById("kp-personel").checked),
-    yayinda: duzenlenenKampanyaId ? (kampanyalar.find(k => k.id === duzenlenenKampanyaId)?.yayinda || false) : false
+    yayinda: (document.getElementById("kp-personel") && document.getElementById("kp-personel").checked) ? true : (duzenlenenKampanyaId ? (kampanyalar.find(k => k.id === duzenlenenKampanyaId)?.yayinda || false) : false)
   };
   try {
     if (duzenlenenKampanyaId) await updateKampanya(duzenlenenKampanyaId, data);
