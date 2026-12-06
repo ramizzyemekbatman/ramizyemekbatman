@@ -278,10 +278,24 @@
     <button type="button" id="u-iptal-btn" class="iptal" style="display:none;" onclick="urunIptal()">İptal</button>
   </form>
   <p id="urun-ozet" style="font-size:13px;color:#888;margin:0 0 12px;"></p>
-  <input id="urun-ara" placeholder="Ürün ara… (kopyalar için: Kopya)" oninput="urunTablosuCiz()"
-    style="width:100%;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;font-size:13px;margin-bottom:12px;" />
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+    <input id="urun-ara" placeholder="Ürün ara…" oninput="urunTablosuCiz()"
+      style="flex:1 1 200px;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;font-size:13px;" />
+    <button type="button" onclick="urunAramaTemizle()" style="background:#333;color:#fff;border:none;padding:11px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12.5px;">✕ Filtreyi Temizle</button>
+  </div>
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;background:var(--kart);padding:12px;border-radius:12px;">
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#ddd;cursor:pointer;">
+      <input type="checkbox" id="u-hepsi" onchange="urunHepsiniSec(this.checked)" style="width:16px;height:16px;accent-color:#c9a227;" />
+      Tümünü seç
+    </label>
+    <select id="u-toplu-kategori" style="flex:1 1 180px;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:10px;border-radius:8px;font-family:inherit;font-size:13px;"></select>
+    <button type="button" onclick="urunKategoriDegistir()" style="background:var(--altin);color:#000;border:none;padding:10px 16px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:800;">Kategoriyi Değiştir</button>
+    <span id="u-secim" style="font-size:12px;color:#c9a227;font-weight:700;"></span>
+  </div>
+
   <table>
-    <thead><tr><th>Foto</th><th>Ad</th><th>Fiyat</th><th>Kategori</th><th>Durum</th><th>İşlem</th></tr></thead>
+    <thead><tr><th style="width:34px;"></th><th>Foto</th><th>Ad</th><th>Fiyat</th><th>Kategori</th><th>Durum</th><th>İşlem</th></tr></thead>
     <tbody id="urun-tablo-body"></tbody>
   </table>
 </div>
@@ -1516,6 +1530,7 @@ function dinleyicileriBaslat() {
                       uAd(a).localeCompare(uAd(b), "tr"));
     urunTablosuCiz();
     kampanyaUrunSecimCiz();
+    urunTopluKategoriDoldur();
     kategoriTablosuCiz();
   });
   onSnapshot(collection(db, "kategoriler"), (snap) => {
@@ -1820,13 +1835,14 @@ function urunTablosuCiz() {
   let liste = ara ? urunler.filter(u => uAd(u).toLowerCase().includes(ara)) : urunler;
 
   if (!liste.length) {
-    tbody.innerHTML = `<tr><td colspan="6" style="color:#888;">Eşleşen ürün yok.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="color:#888;">Eşleşen ürün yok.</td></tr>`;
     return;
   }
 
   tbody.innerHTML = liste.map(u => {
     const aktif = u.aktif !== false;
     return `<tr${aktif ? "" : ' style="opacity:.55;"'}>
+      <td><input type="checkbox" ${sec ? "checked" : ""} onchange="urunSec('', this.checked)" style="width:16px;height:16px;accent-color:#c9a227;cursor:pointer;" /></td>
       <td><img src="${uFoto(u)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;" /></td>
       <td>${uAd(u)}</td>
       <td>${uFiyat(u)} ₺</td>
@@ -1864,8 +1880,6 @@ window.urunKopyala = async function (id) {
       sira: Number(u.sira) || 0,
       aktif: u.aktif !== false
     });
-    const araEl = document.getElementById("urun-ara");
-    if (araEl) araEl.value = "Kopya";
     urunTablosuCiz();
     alert(`"${ad}" oluşturuldu ve listenin başına getirildi.\nFiyat/isim düzenlemek için "Düzenle"ye bas.`);
   } catch (e) {
@@ -5454,6 +5468,61 @@ window.indirimKaldirSecili = async function () {
   alert(`${basarili} üründen indirim kaldırıldı.`);
   indSecili.clear();
   indirimCiz();
+};
+
+/* ===== ÜRÜN ÇOKLU SEÇİM / TOPLU KATEGORİ ===== */
+let urunSecili = new Set();
+
+window.urunAramaTemizle = function () {
+  const el = document.getElementById("urun-ara");
+  if (el) el.value = "";
+  urunTablosuCiz();
+};
+
+window.urunSec = function (id, sec) {
+  if (sec) urunSecili.add(id); else urunSecili.delete(id);
+  const selEl = document.getElementById("u-secim");
+  if (selEl) selEl.textContent = urunSecili.size ? urunSecili.size + " seçili" : "";
+};
+
+window.urunHepsiniSec = function (sec) {
+  urunSecili = new Set();
+  if (sec) {
+    const ara = (document.getElementById("urun-ara")?.value || "").trim().toLowerCase();
+    const liste = ara ? urunler.filter(u => uAd(u).toLowerCase().includes(ara)) : urunler;
+    liste.forEach(u => urunSecili.add(u.id));
+  }
+  urunTablosuCiz();
+};
+
+function urunTopluKategoriDoldur() {
+  const sel = document.getElementById("u-toplu-kategori");
+  if (!sel) return;
+  const mevcut = sel.value;
+  sel.innerHTML = `<option value="">Kategori seç…</option>` +
+    kategoriListesi().map(k => `<option value="${k.kod}">${k.ad}</option>`).join("");
+  if (mevcut) sel.value = mevcut;
+}
+
+window.urunKategoriDegistir = async function () {
+  if (!urunSecili.size) { alert("Önce ürün seçin (soldaki kutular)."); return; }
+  const hedef = document.getElementById("u-toplu-kategori").value;
+  if (!hedef) { alert("Hedef kategori seçin."); return; }
+  if (!await sifreSor("Toplu kategori değiştirme")) return;
+
+  const adet = urunSecili.size;
+  let basarili = 0;
+  for (const id of [...urunSecili]) {
+    try {
+      await setDoc(doc(db, "menu_items", id), { category: hedef, kategoriId: hedef }, { merge: true });
+      basarili++;
+    } catch (e) { console.warn(e.message); }
+  }
+  alert(`${basarili} ürünün kategorisi güncellendi.`);
+  urunSecili.clear();
+  const h = document.getElementById("u-hepsi");
+  if (h) h.checked = false;
+  urunTablosuCiz();
 };
 
 /* ===== BİLDİRİMLER ===== */
