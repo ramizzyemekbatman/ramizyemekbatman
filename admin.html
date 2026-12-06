@@ -304,6 +304,10 @@
     <textarea id="kp-aciklama" placeholder="Açıklama (opsiyonel)" rows="2"></textarea>
     <input id="kp-fiyat" type="number" placeholder="Kampanya toplam fiyatı (₺)" required />
     <div class="urun-secim" id="kp-urun-secim"></div>
+    <label style="display:flex;align-items:center;gap:9px;font-size:13px;color:#f0dfae;cursor:pointer;margin:2px 0;">
+      <input type="checkbox" id="kp-personel" style="width:16px;height:16px;accent-color:#c9a227;" />
+      🏢 Personel menüsü (sadece puanlarım sayfasında görünür — müşteri göremez)
+    </label>
     <input id="kp-gorsel" type="file" accept="image/*" />
     <div class="afis-kutu">
       <p style="color:#aaa;font-size:12px;margin:0 0 8px;">— Afiş Önizleme —</p>
@@ -453,6 +457,11 @@
     <button id="yenile-btn" onclick="verileriYenile()" title="Verileri yenile"
       style="background:#222;color:#fff;border:1px solid #444;padding:11px 16px;border-radius:9px;font-weight:700;cursor:pointer;font-family:inherit;font-size:13px;">
       🔄 Yenile
+    </button>
+
+    <button onclick="pmAc()"
+      style="background:#1d2a22;color:#c6f0d8;border:1px solid #2a5040;padding:11px 16px;border-radius:9px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px;">
+      🏢 Personel Menüsü
     </button>
 
     <span id="son-guncelleme" style="font-size:11.5px;color:#777;"></span>
@@ -790,6 +799,24 @@
     <tbody id="st-tablo"></tbody>
   </table>
 </div>
+<!-- PERSONEL MENÜSÜ -->
+<div id="pm-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:2975;align-items:flex-start;justify-content:center;padding:18px;overflow:auto;">
+  <div style="background:var(--kart);border:1px solid #333;border-radius:18px;padding:22px;width:100%;max-width:460px;margin:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;">
+      <div>
+        <div style="font-size:16px;font-weight:800;color:#fff;">🏢 Personel Menüsü</div>
+        <div style="font-size:11.5px;color:#888;margin-top:3px;">AVM personeli için kampanyalı menü</div>
+      </div>
+      <button onclick="pmKapat()" style="background:none;border:none;color:#888;font-size:24px;cursor:pointer;line-height:1;">×</button>
+    </div>
+
+    <label style="display:block;font-size:12px;color:#888;margin-bottom:6px;">Masa</label>
+    <select id="pm-masa" style="width:100%;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;margin-bottom:14px;"></select>
+
+    <div id="pm-liste" style="display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow:auto;"></div>
+  </div>
+</div>
+
 <!-- PUAN İŞLE -->
 <div id="puan-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:2900;align-items:center;justify-content:center;padding:20px;">
   <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:24px 22px;width:100%;max-width:360px;">
@@ -1749,6 +1776,7 @@ document.getElementById("kampanya-form").onsubmit = async (e) => {
     baslik, aciklama, fiyat,
     urunler: urunleriMenuSirala(urunler.filter(u => seciliKampanyaUrunleri.includes(u.id))).map(u => u.id),
     gorsel: yuklenenKampanyaGorsel || "",
+    personel: !!(document.getElementById("kp-personel") && document.getElementById("kp-personel").checked),
     yayinda: duzenlenenKampanyaId ? (kampanyalar.find(k => k.id === duzenlenenKampanyaId)?.yayinda || false) : false
   };
   try {
@@ -1770,9 +1798,10 @@ window.kampanyaIptal = function() {
 window.kampanyaDuzenle = function(id) {
   const k = kampanyalar.find(x => x.id === id);
   if (!k) return;
-  document.getElementById("kp-baslik").value = k.baslik || "";
-  document.getElementById("kp-aciklama").value = k.aciklama || "";
+  document.getElementById("kp-baslik").value = k.baslik || "";  document.getElementById("kp-aciklama").value = k.aciklama || "";
   document.getElementById("kp-fiyat").value = k.fiyat || 0;
+  const kpPer = document.getElementById("kp-personel");
+  if (kpPer) kpPer.checked = k.personel === true;
   seciliKampanyaUrunleri = k.urunler || [];
   yuklenenKampanyaGorsel = k.gorsel || "";
   document.getElementById("kp-kaydet-btn").textContent = "Güncelle";
@@ -2257,9 +2286,13 @@ function siparisTablosuCiz() {
       ? `<div style="color:#8ab;font-size:11px;margin-top:3px;">👤 ${esc(s.personel.ad)} ekledi</div>`
       : "";
 
+    const avmBilgi = s.personelMenu
+      ? `<div style="display:inline-block;margin-top:4px;background:#2b2410;border:1px solid #c9a227;color:#f0dfae;font-size:10.5px;font-weight:800;letter-spacing:.06em;padding:3px 9px;border-radius:100px;">🏢 AVM PERSONELİ</div>`
+      : "";
+
     return `<tr class="${satirClass}">
       <td>${s.masa?.salon || s.salon || '-'} / ${s.masa?.no || s.masaNo || '-'}</td>
-      <td>${urunAdlari}${notBilgi}${personelBilgi}${puanBilgi}${bolBilgi}</td>
+      <td>${urunAdlari}${avmBilgi}${notBilgi}${personelBilgi}${puanBilgi}${bolBilgi}</td>
       <td>${s.toplam || s.total || 0} ₺</td>
       <td>${odemeSecici(s)}</td>
       <td class="${durumClass}">${onayBekliyor ? "onay bekliyor" : durum}${gecikmis ? " ⏰" : ""}
@@ -4707,6 +4740,91 @@ function ciroGrafikCiz() {
 
   alan.innerHTML = grafikCubuklar(seri, etiketler);
 }
+
+/* ===== PERSONEL MENÜSÜ (garson) ===== */
+function personelKampanyalari() {
+  return (kampanyalar || []).filter(k => k.personel === true);
+}
+
+window.pmAc = function () {
+  if (!aktifGarson()) {
+    garsonGiris().then(ok => { if (ok) pmAc(); });
+    return;
+  }
+
+  const sel = document.getElementById("pm-masa");
+  const liste = masalar.slice().sort((a, b) =>
+    String(a.salon + a.no).localeCompare(String(b.salon + b.no), "tr"));
+
+  if (liste.length) {
+    sel.innerHTML = liste.map(m => `<option value="${m.id}">${m.salon || "Salon"} / Masa ${m.no}</option>`).join("");
+  } else {
+    const opts = [];
+    for (let i = 1; i <= 12; i++) opts.push(`<option value="Salon|${i}">Salon / Masa ${i}</option>`);
+    for (let i = 1; i <= 8; i++) opts.push(`<option value="Teras|${i}">Teras / Masa ${i}</option>`);
+    sel.innerHTML = opts.join("");
+  }
+
+  const menuler = personelKampanyalari();
+  document.getElementById("pm-liste").innerHTML = menuler.length
+    ? menuler.map(k => {
+        const urunAdlari = (k.urunler || []).map(id => {
+          const u = urunler.find(x => x.id === id);
+          return u ? uAd(u) : "";
+        }).filter(Boolean).join(", ");
+        return `<button onclick="pmSiparis('${k.id}')"
+          style="text-align:left;background:#131313;border:1px solid #2a5040;border-radius:12px;padding:14px;cursor:pointer;font-family:inherit;color:#eee;">
+          <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline;">
+            <b style="font-size:14px;color:#c6f0d8;">${esc(k.baslik)}</b>
+            <b style="color:#c9a227;white-space:nowrap;">${(Number(k.fiyat) || 0).toLocaleString("tr-TR")} ₺</b>
+          </div>
+          ${urunAdlari ? `<div style="font-size:11.5px;color:#8a8a8a;margin-top:5px;">${esc(urunAdlari)}</div>` : ""}
+          <div style="font-size:11px;color:#5f8f74;margin-top:8px;font-weight:700;">➕ Bu menüyü ekle</div>
+        </button>`;
+      }).join("")
+    : `<div style="color:#888;font-size:13px;padding:10px 0;">Personel menüsü tanımlı değil.<br>Ofis → Kampanyalar → "🏢 Personel menüsü" işaretleyerek ekleyin.</div>`;
+
+  document.getElementById("pm-modal").style.display = "flex";
+};
+
+window.pmKapat = function () {
+  document.getElementById("pm-modal").style.display = "none";
+};
+
+window.pmSiparis = async function (kampanyaId) {
+  const k = kampanyalar.find(x => x.id === kampanyaId);
+  if (!k) return;
+
+  const secilen = document.getElementById("pm-masa").value;
+  let masaObj;
+  const m = masalar.find(x => x.id === secilen);
+  if (m) masaObj = { salon: m.salon || "Salon", no: m.no };
+  else if (String(secilen).includes("|")) {
+    const [salon, no] = secilen.split("|");
+    masaObj = { salon, no: Number(no) };
+  } else masaObj = { salon: "Salon", no: 1 };
+
+  const g = aktifGarson();
+  try {
+    await addOrder({
+      masa: masaObj,
+      urunler: [{ id: k.id, ad: "🏢 " + (k.baslik || "Personel Menüsü"), fiyat: Number(k.fiyat) || 0, adet: 1 }],
+      toplam: Number(k.fiyat) || 0,
+      odeme: "",
+      durum: "beklemede",
+      kaynak: "personel",
+      personelMenu: k.baslik || "Personel Menüsü",
+      personelMenuId: k.id,
+      personel: g ? { id: g.id, ad: g.ad } : null,
+      konumDurum: "icerde",
+      konumMesafe: null
+    });
+    alert(`🏢 ${k.baslik} — Masa ${masaObj.no} için eklendi.`);
+    pmKapat();
+  } catch (e) {
+    alert("Sipariş oluşturulamadı: " + e.message);
+  }
+};
 
 /* ===== BİLDİRİMLER ===== */
 let sonHatirlatma = 0;
