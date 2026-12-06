@@ -379,6 +379,22 @@
       🧾 Gün Raporu Yazdır (Adisyon)
     </button>
   </div>
+
+  <!-- ===== İSTATİSTİK GRAFİĞİ ===== -->
+  <div class="form-kutu" style="margin-top:22px;">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <button type="button" onclick="grafikMod('ay')" id="gr-btn-ay" style="background:#222;color:#fff;border:1px solid #444;padding:9px 15px;border-radius:9px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:700;">📅 Bu Ay (günlük)</button>
+      <button type="button" onclick="grafikMod('yil')" id="gr-btn-yil" style="background:#222;color:#fff;border:1px solid #444;padding:9px 15px;border-radius:9px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:700;">📈 Son 12 Ay</button>
+      <span style="color:#555;">|</span>
+      <input type="date" id="gr-bas" style="background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:9px;border-radius:8px;font-family:inherit;font-size:12.5px;" />
+      <span style="color:#666;">—</span>
+      <input type="date" id="gr-bit" style="background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:9px;border-radius:8px;font-family:inherit;font-size:12.5px;" />
+      <button type="button" onclick="grafikAralik()" style="background:var(--altin);color:#000;border:none;padding:10px 16px;border-radius:9px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:800;">Aralığı Göster</button>
+    </div>
+
+    <div id="gr-karsilastir" style="margin-top:12px;font-size:12.5px;color:#aaa;line-height:1.7;"></div>
+    <div id="grafik-alan" style="margin-top:12px;"></div>
+  </div>
 </div>
 
 <!-- ANA EKRAN: İKİ KAPI -->
@@ -1342,7 +1358,7 @@ window.sekmeAc = function(s) {
   if (s === "siparis") siparisKilitGuncelle();
   if (s === "gecmis") gcCiz();
   if (s === "tema") temaYukle();
-  if (s === "ciro") { ciroGosterAy = new Date(ciroTarih); ciroOzetCiz(); }
+  if (s === "ciro") { ciroGosterAy = new Date(ciroTarih); ciroOzetCiz(); grafikMod(grafikTip); }
   if (s === "arsiv") { arsGosterAy = new Date(arsTarih); arsCiz(); }
   if (s === "ikram") ikramCiz();
   if (s === "stok") { stokBaslat(); stokCiz(); }
@@ -4555,6 +4571,141 @@ async function stokSiparisIsle() {
   } finally {
     stokIslemCalisiyor = false;
   }
+}
+
+/* ===== CİRO İSTATİSTİK GRAFİĞİ ===== */
+let grafikTip = "ay";
+
+function ciroToplamAralik(bas, bit) {
+  return siparisler
+    .filter(s => {
+      const t = Number(s.createdAt) || 0;
+      return t >= bas && t <= bit && (s.durum || "beklemede") !== "reddedildi";
+    })
+    .reduce((t, s) => t + (Number(s.toplam != null ? s.toplam : s.total) || 0), 0);
+}
+
+function grafikMod(tip) {
+  grafikTip = tip;
+  const ayBtn = document.getElementById("gr-btn-ay");
+  const yilBtn = document.getElementById("gr-btn-yil");
+  if (ayBtn) { ayBtn.style.background = tip === "ay" ? "#c9a227" : "#222"; ayBtn.style.color = tip === "ay" ? "#000" : "#fff"; }
+  if (yilBtn) { yilBtn.style.background = tip === "yil" ? "#c9a227" : "#222"; yilBtn.style.color = tip === "yil" ? "#000" : "#fff"; }
+  ciroGrafikCiz();
+}
+
+function grafikAralik() {
+  const b = document.getElementById("gr-bas").value;
+  const s = document.getElementById("gr-bit").value;
+  if (!b || !s) { alert("Başlangıç ve bitiş tarihi seçin."); return; }
+  if (b > s) { alert("Başlangıç tarihi bitişten sonra olamaz."); return; }
+  grafikMod("aralik");
+}
+
+function grafikCubuklar(seri, etiketler) {
+  const enBuyuk = Math.max(...seri, 1);
+  const G = 34;                       // yükseklik
+  const H = 130;                      // çubuk alanı
+  const adim = Math.max(100 / Math.max(seri.length, 1), 2);
+
+  const cubuklar = seri.map((v, i) => {
+    const h = Math.round((v / enBuyuk) * H);
+    const x = i * adim;
+    const renk = v > 0 ? "#c9a227" : "#2a2a2a";
+    return `<g>
+      <rect x="${(x + adim * 0.18).toFixed(2)}" y="${H - h}" width="${(adim * 0.64).toFixed(2)}" height="${Math.max(h, 1)}"
+        fill="${renk}" rx="2"></rect>
+      <title>${esc(etiketler[i])}: ${v.toLocaleString("tr-TR")} ₺</title>
+    </g>`;
+  }).join("");
+
+  const etiketSatiri = etiketler.map((e, i) => {
+    const x = i * adim + adim / 2;
+    const goster = seri.length <= 12 || i % Math.ceil(seri.length / 12) === 0;
+    return goster ? `<text x="${x.toFixed(2)}" y="${H + 14}" font-size="7" fill="#777" text-anchor="middle">${esc(e)}</text>` : "";
+  }).join("");
+
+  return `<svg viewBox="0 0 100 ${H + 22}" preserveAspectRatio="none" style="width:100%;height:170px;display:block;">
+    <line x1="0" y1="${H}" x2="100" y2="${H}" stroke="#333" stroke-width="0.5"></line>
+    ${cubuklar}
+    ${etiketSatiri}
+  </svg>`;
+}
+
+function ciroGrafikCiz() {
+  const alan = document.getElementById("grafik-alan");
+  const kat = document.getElementById("gr-karsilastir");
+  if (!alan) return;
+
+  let seri = [], etiketler = [], baslik = "", toplam = 0, oncekiToplam = 0, oncekiAd = "";
+
+  if (grafikTip === "yil") {
+    const simdi = new Date();
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(simdi.getFullYear(), simdi.getMonth() - i, 1);
+      const bas = d.getTime();
+      const bit = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime() - 1;
+      const v = ciroToplamAralik(bas, bit);
+      seri.push(v);
+      etiketler.push(CIRO_AYLAR[d.getMonth()].slice(0, 3));
+      toplam += v;
+    }
+    baslik = "Son 12 ay";
+    const gecenBas = new Date(simdi.getFullYear() - 1, simdi.getMonth() - 11, 1).getTime();
+    const gecenBit = new Date(simdi.getFullYear() - 1, simdi.getMonth() + 1, 1).getTime() - 1;
+    oncekiToplam = ciroToplamAralik(gecenBas, gecenBit);
+    oncekiAd = "önceki 12 ay";
+  } else if (grafikTip === "aralik") {
+    const b = document.getElementById("gr-bas").value;
+    const s = document.getElementById("gr-bit").value;
+    const basT = new Date(b + "T00:00:00").getTime();
+    const bitT = new Date(s + "T23:59:59").getTime();
+    const gunSayisi = Math.floor((bitT - basT) / 86400000) + 1;
+
+    for (let i = 0; i < gunSayisi; i++) {
+      const d = new Date(basT + i * 86400000);
+      const v = ciroToplamAralik(new Date(d).setHours(0, 0, 0, 0), new Date(d).setHours(23, 59, 59, 999));
+      seri.push(v);
+      etiketler.push(String(d.getDate()).padStart(2, "0") + "." + String(d.getMonth() + 1).padStart(2, "0"));
+      toplam += v;
+    }
+    baslik = b + " → " + s;
+    // eşit uzunlukta önceki dönem
+    const oncekiBit = basT - 1;
+    const oncekiBas = basT - gunSayisi * 86400000;
+    oncekiToplam = ciroToplamAralik(oncekiBas, oncekiBit);
+    oncekiAd = "önceki " + gunSayisi + " gün";
+  } else {
+    const y = ciroGosterAy.getFullYear(), m = ciroGosterAy.getMonth();
+    const ayGun = new Date(y, m + 1, 0).getDate();
+    for (let d = 1; d <= ayGun; d++) {
+      const v = ciroToplamAralik(new Date(y, m, d, 0, 0, 0).getTime(), new Date(y, m, d, 23, 59, 59).getTime());
+      seri.push(v);
+      etiketler.push(String(d));
+      toplam += v;
+    }
+    baslik = CIRO_AYLAR[m] + " " + y;
+    const gecen = new Date(y, m - 1, 1);
+    oncekiToplam = ciroToplamAralik(gecen.getTime(), new Date(y, m, 0, 23, 59, 59).getTime());
+    oncekiAd = CIRO_AYLAR[gecen.getMonth()];
+  }
+
+  // karşılaştırma
+  let fark = "";
+  if (oncekiToplam > 0) {
+    const yuzde = Math.round(((toplam - oncekiToplam) / oncekiToplam) * 100);
+    const renk = yuzde > 0 ? "#7bd88f" : (yuzde < 0 ? "#ff8a80" : "#888");
+    const ok = yuzde > 0 ? "▲" : (yuzde < 0 ? "▼" : "=");
+    fark = `<span style="color:${renk};font-weight:800;">${ok} %${Math.abs(yuzde)}</span> · ${oncekiAd}: ${oncekiToplam.toLocaleString("tr-TR")} ₺`;
+  } else if (oncekiToplam === 0) {
+    fark = `<span style="color:#888;">${oncekiAd}: kayıt yok</span>`;
+  }
+
+  if (kat) {
+    kat.innerHTML = `<b style="color:#f0dfae;">${baslik}</b> · Toplam: <b style="color:#c9a227;">${toplam.toLocaleString("tr-TR")} ₺</b><br>${fark}`;
+  }
+
+  alan.innerHTML = grafikCubuklar(seri, etiketler);
 }
 
 /* ===== BİLDİRİMLER ===== */
