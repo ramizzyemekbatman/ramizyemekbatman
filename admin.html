@@ -5717,11 +5717,11 @@ function harcamaCiz() {
     (s.yer || "").toLowerCase().includes(ara) ||
     (s.kategori || "").toLowerCase().includes(ara));
 
-  liste.sort((a, b) => String(b.tarih).localeCompare(String(a.tarih)));
+  const toplam = liste.reduce((t, s) => t + (Number(s.tutar) || 0), 0);
+  const genelTumu = hrSatirlar.reduce((t, s) => t + (Number(s.tutar) || 0), 0);
 
-  const toplam = hrSatirlar.reduce((t, s) => t + (Number(s.tutar) || 0), 0);
   const ozet = document.getElementById("hr-ozet");
-  if (ozet) ozet.textContent = hrSatirlar.length + " kayıt · Toplam " + toplam.toLocaleString("tr-TR") + " ₺";
+  if (ozet) ozet.textContent = hrSatirlar.length + " kayıt · Toplam " + genelTumu.toLocaleString("tr-TR") + " ₺";
 
   const genel = document.getElementById("hr-genel");
   if (genel) genel.textContent = toplam.toLocaleString("tr-TR") + " ₺";
@@ -5731,15 +5731,37 @@ function harcamaCiz() {
     return;
   }
 
-  tbody.innerHTML = liste.map(s => `<tr>
-    <td style="white-space:nowrap;">${s.tarih ? new Date(s.tarih + "T00:00:00").toLocaleDateString("tr-TR") : "—"}</td>
-    <td><span style="background:#1b1608;border:1px solid #4a3f18;color:#f0dfae;font-size:11px;padding:3px 9px;border-radius:100px;">${esc(s.kategori || "Genel")}</span></td>
-    <td>${esc(s.yer || "—")}</td>
-    <td style="color:#c9a227;font-weight:800;white-space:nowrap;">${(Number(s.tutar) || 0).toLocaleString("tr-TR")} ₺</td>
-    <td><button onclick="harcamaSatirSil('${s.id}')" style="background:#3a1a1a;color:#ff8a80;border:none;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11.5px;">🗑</button></td>
-  </tr>`).join("");
-}
+  /* Aynı kategori → tarih fark etmeksizin aynı grupta */
+  const gruplar = {};
+  liste.forEach(s => {
+    const k = (s.kategori || "Genel").trim() || "Genel";
+    if (!gruplar[k]) gruplar[k] = [];
+    gruplar[k].push(s);
+  });
 
+  const katAdlari = Object.keys(gruplar).sort((a, b) => a.localeCompare(b, "tr"));
+
+  tbody.innerHTML = katAdlari.map(kat => {
+    const satirlar = gruplar[kat].slice().sort((a, b) => String(b.tarih).localeCompare(String(a.tarih)));
+    const araToplam = satirlar.reduce((t, s) => t + (Number(s.tutar) || 0), 0);
+
+    return `<tr>
+        <td colspan="5" style="background:#151208;border-top:2px solid #4a3f18;padding:10px 12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <span style="font-size:13px;font-weight:900;letter-spacing:.08em;color:#c9a227;text-transform:uppercase;">${esc(kat)}</span>
+            <span style="font-size:12px;color:#bbb;">${satirlar.length} kayıt · <b style="color:#f0dfae;">${araToplam.toLocaleString("tr-TR")} ₺</b></span>
+          </div>
+        </td>
+      </tr>` +
+      satirlar.map(s => `<tr>
+        <td style="white-space:nowrap;">${s.tarih ? new Date(s.tarih + "T00:00:00").toLocaleDateString("tr-TR") : "—"}</td>
+        <td><span style="background:#1b1608;border:1px solid #4a3f18;color:#f0dfae;font-size:11px;padding:3px 9px;border-radius:100px;">${esc(s.kategori || "Genel")}</span></td>
+        <td>${esc(s.yer || "—")}</td>
+        <td style="color:#c9a227;font-weight:800;white-space:nowrap;">${(Number(s.tutar) || 0).toLocaleString("tr-TR")} ₺</td>
+        <td><button onclick="harcamaSatirSil('${s.id}')" style="background:#3a1a1a;color:#ff8a80;border:none;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11.5px;">🗑</button></td>
+      </tr>`).join("");
+  }).join("");
+}
 window.harcamaCsv = function () {
   if (!hrSatirlar.length && !hrPersonel.length) { alert("Kayıt yok."); return; }
 
