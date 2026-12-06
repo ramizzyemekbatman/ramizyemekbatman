@@ -293,6 +293,7 @@
     <input id="k-ad" placeholder="Kategori adı (ör: Çorbalar)" required />
     <input id="k-sira" type="number" placeholder="Sıra" value="10" />
     <button type="submit">Kategori Ekle</button>
+    <button type="button" id="k-iptal-btn" class="iptal" style="display:none;" onclick="kategoriIptal()">İptal</button>
   </form>
   <table>
     <thead><tr><th>Kategori</th><th>Kod</th><th>Sıra</th><th>Ürün</th><th>İşlem</th></tr></thead>
@@ -1592,11 +1593,26 @@ function kategoriListesi() {
   return liste.sort((a, b) => a.sira - b.sira || a.ad.localeCompare(b.ad, 'tr'));
 }
 
+let duzenlenenKategoriId = null;
+
 document.getElementById("kategori-form").onsubmit = async (e) => {
   e.preventDefault();
   const ad = document.getElementById("k-ad").value.trim();
   const sira = Number(document.getElementById("k-sira").value) || 10;
   if (!ad) return;
+
+  /* DÜZENLEME */
+  if (duzenlenenKategoriId) {
+    if (!await sifreSor("Kategori düzenleme")) return;
+    try {
+      await setDoc(doc(db, "kategoriler", duzenlenenKategoriId), { ad, sira }, { merge: true });
+      kategoriIptal();
+    } catch (err) {
+      alert("Güncellenemedi: " + err.message);
+    }
+    return;
+  }
+
   const kod = slugYap(ad);
   if (kategoriListesi().some(k => k.kod === kod)) {
     alert("Bu isimde bir kategori zaten var.");
@@ -1621,6 +1637,29 @@ function kategoriSelectDoldur() {
   if (mevcut) sel.value = mevcut;
 }
 
+window.kategoriDuzenle = function (id) {
+  const k = kategoriListesi().find(x => x.id === id);
+  if (!k) return;
+  duzenlenenKategoriId = id;
+  document.getElementById("k-ad").value = k.ad || "";
+  document.getElementById("k-sira").value = k.sira != null ? k.sira : 10;
+  const btn = document.querySelector('#kategori-form button[type="submit"]');
+  if (btn) btn.textContent = "Güncelle";
+  const iptal = document.getElementById("k-iptal-btn");
+  if (iptal) iptal.style.display = "inline-block";
+  document.getElementById("k-ad").focus();
+};
+
+window.kategoriIptal = function () {
+  duzenlenenKategoriId = null;
+  document.getElementById("k-ad").value = "";
+  document.getElementById("k-sira").value = 10;
+  const btn = document.querySelector('#kategori-form button[type="submit"]');
+  if (btn) btn.textContent = "Kategori Ekle";
+  const iptal = document.getElementById("k-iptal-btn");
+  if (iptal) iptal.style.display = "none";
+};
+
 function kategoriTablosuCiz() {
   const tbody = document.getElementById("kategori-tablo-body");
   if (!tbody) return;
@@ -1636,7 +1675,10 @@ function kategoriTablosuCiz() {
       <td>${k.kod}</td>
       <td>${k.sira}</td>
       <td>${adet}</td>
-      <td><button onclick="kategoriSil('${k.id}')">Sil</button></td>
+      <td>
+        <button onclick="kategoriDuzenle('${k.id}')">✏️ Düzenle</button>
+        <button onclick="kategoriSil('${k.id}')">Sil</button>
+      </td>
     </tr>`;
   }).join("");
 }
@@ -1749,12 +1791,41 @@ function urunTablosuCiz() {
       <td>${aktif ? "🟢 Aktif" : "🔴 Pasif"}</td>
       <td>
         <button onclick="urunDuzenle('${u.id}')">Düzenle</button>
+        <button onclick="urunKopyala('${u.id}')" title="Bu ürünün kopyasını oluştur">📋 Kopyala</button>
         <button onclick="urunPasifYap('${u.id}')">${aktif ? "Pasife Al" : "Aktife Al"}</button>
         <button onclick="urunSil('${u.id}')">Sil</button>
       </td>
     </tr>`;
   }).join("");
 }
+
+/* Ürün kopyalama */
+window.urunKopyala = async function (id) {
+  const u = urunler.find(x => x.id === id);
+  if (!u) return;
+  if (!await sifreSor("Ürün kopyalama")) return;
+
+  const ad = uAd(u) + " (Kopya)";
+  try {
+    await addMenuItem({
+      name: ad,
+      ad: ad,
+      price: uFiyat(u),
+      fiyat: uFiyat(u),
+      photo: uFoto(u),
+      foto: uFoto(u),
+      description: uAciklama(u) || "",
+      aciklama: uAciklama(u) || "",
+      category: uKategori(u),
+      kategoriId: uKategori(u),
+      sira: (Number(u.sira) || 0) + 1,
+      aktif: u.aktif !== false
+    });
+    alert(`"${ad}" oluşturuldu.\nFiyat/isim düzenlemek için "Düzenle"ye bas.`);
+  } catch (e) {
+    alert("Kopyalanamadı: " + e.message);
+  }
+};
 
 // ===== KAMPANYA =====
 /* Ürünü menü sırasına göre puanla: kategori sırası * 10000 + ürün sırası */
