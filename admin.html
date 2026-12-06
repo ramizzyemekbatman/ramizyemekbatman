@@ -736,21 +736,30 @@
 <div id="sec-stok" style="display:none;">
   <h2>Stok Takibi</h2>
   <p style="font-size:13px;color:#888;margin:0 0 14px;">
-    Malzeme ve ürün stoklarını takip et. Kritik seviyenin altına düşenler kırmızı görünür.
+    Menü ürünlerine stok tanımla. <b>Aktifken</b> satıldıkça düşer, <b>pasifken</b> düşmez.
   </p>
 
+  <!-- ANA ŞALTER -->
+  <div id="st-salter" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--kart);border:1.5px solid #333;border-radius:14px;padding:16px 18px;margin-bottom:16px;">
+    <div style="flex:1;min-width:200px;">
+      <div style="font-size:14px;font-weight:800;color:#fff;" id="st-salter-baslik">Stok Takibi</div>
+      <div style="font-size:12px;color:#888;margin-top:3px;" id="st-salter-alt">Durum yükleniyor…</div>
+    </div>
+    <button id="st-aktif-btn" onclick="stokAktifToggle()" style="border:none;border-radius:100px;padding:13px 26px;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;">…</button>
+  </div>
+
   <div class="form-kutu" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:10px;align-items:center;">
-    <input id="st-ad" placeholder="Malzeme adı (örn. Kıyma)" style="flex:2 1 180px;" />
+    <select id="st-urun" style="flex:2 1 200px;"></select>
     <select id="st-birim" style="flex:1 1 110px;">
       <option value="Adet">Adet</option>
+      <option value="Porsiyon">Porsiyon</option>
       <option value="Kg">Kg</option>
       <option value="Litre">Litre</option>
       <option value="Paket">Paket</option>
       <option value="Koli">Koli</option>
-      <option value="Porsiyon">Porsiyon</option>
     </select>
-    <input id="st-miktar" type="number" min="0" step="0.01" placeholder="Miktar" style="flex:1 1 100px;" />
-    <input id="st-kritik" type="number" min="0" step="0.01" placeholder="Kritik seviye" style="flex:1 1 120px;" />
+    <input id="st-miktar" type="number" min="0" step="1" placeholder="Stok" style="flex:1 1 100px;" />
+    <input id="st-kritik" type="number" min="0" step="1" placeholder="Kritik" style="flex:1 1 100px;" />
     <button type="button" onclick="stokEkle()" style="flex:0 0 auto;">+ Ekle</button>
   </div>
 
@@ -761,11 +770,10 @@
   </div>
 
   <table>
-    <thead><tr><th>Malzeme</th><th>Miktar</th><th>Kritik</th><th>Durum</th><th>İşlem</th></tr></thead>
+    <thead><tr><th>Ürün</th><th>Stok</th><th>Kritik</th><th>Durum</th><th>İşlem</th></tr></thead>
     <tbody id="st-tablo"></tbody>
   </table>
 </div>
-
 <!-- PUAN İŞLE -->
 <div id="puan-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:2900;align-items:center;justify-content:center;padding:20px;">
   <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:24px 22px;width:100%;max-width:360px;">
@@ -1391,6 +1399,9 @@ function dinleyicileriBaslat() {
       ses.currentTime = 0;
       ses.play().catch(() => {});
     }
+
+    /* Stok takibi açıksa yeni siparişlerin ürünlerini stoktan düş */
+    try { stokSiparisIsle(); } catch (e) {}
   });
 }
 
@@ -2923,6 +2934,10 @@ window.msAc = function () {
 window.msEkle = function (id) {
   const u = urunler.find(x => x.id === id);
   if (!u) return;
+
+  const stokHata = stokKontrol(id, 1, msSepet);
+  if (stokHata) { alert(stokHata); return; }
+
   const mevcut = msSepet.find(x => x.id === id);
   if (mevcut) mevcut.adet += 1;
   else msSepet.push({ id, ad: uAd(u), fiyat: uFiyat(u), adet: 1 });
@@ -3398,6 +3413,21 @@ window.sdMenuToggle = async function () {
   b.textContent = acik ? "Aç ▾" : "Kapat ▴";
 };
 
+/* Stok sınırı kontrolü (yönetici sınırsız, stok pasifse sınırsız) */
+function stokKontrol(urunId, adet, sepet) {
+  if (!stokAktif) return null;
+  if (!aktifGarson()) return null;                 // yönetici her zaman ekleyebilir
+  const s = stoklar.find(x => x.urunId === urunId);
+  if (!s) return null;                             // stok tanımlı değilse serbest
+
+  const kalan = Number(s.miktar) || 0;
+  const sepette = (sepet || []).filter(x => x.id === urunId).reduce((t, x) => t + (Number(x.adet) || 1), 0);
+
+  if (kalan <= 0) return `"${s.ad}" stokta kalmadı.`;
+  if (sepette + adet > kalan) return `"${s.ad}" için stokta ${kalan} adet var (sepette ${sepette}).`;
+  return null;
+}
+
 window.sdHizliEkle = async function (id) {
   if (!aktifGarson()) {
     const ok = await garsonGiris();
@@ -3405,6 +3435,10 @@ window.sdHizliEkle = async function (id) {
   }
   const menuUrun = urunler.find(x => x.id === id);
   if (!menuUrun) return;
+
+  const stokHata = stokKontrol(id, 1, sdBekleyen);
+  if (stokHata) { alert(stokHata); return; }
+
   const listEl = document.getElementById("sd-menu-list");
   const kaydirma = listEl ? listEl.scrollTop : 0;
 
@@ -4293,51 +4327,114 @@ window.ikramTekYazdir = function (orderId, tarih) {
   w.document.open(); w.document.write(html); w.document.close();
 };
 
-/* ===== STOK TAKİBİ ===== */
+/* ===== STOK TAKİBİ (ürün bazlı) ===== */
 let stoklar = [];
+let stokAktif = false;
 let stokDinleyiciBasladi = false;
+let stokIslenen = new Set();
+
+function stokIslenenYukle() {
+  try {
+    const ham = JSON.parse(localStorage.getItem("rmz_stok_islenen") || "[]");
+    stokIslenen = new Set(Array.isArray(ham) ? ham : []);
+  } catch (e) { stokIslenen = new Set(); }
+}
+
+function stokIslenenKaydet() {
+  try {
+    const dizi = [...stokIslenen].slice(-400);
+    localStorage.setItem("rmz_stok_islenen", JSON.stringify(dizi));
+  } catch (e) {}
+}
 
 function stokBaslat() {
   if (stokDinleyiciBasladi) return;
   stokDinleyiciBasladi = true;
+  stokIslenenYukle();
+
   onSnapshot(doc(db, "users", "_stok"), (snap) => {
-    stoklar = (snap.exists() && Array.isArray(snap.data().items)) ? snap.data().items : [];
+    const veri = snap.exists() ? snap.data() : {};
+    stokAktif = veri.aktif === true;
+    stoklar = Array.isArray(veri.items) ? veri.items : [];
+    stokSalterCiz();
+    stokUrunSecenekleri();
     stokCiz();
   }, (err) => {
     console.warn("Stok okunamadı:", err.message);
   });
 }
 
+function stokSalterCiz() {
+  const btn = document.getElementById("st-aktif-btn");
+  const alt = document.getElementById("st-salter-alt");
+  const kutu = document.getElementById("st-salter");
+  if (!btn) return;
+
+  if (stokAktif) {
+    btn.textContent = "🟢 AKTİF";
+    btn.style.background = "#2a5040";
+    btn.style.color = "#c6f0d8";
+    if (kutu) kutu.style.borderColor = "#2a5040";
+    if (alt) alt.textContent = "Satılan ürünler stoktan düşer · stok yoksa eklenemez";
+  } else {
+    btn.textContent = "⚪ PASİF";
+    btn.style.background = "#333";
+    btn.style.color = "#ddd";
+    if (kutu) kutu.style.borderColor = "#333";
+    if (alt) alt.textContent = "Stok düşmez · serbest satış (sınır yok)";
+  }
+}
+
 async function stokKaydet() {
-  await setDoc(doc(db, "users", "_stok"), { items: stoklar, guncelleme: Date.now() }, { merge: true });
+  await setDoc(doc(db, "users", "_stok"), { aktif: stokAktif, items: stoklar, guncelleme: Date.now() }, { merge: true });
+
+  /* Müşteri tarafı için herkese açık özet (sadece kalan adetler) */
+  try {
+    const kalan = {};
+    stoklar.forEach(s => { if (s.urunId) kalan[s.urunId] = Number(s.miktar) || 0; });
+    await setDoc(doc(db, "ayarlar", "stokDurum"), { aktif: stokAktif, kalan, guncelleme: Date.now() });
+  } catch (e) { /* özet yazılamasa da devam */ }
+}
+
+window.stokAktifToggle = async function () {
+  stokAktif = !stokAktif;
+  stokSalterCiz();
+  try { await stokKaydet(); }
+  catch (e) { alert("Durum değiştirilemedi: " + e.message); }
+};
+
+function stokUrunSecenekleri() {
+  const sel = document.getElementById("st-urun");
+  if (!sel) return;
+  const mevcut = new Set(stoklar.map(s => s.urunId));
+  const liste = urunleriMenuSirala(urunler.filter(u => u.aktif !== false && !mevcut.has(u.id)));
+
+  sel.innerHTML = liste.length
+    ? liste.map(u => `<option value="${u.id}">${esc(uAd(u))}</option>`).join("")
+    : `<option value="">(Tüm ürünlerde stok var)</option>`;
 }
 
 window.stokEkle = async function () {
-  const ad = (document.getElementById("st-ad").value || "").trim();
+  const sel = document.getElementById("st-urun");
+  const urunId = sel ? sel.value : "";
+  const urun = urunler.find(u => u.id === urunId);
+  if (!urun) { alert("Menüden ürün seçin."); return; }
+  if (stoklar.some(s => s.urunId === urunId)) { alert("Bu ürünün stoğu zaten var."); return; }
+
   const birim = document.getElementById("st-birim").value || "Adet";
   const miktar = Number(document.getElementById("st-miktar").value) || 0;
   const kritik = Number(document.getElementById("st-kritik").value) || 0;
 
-  if (!ad) { alert("Malzeme adı girin."); return; }
-  if (stoklar.some(s => s.ad.toLowerCase() === ad.toLowerCase())) {
-    alert("Bu malzeme stokta zaten var.");
-    return;
-  }
-
   stoklar.push({
     id: "st_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
-    ad, birim, miktar, kritik
+    urunId, ad: uAd(urun), birim, miktar, kritik
   });
 
   try {
     await stokKaydet();
-    document.getElementById("st-ad").value = "";
     document.getElementById("st-miktar").value = "";
     document.getElementById("st-kritik").value = "";
-    document.getElementById("st-ad").focus();
-  } catch (e) {
-    alert("Eklenemedi: " + e.message);
-  }
+  } catch (e) { alert("Eklenemedi: " + e.message); }
 };
 
 window.stokHareket = async function (id, yon) {
@@ -4345,11 +4442,10 @@ window.stokHareket = async function (id, yon) {
   if (!s) return;
 
   const cevap = prompt(
-    `${s.ad} — ${yon > 0 ? "GİRİŞ" : "ÇIKIŞ"} miktarı (${s.birim}):\nMevcut: ${s.miktar} ${s.birim}`,
+    `${s.ad} — ${yon > 0 ? "STOK GİRİŞİ" : "STOK ÇIKIŞI"} (${s.birim}):\nMevcut: ${s.miktar}`,
     "1"
   );
   if (cevap === null) return;
-
   const miktar = Number(String(cevap).replace(",", "."));
   if (!miktar || miktar <= 0) { alert("Geçerli bir miktar girin."); return; }
 
@@ -4364,7 +4460,7 @@ window.stokSil = async function (id) {
   const s = stoklar.find(x => x.id === id);
   if (!s) return;
   if (!await sifreSor("Stok silme")) return;
-  if (!confirm(`"${s.ad}" stoktan silinsin mi?`)) return;
+  if (!confirm(`"${s.ad}" stoktan çıkarılsın mı?`)) return;
 
   stoklar = stoklar.filter(x => x.id !== id);
   try { await stokKaydet(); }
@@ -4381,10 +4477,10 @@ function stokCiz() {
 
   const kritikAlt = stoklar.filter(s => Number(s.miktar) <= Number(s.kritik)).length;
   const ozet = document.getElementById("st-ozet");
-  if (ozet) ozet.textContent = stoklar.length + " kalem · " + kritikAlt + " kritik";
+  if (ozet) ozet.textContent = stoklar.length + " ürün · " + kritikAlt + " kritik · " + (stokAktif ? "AKTİF" : "PASİF");
 
   if (!liste.length) {
-    tbody.innerHTML = `<tr><td colspan="5" style="color:#888;">Kayıt yok. Yukarıdan malzeme ekleyin.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" style="color:#888;">Stok kaydı yok. Yukarıdan menü ürünü seçip ekleyin.</td></tr>`;
     return;
   }
 
@@ -4409,6 +4505,56 @@ function stokCiz() {
       </td>
     </tr>`;
   }).join("");
+}
+
+/* Belirli üründen kalan stok (pasifse sınırsız) */
+function stokKalan(urunId) {
+  if (!stokAktif) return Infinity;
+  const s = stoklar.find(x => x.urunId === urunId);
+  if (!s) return Infinity;          // stoğu tanımlı olmayan ürün serbest
+  return Number(s.miktar) || 0;
+}
+
+/* Satış olduğunda stoktan düş */
+async function stokDus(urunId, adet) {
+  if (!stokAktif) return;
+  const s = stoklar.find(x => x.urunId === urunId);
+  if (!s) return;
+  s.miktar = Math.max(0, Number((Number(s.miktar) - adet).toFixed(2)));
+  await stokKaydet();
+}
+
+/* Siparişleri tek sefer işle (yeni sipariş geldikçe stok düşer) */
+let stokIslemCalisiyor = false;
+async function stokSiparisIsle() {
+  if (!stokAktif || stokIslemCalisiyor) return;
+  stokIslemCalisiyor = true;
+  try {
+    const yeniSiparisler = siparisler.filter(s => s.createdAt && !stokIslenen.has(s.id));
+    if (!yeniSiparisler.length) { stokIslemCalisiyor = false; return; }
+
+    let degisiklik = false;
+    for (const s of yeniSiparisler) {
+      const urunlerListe = s.urunler || s.items || [];
+      for (const u of urunlerListe) {
+        const durum = u.durum || "aktif";
+        if (durum !== "aktif") continue;
+        const id = u.id || u.urunId;
+        if (!id) continue;
+        const st = stoklar.find(x => x.urunId === id);
+        if (!st) continue;
+        st.miktar = Math.max(0, Number((Number(st.miktar) - (Number(u.adet) || 1)).toFixed(2)));
+        degisiklik = true;
+      }
+      stokIslenen.add(s.id);
+    }
+    stokIslenenKaydet();
+    if (degisiklik) await stokKaydet();
+  } catch (e) {
+    console.warn("Stok işleme hatası:", e.message);
+  } finally {
+    stokIslemCalisiyor = false;
+  }
 }
 
 /* ===== BİLDİRİMLER ===== */
