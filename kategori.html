@@ -80,8 +80,8 @@ function kategoriNavCiz() {
   kategoriler.forEach(k => {
     const b = document.createElement("button");
     b.textContent = k.ad || k.name;
-    b.dataset.kat = k.ad || k.name;
-    b.className = aktifKategori === (k.ad || k.name) ? "aktif" : "";
+    b.dataset.kat = k.kod || k.id;
+    b.className = aktifKategori === (k.kod || k.id) ? "aktif" : "";
     nav.appendChild(b);
   });
   nav.querySelectorAll("button").forEach(b => {
@@ -97,19 +97,19 @@ function kategoriNavCiz() {
 function urunleriCiz() {
   const grid = document.getElementById("urun-grid");
   const aktifUrunler = urunler.filter(u => u.aktif !== false);
-  const filtre = aktifKategori === "tumu" ? aktifUrunler : aktifUrunler.filter(u => u.category === aktifKategori);
+  const filtre = aktifKategori === "tumu" ? aktifUrunler : aktifUrunler.filter(u => (u.category || u.kategoriId) === aktifKategori);
   
   if (filtre.length === 0) { grid.innerHTML = `<div class="bos-mesaj">Bu kategoride ürün yok.</div>`; return; }
   
   grid.innerHTML = filtre.map(u => `
     <div class="urun-karti">
-      <div class="urun-gorsel-alan"><img src="${u.photo || ''}" alt="${u.name}" loading="lazy" /></div>
+      <div class="urun-gorsel-alan"><img src="${u.photo || u.foto || ''}" alt="${u.name || u.ad}" loading="lazy" /></div>
       <div class="urun-icerik">
         <div class="urun-ust">
-          <h3 class="urun-ad">${u.name}</h3>
-          <span class="urun-fiyat">${u.price} ₺</span>
+          <h3 class="urun-ad">${u.name || u.ad}</h3>
+          <span class="urun-fiyat">${u.price != null ? u.price : u.fiyat} ₺</span>
         </div>
-        <p class="urun-aciklama">${u.desc || ''}</p>
+        <p class="urun-aciklama">${u.desc || u.aciklama || ''}</p>
         <button class="urun-ekle-btn" data-id="${u.id}">Sepete Ekle</button>
       </div>
     </div>
@@ -129,6 +129,12 @@ onSnapshot(collection(db, "menu_items"), (snap) => {
   urunleriCiz();
 });
 onSnapshot(collection(db, "kategoriler"), (snap) => {
+
+/* RAVIZ_30SN: sessiz otomatik yenileme */
+setInterval(function () {
+  try { urunleriCiz(); } catch (e) {}
+}, 30000);
+// RAVIZ_30SN_BITIS
   kategoriler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   kategoriNavCiz();
 });
