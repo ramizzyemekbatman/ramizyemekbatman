@@ -242,6 +242,7 @@
     <button id="sekme-urunrapor" onclick="sekmeAc('urunrapor')">📈 Ürün Raporu</button>
     <button id="sekme-kasa" onclick="sekmeAc('kasa')">💵 Kasa</button>
     <button id="sekme-geri" onclick="sekmeAc('geri')">⭐ Geri Bildirim</button>
+    <button onclick="yedekAl()" style="color:#9fe0b8;">💾 Yedek Al</button>
     <button id="sekme-menu" onclick="sekmeAc('menu')">Menü</button>
     <button id="sekme-kategori" onclick="sekmeAc('kategori')">Kategoriler</button>
     <button id="sekme-kampanya" onclick="sekmeAc('kampanya')">Kampanyalar</button>
@@ -5168,6 +5169,42 @@ function geriCiz() {
     </tr>`;
   }).join("");
 }
+
+/* ===== YEDEK AL (JSON indir) ===== */
+window.yedekAl = async function () {
+  if (!await sifreSor("Yedek alma")) return;
+
+  const paket = {
+    tarih: new Date().toISOString(),
+    siparisler,
+    urunler,
+    kategoriler: (typeof kategoriler !== "undefined" ? kategoriler : []),
+    kampanyalar,
+    personeller,
+    garsonlar,
+    stoklar,
+    kasa: kasaKayitlar
+  };
+
+  try {
+    const metin = JSON.stringify(paket, null, 2);
+    const blob = new Blob([metin], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const d = new Date();
+    const ad = "ramiz-yedek-" + d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") +
+      String(d.getDate()).padStart(2, "0") + "-" + String(d.getHours()).padStart(2, "0") +
+      String(d.getMinutes()).padStart(2, "0") + ".json";
+    a.href = url;
+    a.download = ad;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+    alert("Yedek indirildi:\n" + ad + "\n\nBu dosyayı Google Drive / WhatsApp'a kaydet.");
+  } catch (e) {
+    alert("Yedek alınamadı: " + e.message);
+  }
+};
 
 /* ===== BİLDİRİMLER ===== */
 let sonHatirlatma = 0;
