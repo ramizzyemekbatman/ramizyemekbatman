@@ -471,6 +471,66 @@ onSnapshot(collection(db, "kampanyalar"), (snap) => {
 });
 </script>
 
+<script type="module">
+import { db, doc, getDoc, collection, addDoc } from "./firebase-config.js";
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js";
+
+/* ===== BİLDİRİM İZNİ + TOKEN ===== */
+const FB_CFG = {
+  apiKey: "AIzaSyDv5jWpxAdeZ-MLWnOgJ-TkFbDQP4hn9Qs",
+  authDomain: "ramiz-yemek-batman.firebaseapp.com",
+  projectId: "ramiz-yemek-batman",
+  storageBucket: "ramiz-yemek-batman.firebasestorage.app",
+  messagingSenderId: "215907061397",
+  appId: "1:215907061397:web:6d68fea3fecf55712ad59c"
+};
+
+async function bildirimHazirla() {
+  try {
+    if (!("Notification" in window) || !("serviceWorker" in navigator)) return;
+    if (localStorage.getItem("ramiz_bildirim_kapali") === "1") return;
+
+    /* VAPID anahtarı Firestore'dan okunur (Ofis → Tema'dan girilir) */
+    const vapidSnap = await getDoc(doc(db, "ayarlar", "vapid"));
+    const vapidKey = vapidSnap.exists() ? (vapidSnap.data().key || "") : "";
+    if (!vapidKey) return;
+
+    const izin = await Notification.requestPermission();
+    if (izin !== "granted") {
+      localStorage.setItem("ramiz_bildirim_kapali", "1");
+      return;
+    }
+
+    const reg = await navigator.serviceWorker.register("./firebase-messaging-sw.js");
+    const app = getApps().length ? getApps()[0] : initializeApp(FB_CFG);
+    const messaging = getMessaging(app);
+    const token = await getToken(messaging, { vapidKey, serviceWorkerRegistration: reg });
+    if (!token) return;
+
+    if (localStorage.getItem("ramiz_push_token") !== token) {
+      await addDoc(collection(db, "pushTokens"), {
+        token,
+        masa: JSON.parse(localStorage.getItem("masa") || "null"),
+        createdAt: Date.now()
+      });
+      localStorage.setItem("ramiz_push_token", token);
+    }
+
+    onMessage(messaging, (payload) => {
+      const b = payload.notification || {};
+      alert((b.title || "RAMİZ KÖFTE") + "\n\n" + (b.body || ""));
+    });
+  } catch (e) {
+    console.warn("Bildirim kurulamadı:", e.message);
+  }
+}
+
+/* Sipariş verildikten sonra izin iste (kullanıcı etkileşimi sonrası) */
+document.addEventListener("ramiz:siparis", () => { setTimeout(bildirimHazirla, 1500); });
+setTimeout(bildirimHazirla, 8000);
+</script>
+
 <script type="module" src="tema.js"></script>
 
 <script type="module">
