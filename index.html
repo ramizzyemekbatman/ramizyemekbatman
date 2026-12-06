@@ -122,7 +122,7 @@
 </div>
 
 <script type="module">
-import { db, collection, onSnapshot } from "./firebase-config.js";
+import { db, collection, onSnapshot, doc } from "./firebase-config.js";
 
 let urunler = [];
 let aktifKategori = "kofte";
@@ -197,8 +197,9 @@ function urunleriCiz() {
 
   grid.innerHTML = filtre.map(u => {
     const a = alan(u);
+    const tukendi = stokBittiMi(u.id);
     return `
-    <div class="urun-karti">
+    <div class="urun-karti" ${tukendi ? 'style="opacity:.55;"' : ""}>
       <div class="urun-gorsel-alan"><img src="${a.foto}" alt="${a.ad}" loading="lazy" /></div>
       <div class="urun-icerik">
         <div class="urun-ust">
@@ -206,18 +207,42 @@ function urunleriCiz() {
           <span class="urun-fiyat">${a.fiyat} ₺</span>
         </div>
         <p class="urun-aciklama">${a.aciklama}</p>
-        <button class="urun-ekle-btn" data-id="${u.id}">Sepete Ekle</button>
+        <button class="urun-ekle-btn" data-id="${u.id}" ${tukendi ? "disabled" : ""}
+          style="${tukendi ? "background:#3a1a1a;color:#ff8a80;cursor:not-allowed;" : ""}">
+          ${tukendi ? "Tükendi" : "Sepete Ekle"}
+        </button>
       </div>
     </div>`;
   }).join("");
-  
+
   grid.querySelectorAll(".urun-ekle-btn").forEach(btn => {
     btn.onclick = () => {
+      if (btn.disabled) return;
       const u = urunler.find(x => x.id === btn.dataset.id);
       if (u) sepeteEkle(u);
     };
   });
 }
+
+/* ===== STOK DURUMU (müşteri tarafı) ===== */
+let stokDurum = { aktif: false, kalan: {} };
+
+function stokBittiMi(urunId) {
+  if (!stokDurum.aktif) return false;
+  const kalan = stokDurum.kalan || {};
+  if (!(urunId in kalan)) return false;       // stoğu tanımlı olmayan ürün serbest
+  return Number(kalan[urunId]) <= 0;
+}
+
+onSnapshot(doc(db, "ayarlar", "stokDurum"), (snap) => {
+  if (snap.exists()) {
+    const d = snap.data();
+    stokDurum = { aktif: d.aktif === true, kalan: d.kalan || {} };
+  } else {
+    stokDurum = { aktif: false, kalan: {} };
+  }
+  urunleriCiz();
+}, () => {});
 
 // VERİ ÇEKME
 kategoriNavCiz();
