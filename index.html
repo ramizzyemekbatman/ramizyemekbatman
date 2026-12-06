@@ -179,8 +179,8 @@ function kategoriNavCiz() {
     aktifKategori = liste.length ? liste[0].kod : "kofte";
   }
   kategoriNav.innerHTML =
-    liste.map(k => `<button data-kat="${k.kod}" class="${k.kod === aktifKategori ? "aktif" : ""}">${k.ad}</button>`).join("") +
-    `<button data-kat="kampanyalar" class="${aktifKategori === "kampanyalar" ? "aktif" : ""}">🎯 Kampanyalar</button>`;
+    `<button data-kat="kampanyalar" class="${aktifKategori === "kampanyalar" ? "aktif" : ""}">🎯 Kampanyalar</button>` +
+    liste.map(k => `<button data-kat="${k.kod}" class="${k.kod === aktifKategori ? "aktif" : ""}">${k.ad}</button>`).join("");
 
   kategoriNav.querySelectorAll("button").forEach(btn => {
     btn.onclick = () => {
@@ -725,7 +725,20 @@ if (fbGonderBtn) {
 setTimeout(fbKontrol, 3000);
 
 /* RAVIZ_30SN: sessiz otomatik yenileme */
+let sonVeriImzasi = "";
+function veriImzasi() {
+  try {
+    return JSON.stringify(urunler.map(u => [u.id, u.aktif, u.fiyat || u.price, u.indirim || null])) +
+           JSON.stringify(kategoriler.map(k => [k.id, k.aktif, k.ad, k.sira])) +
+           JSON.stringify(stokDurum.kalan || {});
+  } catch (e) { return String(Math.random()); }
+}
 setInterval(function () {
+  if (document.hidden) return;                    /* arka planda calismasin */
+  const yeniImza = veriImzasi();
+  if (yeniImza === sonVeriImzasi) { cagirBtnGuncelle(); return; }  /* degisiklik yok -> cizim yok */
+  sonVeriImzasi = yeniImza;
+  try { kategoriNavCiz(); } catch (e) {}
   try { urunleriCiz(); } catch (e) {}
   try { if (aktifKategori === "kampanyalar") kampanyaCiz(); } catch (e) {}
   try { cagirBtnGuncelle(); } catch (e) {}
