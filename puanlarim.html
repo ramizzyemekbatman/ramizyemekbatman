@@ -242,13 +242,16 @@ async function sorgula() {
 }
 
 /* ===== PERSONEL KAMPANYALARI (AVM personeline özel) ===== */
-let urunAdlari = {};
+let urunVeri = {};
 
 onSnapshot(collection(db, "menu_items"), (snap) => {
-  urunAdlari = {};
+  urunVeri = {};
   snap.docs.forEach(d => {
     const v = d.data();
-    urunAdlari[d.id] = v.ad || v.name || "";
+    urunVeri[d.id] = {
+      ad: v.ad || v.name || "",
+      foto: v.foto || v.photo || ""
+    };
   });
   personelKampanyaCiz();
 }, () => {});
@@ -262,6 +265,7 @@ onSnapshot(collection(db, "kampanyalar"), (snap) => {
   personelKampanyaCiz();
 }, () => {});
 
+/* Normal kampanya afişiyle BİREBİR aynı görünüm */
 function personelKampanyaCiz() {
   const kart = document.getElementById("personel-kampanya-kart");
   const listeEl = document.getElementById("personel-kampanya-liste");
@@ -274,24 +278,26 @@ function personelKampanyaCiz() {
   kart.style.display = "block";
 
   listeEl.innerHTML = personelKampanyalar.map(k => {
-    const adlar = (k.urunler || []).map(id => urunAdlari[id]).filter(Boolean).join(" · ");
-    const foto = k.gorsel || "";
+    const secili = (k.urunler || []).map(id => urunVeri[id]).filter(Boolean);
+    const foto = (secili[0] && secili[0].foto) || k.gorsel || "";
+    const rozet = (secili[1] && secili[1].foto) || "";
+    const adlar = secili.map(u => u.ad).join(" · ");
+
     return `<div class="kampanya-karti">
-      <div class="kampanya-foto" style="${foto ? `background-image:url('${foto}')` : "background:linear-gradient(160deg,#1d2a22,#0b0b0b)"}"></div>
+      <div class="kampanya-foto" style="${foto ? `background-image:url('${foto}')` : ""}"></div>
       <div class="kampanya-cerceve"></div>
       <div class="kampanya-marka">RAMİZ KÖFTE</div>
+      ${rozet ? `<div class="kampanya-rozet" style="background-image:url('${rozet}')"></div>` : ""}
       <div class="kampanya-metin">
         <div class="kampanya-etiket">AVM Personeli</div>
         <h3>${esc(k.baslik || "Personel Menüsü")}</h3>
-        ${k.aciklama ? `<p>${esc(k.aciklama)}</p>` : ""}
-        ${adlar ? `<div class="posta-urunler">${esc(adlar)}</div>` : ""}
+        <p>${esc(k.aciklama || adlar || "")}</p>
         <span class="kampanya-fiyat">${(Number(k.fiyat) || 0).toLocaleString("tr-TR")}<small>₺</small></span>
         <div class="personel-not">🏢 Garsona Söyleyin</div>
       </div>
     </div>`;
   }).join("");
 }
-
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
