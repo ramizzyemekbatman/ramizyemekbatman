@@ -261,7 +261,7 @@ let personelKampanyalar = [];
 onSnapshot(collection(db, "kampanyalar"), (snap) => {
   personelKampanyalar = snap.docs
     .map(d => ({ id: d.id, ...d.data() }))
-    .filter(k => k.personel === true && k.yayinda !== false);
+    .filter(k => k.personel === true);
   personelKampanyaCiz();
 }, () => {});
 
