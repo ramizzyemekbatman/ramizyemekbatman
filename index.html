@@ -168,7 +168,7 @@ let kategoriler = [];
 
 function kategoriListesi() {
   const liste = kategoriler.length
-    ? kategoriler.map(k => ({ kod: k.kod || k.id, ad: k.ad, sira: Number(k.sira) || 0 }))
+    ? kategoriler.filter(k => k.aktif !== false).map(k => ({ kod: k.kod || k.id, ad: k.ad, sira: Number(k.sira) || 0 }))
     : VARSAYILAN_KAT.map(k => ({ kod: k.kod, ad: k.ad, sira: 0 }));
   return liste.sort((a, b) => a.sira - b.sira || a.ad.localeCompare(b.ad, "tr"));
 }
