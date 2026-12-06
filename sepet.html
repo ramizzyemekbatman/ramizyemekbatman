@@ -185,6 +185,17 @@ function sepetCiz() {
     };
   });
 
+  /* SPAM_KONTROL: ayni cihazdan 3 dakikada bir siparis */
+  try {
+    const sonSiparis = Number(localStorage.getItem("ramiz_son_siparis") || 0);
+    const gecen = Date.now() - sonSiparis;
+    if (sonSiparis && gecen < 3 * 60 * 1000) {
+      const kalan = Math.ceil((3 * 60 * 1000 - gecen) / 1000);
+      alert("Çok sık sipariş veriliyor.\n\n" + kalan + " saniye sonra tekrar deneyin.");
+      return;
+    }
+  } catch (e) {}
+
   const toplam = sepet.reduce((t, u) => t + (Number(u.fiyat) || 0) * (u.adet || 1), 0);
   document.getElementById("sepet-toplam").textContent = toplam;
 }
@@ -231,6 +242,17 @@ document.getElementById("siparis-btn").onclick = async () => {
     alert("Şu an restoranda görünmüyorsunuz.\n\nSipariş sadece restoran içinden (100 metre) verilebilir. 📍");
     return;
   }
+
+  /* SPAM_KONTROL: ayni cihazdan 3 dakikada bir siparis */
+  try {
+    const sonSiparis = Number(localStorage.getItem("ramiz_son_siparis") || 0);
+    const gecen = Date.now() - sonSiparis;
+    if (sonSiparis && gecen < 3 * 60 * 1000) {
+      const kalan = Math.ceil((3 * 60 * 1000 - gecen) / 1000);
+      alert("Çok sık sipariş veriliyor.\n\n" + kalan + " saniye sonra tekrar deneyin.");
+      return;
+    }
+  } catch (e) {}
 
   const toplam = sepet.reduce((t, u) => t + (Number(u.fiyat) || 0) * (u.adet || 1), 0);
 
