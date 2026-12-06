@@ -278,6 +278,8 @@
     <button type="button" id="u-iptal-btn" class="iptal" style="display:none;" onclick="urunIptal()">İptal</button>
   </form>
   <p id="urun-ozet" style="font-size:13px;color:#888;margin:0 0 12px;"></p>
+  <input id="urun-ara" placeholder="Ürün ara… (kopyalar için: Kopya)" oninput="urunTablosuCiz()"
+    style="width:100%;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;font-size:13px;margin-bottom:12px;" />
   <table>
     <thead><tr><th>Foto</th><th>Ad</th><th>Fiyat</th><th>Kategori</th><th>Durum</th><th>İşlem</th></tr></thead>
     <tbody id="urun-tablo-body"></tbody>
@@ -1813,7 +1815,16 @@ function urunTablosuCiz() {
   const ozet = document.getElementById("urun-ozet");
   const aktifSayi = urunler.filter(u => u.aktif !== false).length;
   if (ozet) ozet.textContent = `${urunler.length} ürün · ${aktifSayi} aktif · ${urunler.length - aktifSayi} pasif`;
-  tbody.innerHTML = urunler.map(u => {
+
+  const ara = (document.getElementById("urun-ara")?.value || "").trim().toLowerCase();
+  let liste = ara ? urunler.filter(u => uAd(u).toLowerCase().includes(ara)) : urunler;
+
+  if (!liste.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="color:#888;">Eşleşen ürün yok.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = liste.map(u => {
     const aktif = u.aktif !== false;
     return `<tr${aktif ? "" : ' style="opacity:.55;"'}>
       <td><img src="${uFoto(u)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;" /></td>
@@ -1850,10 +1861,13 @@ window.urunKopyala = async function (id) {
       aciklama: uAciklama(u) || "",
       category: uKategori(u),
       kategoriId: uKategori(u),
-      sira: (Number(u.sira) || 0) + 1,
+      sira: Number(u.sira) || 0,
       aktif: u.aktif !== false
     });
-    alert(`"${ad}" oluşturuldu.\nFiyat/isim düzenlemek için "Düzenle"ye bas.`);
+    const araEl = document.getElementById("urun-ara");
+    if (araEl) araEl.value = "Kopya";
+    urunTablosuCiz();
+    alert(`"${ad}" oluşturuldu ve listenin başına getirildi.\nFiyat/isim düzenlemek için "Düzenle"ye bas.`);
   } catch (e) {
     alert("Kopyalanamadı: " + e.message);
   }
