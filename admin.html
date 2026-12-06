@@ -1212,6 +1212,14 @@ function panelAc() {
     stokBaslat();
     kasaBaslat();
     harcamaBaslat();
+
+/* RAVIZ_30SN: sessiz otomatik yenileme */
+setInterval(function () {
+  try { siparisOzetCiz(); } catch (e) {}
+  try { siparisTablosuCiz(); } catch (e) {}
+  try { spCiz(); } catch (e) {}
+  try { bildirimleriCiz(); } catch (e) {}
+}, 30000);
     cagriBaslat();
     geriBaslat();
   }
