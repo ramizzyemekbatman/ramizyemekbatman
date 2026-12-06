@@ -216,6 +216,7 @@ async function sorgula() {
         <div class="yer">${d.yer || ""}</div>
         <div class="puan">${d.puan || 0}</div>
         <div class="puan-alt">Puanınız</div>
+        ${seviyeHtml(Number(d.puan) || 0)}
         ${gecmis.length ? `
           <div class="gecmis">
             <h4>Son Kazanımlar</h4>
@@ -300,8 +301,35 @@ function personelKampanyaCiz() {
     </div>`;
   }).join("");
 }
-function esc(s) {
-  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+/* ===== ÜYELİK SEVİYELERİ ===== */
+const SEVIYELER = [
+  { ad: "Bronz",  min: 0,    ikon: "🥉", oran: "%10", renk: "#c9a227" },
+  { ad: "Gümüş",  min: 500,  ikon: "🥈", oran: "%12", renk: "#cfd6dd" },
+  { ad: "Altın",  min: 1500, ikon: "🥇", oran: "%15", renk: "#e0ba46" }
+];
+
+function seviyeBul(puan) {
+  let s = SEVIYELER[0];
+  for (const x of SEVIYELER) if (puan >= x.min) s = x;
+  return s;
+}
+
+function seviyeHtml(puan) {
+  const s = seviyeBul(puan);
+  const sonraki = SEVIYELER[SEVIYELER.indexOf(s) + 1];
+
+  const kalan = sonraki ? sonraki.min - puan : 0;
+  const altYazi = sonraki
+    ? `${sonraki.ad} seviyeye ${kalan} puan kaldı (${sonraki.oran} puan kazanacaksınız)`
+    : "En yüksek seviyedesiniz — %15 puan kazanıyorsunuz";
+
+  return `<div style="margin-top:12px;background:#1b1608;border:1px solid #4a3f18;border-radius:12px;padding:12px;">
+    <div style="font-size:15px;font-weight:900;color:${s.renk};">${s.ikon} ${s.ad} Üye</div>
+    <div style="font-size:11.5px;color:#9a9a9a;margin-top:4px;line-height:1.5;">${altYazi}</div>
+  </div>`;
+}
+
+function esc(s) {  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
 btn.addEventListener("click", sorgula);
