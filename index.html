@@ -122,7 +122,7 @@
 </div>
 
 <script type="module">
-import { db, collection, onSnapshot, doc } from "./firebase-config.js";
+import { db, collection, onSnapshot, doc, addDoc } from "./firebase-config.js";
 
 let urunler = [];
 let aktifKategori = "kofte";
@@ -472,5 +472,185 @@ onSnapshot(collection(db, "kampanyalar"), (snap) => {
 </script>
 
 <script type="module" src="tema.js"></script>
+
+<script type="module">
+import { db, collection, addDoc } from "./firebase-config.js";
+
+/* ===== MASA OKU ===== */
+function masaBilgi() {
+  try {
+    const m = JSON.parse(localStorage.getItem("masa") || "null");
+    return (m && m.no) ? m : null;
+  } catch (e) { return null; }
+}
+
+/* ===== GARSON ÇAĞIR ===== */
+const cagirBtn = document.getElementById("garsonCagirBtn");
+
+function cagirBtnGuncelle() {
+  if (!cagirBtn) return;
+  cagirBtn.style.display = masaBilgi() ? "block" : "none";
+}
+document.addEventListener("ramiz:masa", cagirBtnGuncelle);
+cagirBtnGuncelle();
+
+if (cagirBtn) {
+  cagirBtn.onclick = async function () {
+    const m = masaBilgi();
+    if (!m) { alert("Önce masanızı seçin."); return; }
+
+    const son = Number(localStorage.getItem("ramiz_cagri_son") || 0);
+    if (Date.now() - son < 3 * 60 * 1000) {
+      const kalan = Math.ceil((3 * 60 * 1000 - (Date.now() - son)) / 1000);
+      alert("Garson çağrınız alındı. " + kalan + " saniye sonra tekrar çağırabilirsiniz.");
+      return;
+    }
+
+    if (!confirm("Garson çağırılsın mı?\nMasa " + m.no + (m.salon ? " · " + m.salon : ""))) return;
+
+    try {
+      await addDoc(collection(db, "cagrilar"), {
+        masa: { salon: m.salon || "Salon", no: m.no },
+        durum: "bekliyor",
+        createdAt: Date.now()
+      });
+      localStorage.setItem("ramiz_cagri_son", String(Date.now()));
+      cagirBtn.textContent = "✅ Garson Yolda";
+      setTimeout(() => { cagirBtn.textContent = "🔔 GARSON ÇAĞIR"; }, 20000);
+    } catch (e) {
+      alert("Çağrı gönderilemedi: " + e.message);
+    }
+  };
+}
+
+/* ===== 30 DK SONRA GERİ BİLDİRİM ===== */
+const YILDIZ_YAZI = {
+  1: "Bizi üzdünüz — ne olduğunu yazın, hemen düzeltelim",
+  2: "Beklentimizin altında kaldık, özür dileriz",
+  3: "Ortalama bir deneyim — nerede geliştirelim?",
+  4: "Teşekkürler! Bir eksiğimiz var mıydı?",
+  5: "Harika! Bizi tercih ettiğiniz için teşekkürler 🧿"
+};
+
+let fbPuan = 0;
+
+function yildizCiz() {
+  const kutu = document.getElementById("fbYildizlar");
+  if (!kutu) return;
+  kutu.innerHTML = "";
+  for (let i = 1; i <= 5; i++) {
+    const b = document.createElement("button");
+    b.textContent = i <= fbPuan ? "★" : "☆";
+    b.style.cssText = "background:none;border:none;font-size:30px;line-height:1;cursor:pointer;color:#c9a227;padding:0 2px;";
+    b.onclick = () => {
+      fbPuan = i;
+      yildizCiz();
+      const y = document.getElementById("fbYildizYazi");
+      if (y) y.textContent = YILDIZ_YAZI[i] || "";
+    };
+    kutu.appendChild(b);
+  }
+}
+
+function fbAc() {
+  const m = document.getElementById("fbModal");
+  if (!m) return;
+  fbPuan = 0;
+  yildizCiz();
+  const y = document.getElementById("fbYildizYazi");
+  if (y) y.textContent = "";
+  m.style.display = "flex";
+}
+
+function fbKapat() {
+  const m = document.getElementById("fbModal");
+  if (m) m.style.display = "none";
+  localStorage.setItem("ramiz_fb_ertelendi", String(Date.now()));
+}
+
+function fbKontrol() {
+  let kayit = null;
+  try { kayit = JSON.parse(localStorage.getItem("ramiz_fb") || "null"); } catch (e) {}
+  if (!kayit || !kayit.t) return;
+  if (localStorage.getItem("ramiz_fb_verildi")) return;
+
+  const gecen = Date.now() - Number(kayit.t);
+  const otuzDk = 30 * 60 * 1000;
+
+  if (gecen >= otuzDk) {
+    const ertelendi = Number(localStorage.getItem("ramiz_fb_ertelendi") || 0);
+    if (Date.now() - ertelendi > 6 * 60 * 60 * 1000) fbAc();
+  } else {
+    setTimeout(fbKontrol, otuzDk - gecen + 5000);
+  }
+}
+
+const fbKapatBtn = document.getElementById("fbKapat");
+if (fbKapatBtn) fbKapatBtn.onclick = fbKapat;
+
+const fbGonderBtn = document.getElementById("fbGonder");
+if (fbGonderBtn) {
+  fbGonderBtn.onclick = async function () {
+    if (!fbPuan) { alert("Lütfen yıldız verin."); return; }
+
+    let kayit = null;
+    try { kayit = JSON.parse(localStorage.getItem("ramiz_fb") || "null"); } catch (e) {}
+
+    try {
+      await addDoc(collection(db, "geriBildirim"), {
+        puan: fbPuan,
+        yorum: (document.getElementById("fbYorum").value || "").trim().slice(0, 300),
+        masa: kayit && kayit.masa ? kayit.masa : null,
+        siparisId: kayit && kayit.id ? kayit.id : null,
+        createdAt: Date.now()
+      });
+      localStorage.setItem("ramiz_fb_verildi", "1");
+      fbKapat();
+      alert("Geri bildiriminiz için teşekkür ederiz 🧿\nSizden gelen her söz bize yol gösteriyor.");
+    } catch (e) {
+      alert("Gönderilemedi: " + e.message);
+    }
+  };
+}
+
+setTimeout(fbKontrol, 3000);
+</script>
+
+<!-- GARSON ÇAĞIR -->
+<button id="garsonCagirBtn" style="display:none;position:fixed;right:16px;bottom:86px;z-index:9990;
+  background:linear-gradient(165deg,#2b2410,#171204);color:#f2e0ad;border:1.5px solid #c9a227;
+  border-radius:100px;padding:13px 20px;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);letter-spacing:.02em;">
+  🔔 GARSON ÇAĞIR
+</button>
+
+<!-- GERİ BİLDİRİM -->
+<div id="fbModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99999;align-items:center;justify-content:center;padding:18px;">
+  <div style="background:linear-gradient(170deg,#1b1608,#0d0b04);border:1px solid #4a3f18;border-radius:20px;padding:28px 22px;width:100%;max-width:400px;text-align:center;">
+    <div style="font-size:38px;margin-bottom:6px;">🧿</div>
+    <div style="font-size:11px;letter-spacing:.28em;color:#c9a227;font-weight:800;">RAMİZ KÖFTE · BATMAN</div>
+    <h2 style="font-family:Georgia,serif;font-size:21px;color:#fff;margin:12px 0 6px;line-height:1.3;">
+      Sofranızda bıraktığınız<br>iz bizim için kıymetli
+    </h2>
+    <p style="font-size:12.5px;color:#9a9a9a;line-height:1.7;margin:0 0 18px;">
+      Bugünkü deneyiminizi 10 saniyede değerlendirir misiniz?<br>
+      Her yorum, bir sonraki tabağı daha iyi yapmamız için bize yol gösteriyor.
+    </p>
+
+    <div id="fbYildizlar" style="display:flex;justify-content:center;gap:10px;margin-bottom:16px;"></div>
+    <div id="fbYildizYazi" style="font-size:11.5px;color:#c9a227;font-weight:700;height:16px;margin-bottom:12px;"></div>
+
+    <textarea id="fbYorum" rows="3" placeholder="Bir şey söylemek ister misiniz? (isteğe bağlı)"
+      style="width:100%;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;border-radius:10px;padding:11px;font-family:inherit;font-size:13px;resize:none;margin-bottom:14px;"></textarea>
+
+    <button id="fbGonder" style="width:100%;background:linear-gradient(180deg,#e0ba46,#c9a227);color:#0a0a0a;border:none;border-radius:10px;padding:14px;font-family:inherit;font-size:13.5px;font-weight:900;cursor:pointer;letter-spacing:.04em;">
+      GÖNDER
+    </button>
+    <button id="fbKapat" style="width:100%;background:transparent;color:#666;border:none;padding:12px;font-family:inherit;font-size:12px;cursor:pointer;margin-top:4px;">
+      Daha sonra
+    </button>
+  </div>
+</div>
+
 </body>
 </html>
