@@ -562,20 +562,51 @@ function masaBilgi() {
   } catch (e) { return null; }
 }
 
-/* ===== GARSON ÇAĞIR ===== */
+/* ===== GARSON ÇAĞIR (konum + saat kontrollü) ===== */
 const cagirBtn = document.getElementById("garsonCagirBtn");
+const SERVIS_ACILIS = 10, SERVIS_KAPANIS = 22;
+
+let siparisAlimAcikMi = false;
+onSnapshot(doc(db, "ayarlar", "siparis"), (snap) => {
+  siparisAlimAcikMi = snap.exists() && snap.data().acik === true;
+  cagirBtnGuncelle();
+}, () => {});
+
+function servisSaatiMi() {
+  const s = new Date().getHours();
+  return s >= SERVIS_ACILIS && s < SERVIS_KAPANIS;
+}
+
+function konumIcerdeMi() {
+  try {
+    const k = JSON.parse(localStorage.getItem("ramiz_konum") || "null");
+    return !!(k && k.ok && Number(k.mesafe) <= 100);
+  } catch (e) { return false; }
+}
 
 function cagirBtnGuncelle() {
   if (!cagirBtn) return;
-  cagirBtn.style.display = masaBilgi() ? "block" : "none";
+  const m = masaBilgi();
+  const uygun = m && konumIcerdeMi() && (servisSaatiMi() || siparisAlimAcikMi);
+  cagirBtn.style.display = uygun ? "block" : "none";
 }
-document.addEventListener("ramiz:masa", cagirBtnGuncelle);
-cagirBtnGuncelle();
+document.addEventListener("ramiz:masa", () => setTimeout(cagirBtnGuncelle, 500));
+setTimeout(cagirBtnGuncelle, 1500);
+setInterval(cagirBtnGuncelle, 60000);
 
 if (cagirBtn) {
   cagirBtn.onclick = async function () {
     const m = masaBilgi();
     if (!m) { alert("Önce masanızı seçin."); return; }
+
+    if (!konumIcerdeMi()) {
+      alert("Garson çağırmak için restoran içinde olmalısınız. 📍");
+      return;
+    }
+    if (!servisSaatiMi() && !siparisAlimAcikMi) {
+      alert("Garson çağrısı " + SERVIS_ACILIS + ":00 – " + SERVIS_KAPANIS + ":00 arasında yapılabilir.");
+      return;
+    }
 
     const son = Number(localStorage.getItem("ramiz_cagri_son") || 0);
     if (Date.now() - son < 3 * 60 * 1000) {
