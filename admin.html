@@ -1212,6 +1212,7 @@ function panelAc() {
     stokBaslat();
     kasaBaslat();
     harcamaBaslat();
+    yedekHatirlat();
 
 /* RAVIZ_30SN: sessiz otomatik yenileme */
 setInterval(function () {
@@ -5428,6 +5429,7 @@ window.yedekAl = async function () {
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+    try { localStorage.setItem("ramiz_son_yedek", String(Date.now())); } catch (e) {}
     alert("Yedek indirildi:\n" + ad + "\n\nBu dosyayı Google Drive / WhatsApp'a kaydet.");
   } catch (e) {
     alert("Yedek alınamadı: " + e.message);
@@ -5798,6 +5800,24 @@ window.harcamaCsv = function () {
   a.click();
   setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1200);
 };
+
+/* ===== HAFTALIK YEDEK HATIRLATMASI ===== */
+function yedekHatirlat() {
+  try {
+    const son = Number(localStorage.getItem("ramiz_son_yedek") || 0);
+    const gun = son ? Math.floor((Date.now() - son) / 86400000) : 999;
+    if (gun < 7) return;
+
+    if (document.getElementById("yedekBar")) return;
+    const bar = document.createElement("div");
+    bar.id = "yedekBar";
+    bar.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99997;background:#3a3212;color:#f0dfae;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;font:700 12.5px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;";
+    bar.innerHTML = `<span>💾 ${gun === 999 ? "Hiç yedek alınmadı" : gun + " gündür yedek alınmadı"} — verilerini korumak için yedek al.</span>
+      <button onclick="yedekAl()" style="background:#c9a227;color:#000;border:none;padding:8px 14px;border-radius:8px;font-weight:800;cursor:pointer;font-family:inherit;font-size:12px;">💾 Şimdi Yedek Al</button>
+      <button onclick="this.parentNode.remove()" style="background:transparent;border:none;color:#f0dfae;font-size:16px;cursor:pointer;">×</button>`;
+    document.body.appendChild(bar);
+  } catch (e) {}
+}
 
 /* ===== BİLDİRİMLER ===== */
 let sonHatirlatma = 0;
