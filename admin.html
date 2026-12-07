@@ -244,6 +244,7 @@
     <button id="sekme-indirim" onclick="sekmeAc('indirim')">🏷️ İndirim</button>
     <button id="sekme-kasa" onclick="sekmeAc('kasa')">💵 Kasa</button>
     <button id="sekme-harcama" onclick="sekmeAc('harcama')">📊 Harcama</button>
+    <button id="sekme-odemeler" onclick="sekmeAc('odemeler')">🧾 Ödemeler</button>
     <button id="sekme-geri" onclick="sekmeAc('geri')">⭐ Geri Bildirim</button>
     <button onclick="yedekAl()" style="color:#9fe0b8;">💾 Yedek Al</button>
     <button id="sekme-menu" onclick="sekmeAc('menu')">Menü</button>
@@ -1065,6 +1066,45 @@
   <div id="us-gruplar"></div>
 </div>
 
+
+<!-- ODEMELER -->
+<div id="sec-odemeler" style="display:none;">
+  <h2>Ödemeler</h2>
+  <p style="font-size:13px;color:#888;margin:0 0 14px;">
+    Yaptığın ödemeleri kaydet. Malzeme kalemleri ekleyerek neye ne kadar ödediğini gör.
+  </p>
+
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#0f0f0f;border:1px solid #2a2a2a;border-radius:12px;padding:12px 14px;margin-bottom:12px;">
+    <button onclick="odAyDegistir(-1)" style="background:#222;color:#fff;border:1px solid #444;padding:8px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:800;">‹</button>
+    <div id="od-ay-baslik" style="flex:1;text-align:center;font-size:16px;font-weight:900;color:#f0dfae;letter-spacing:.08em;text-transform:uppercase;"></div>
+    <button onclick="odAyDegistir(1)" style="background:#222;color:#fff;border:1px solid #444;padding:8px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:800;">›</button>
+    <button onclick="odBugun()" style="background:#c9a227;color:#000;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">Bu Ay</button>
+    <button onclick="odExcel()" style="background:#2a5040;color:#c6f0d8;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">📥 Excel İndir</button>
+  </div>
+
+  <div class="form-kutu" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;align-items:center;">
+    <input type="date" id="od-tarih" style="flex:0 0 145px;" />
+    <input id="od-yer" placeholder="Kime / nereye (Tedarikçi, kişi…)" style="flex:2 1 180px;" />
+    <input id="od-tutar" type="number" step="0.01" placeholder="Tutar (₺)" style="flex:0 0 120px;" />
+    <input id="od-not" placeholder="Not (isteğe bağlı)" style="flex:1 1 150px;" />
+  </div>
+
+  <div style="background:var(--kart);border-radius:12px;padding:12px 14px;margin:12px 0;">
+    <div style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#c9a227;font-weight:800;margin-bottom:8px;">Malzeme Kalemleri (isteğe bağlı)</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+      <input id="od-kalem-ad" placeholder="Malzeme (Domates…)" style="flex:2 1 160px;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:10px;border-radius:8px;font-family:inherit;font-size:13px;" />
+      <input id="od-kalem-tutar" type="number" step="0.01" placeholder="Tutar" style="flex:0 0 110px;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:10px;border-radius:8px;font-family:inherit;font-size:13px;" />
+      <input id="od-kalem-not" placeholder="Not" style="flex:1 1 130px;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:10px;border-radius:8px;font-family:inherit;font-size:13px;" />
+      <button type="button" onclick="odKalemEkle()" style="background:#333;color:#fff;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:700;">+ Kalem</button>
+    </div>
+    <div id="od-kalem-liste" style="margin-top:10px;font-size:12.5px;color:#ddd;"></div>
+    <button type="button" onclick="odKaydet()" style="margin-top:10px;background:var(--altin);color:#000;border:none;padding:11px 20px;border-radius:9px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:900;">💾 Ödemeyi Kaydet</button>
+  </div>
+
+  <div id="od-ozet" style="margin-bottom:12px;"></div>
+  <div id="od-liste"></div>
+</div>
+
 <!-- PUAN İŞLE -->
 <div id="puan-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:2900;align-items:center;justify-content:center;padding:20px;">
   <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:24px 22px;width:100%;max-width:360px;">
@@ -1276,6 +1316,7 @@ function panelAc() {
     kasaBaslat();
     harcamaBaslat();
     usBaslat();
+    odBaslat();
     yedekHatirlat();
 
 /* RAVIZ_30SN: sessiz otomatik yenileme */
@@ -1639,7 +1680,7 @@ window.raporAc = async function () {
 };
 
 window.sekmeAc = function(s) {
-  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok","urunstok","urunrapor","kasa","geri","indirim","harcama"].forEach(x => {
+  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok","urunstok","urunrapor","kasa","geri","indirim","harcama","odemeler"].forEach(x => {
     document.getElementById("sec-" + x).style.display = x === s ? "block" : "none";
     document.getElementById("sekme-" + x).classList.toggle("aktif", x === s);
   });
@@ -1652,6 +1693,7 @@ window.sekmeAc = function(s) {
   if (s === "ikram") ikramCiz();
   if (s === "stok") { stokBaslat(); stokCiz(); }
   if (s === "urunstok") { usBaslat(); usCiz(); }
+  if (s === "odemeler") { odBaslat(); odCiz(); odKalemCiz(); }
   if (s === "urunrapor") urunRaporCiz();
   if (s === "kasa") { kasaBaslat(); kasaCiz(); }
   if (s === "indirim") indirimCiz();
@@ -6436,7 +6478,238 @@ window.usExcel = async function (kapat) {
   }
 };
 
+
+/* ===== ÖDEMELER ===== */
+let odKayitlar = [];
+let odDinleyiciBasladi = false;
+let odAy = new Date();
+let odKalemler = [];
+
+function odAyAnahtar(d) {
+  const x = d || odAy;
+  return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0");
+}
+
+function odBaslat() {
+  if (odDinleyiciBasladi) return;
+  odDinleyiciBasladi = true;
+  onSnapshot(doc(db, "users", "_odemeler"), (snap) => {
+    const d = snap.exists() ? snap.data() : {};
+    odKayitlar = Array.isArray(d.kayitlar) ? d.kayitlar : [];
+    odCiz();
+  }, (e) => console.warn("Ödemeler okunamadı:", e.message));
+}
+
+async function odKaydetDb() {
+  await setDoc(doc(db, "users", "_odemeler"), { kayitlar: odKayitlar, guncelleme: Date.now() }, { merge: true });
+}
+
+window.odAyDegistir = function (f) {
+  odAy = new Date(odAy.getFullYear(), odAy.getMonth() + f, 1);
+  odCiz();
+};
+
+window.odBugun = function () {
+  odAy = new Date();
+  odCiz();
+};
+
+window.odKalemEkle = function () {
+  const ad = (document.getElementById("od-kalem-ad").value || "").trim();
+  const tutar = Number(document.getElementById("od-kalem-tutar").value) || 0;
+  const not = (document.getElementById("od-kalem-not").value || "").trim();
+  if (!ad) { alert("Malzeme adı girin."); return; }
+  if (tutar <= 0) { alert("Kalem tutarı girin."); return; }
+
+  odKalemler.push({ ad, tutar, not });
+  document.getElementById("od-kalem-ad").value = "";
+  document.getElementById("od-kalem-tutar").value = "";
+  document.getElementById("od-kalem-not").value = "";
+  odKalemCiz();
+};
+
+window.odKalemSil = function (i) {
+  odKalemler.splice(i, 1);
+  odKalemCiz();
+};
+
+function odKalemCiz() {
+  const kutu = document.getElementById("od-kalem-liste");
+  if (!kutu) return;
+  if (!odKalemler.length) { kutu.innerHTML = `<span style="color:#777;">Kalem eklenmedi — tek tutar olarak kaydedilecek.</span>`; return; }
+
+  const top = odKalemler.reduce((t, k) => t + (Number(k.tutar) || 0), 0);
+  kutu.innerHTML = odKalemler.map((k, i) => `
+    <div style="display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #222;">
+      <span style="flex:1;">${esc(k.ad)}${k.not ? ` <i style="color:#9a8a5a;">— ${esc(k.not)}</i>` : ""}</span>
+      <b style="color:#c9a227;">${(Number(k.tutar) || 0).toLocaleString("tr-TR")} ₺</b>
+      <button onclick="odKalemSil(${i})" style="background:transparent;border:none;color:#f66;cursor:pointer;font-size:14px;">×</button>
+    </div>`).join("") +
+    `<div style="text-align:right;margin-top:8px;color:#c9a227;font-weight:800;">KALEM TOPLAMI: ${top.toLocaleString("tr-TR")} ₺</div>`;
+
+  const tutarEl = document.getElementById("od-tutar");
+  if (tutarEl) tutarEl.value = top || "";
+}
+
+window.odKaydet = async function () {
+  const tarih = document.getElementById("od-tarih").value || bugunAnahtari();
+  const yer = (document.getElementById("od-yer").value || "").trim();
+  const not = (document.getElementById("od-not").value || "").trim();
+  const yazilan = Number(document.getElementById("od-tutar").value) || 0;
+  const kalemToplam = odKalemler.reduce((t, k) => t + (Number(k.tutar) || 0), 0);
+  const tutar = kalemToplam || yazilan;
+
+  if (!yer) { alert("Kime/nereye ödediğini yaz."); return; }
+  if (tutar <= 0) { alert("Tutar girin veya kalem ekleyin."); return; }
+
+  odKayitlar.push({ id: "od_" + Date.now(), tarih, yer, tutar, not, kalemler: odKalemler.slice() });
+
+  try {
+    await odKaydetDb();
+    odKalemler = [];
+    document.getElementById("od-yer").value = "";
+    document.getElementById("od-tutar").value = "";
+    document.getElementById("od-not").value = "";
+    odKalemCiz();
+    alert("Ödeme kaydedildi.");
+  } catch (e) { alert("Kaydedilemedi: " + e.message); }
+};
+
+window.odSil = async function (id) {
+  if (!await sifreSor("Ödeme silme")) return;
+  odKayitlar = odKayitlar.filter(k => k.id !== id);
+  try { await odKaydetDb(); }
+  catch (e) { alert("Silinemedi: " + e.message); }
+};
+
+function odCiz() {
+  const bas = document.getElementById("od-ay-baslik");
+  if (!bas) return;
+  bas.textContent = AY_ADLARI[odAy.getMonth()] + " " + odAy.getFullYear();
+
+  const ay = odAyAnahtar();
+  const ayliklar = odKayitlar.filter(k => hrTarihISO(k.tarih).slice(0, 7) === ay);
+  const toplam = ayliklar.reduce((t, k) => t + (Number(k.tutar) || 0), 0);
+
+  const ozet = document.getElementById("od-ozet");
+  if (ozet) {
+    ozet.innerHTML = `<div style="display:flex;gap:12px;flex-wrap:wrap;">
+      <div class="ozet-kutu"><span>ÖDEME</span><b>${ayliklar.length}</b></div>
+      <div class="ozet-kutu"><span>TOPLAM</span><b style="color:#ff8a80;">${toplam.toLocaleString("tr-TR")} ₺</b></div>
+    </div>`;
+  }
+
+  const kutu = document.getElementById("od-liste");
+  if (!kutu) return;
+
+  if (!ayliklar.length) {
+    kutu.innerHTML = `<div style="padding:16px;color:#888;">Bu ayda ödeme kaydı yok.</div>`;
+    return;
+  }
+
+  const sirali = ayliklar.slice().sort((a, b) => hrTarihISO(b.tarih).localeCompare(hrTarihISO(a.tarih)));
+
+  kutu.innerHTML = sirali.map(k => {
+    const d = hrTarihISO(k.tarih);
+    const tr = d ? d.slice(8, 10) + "." + d.slice(5, 7) + "." + d.slice(0, 4) : (k.tarih || "");
+    const kalemler = (k.kalemler || []).map(x => `<div style="display:flex;gap:8px;padding:3px 0;font-size:12px;color:#bbb;">
+        <span style="flex:1;">• ${esc(x.ad)}${x.not ? ` <i style="color:#9a8a5a;">(${esc(x.not)})</i>` : ""}</span>
+        <b style="color:#c9a227;">${(Number(x.tutar) || 0).toLocaleString("tr-TR")} ₺</b>
+      </div>`).join("");
+
+    return `<div style="background:var(--kart);border-radius:12px;padding:12px 14px;margin-bottom:10px;">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <span style="font-size:12px;color:#999;white-space:nowrap;">${tr}</span>
+        <b style="flex:1;">${esc(k.yer)}</b>
+        <b style="color:#ff8a80;">${(Number(k.tutar) || 0).toLocaleString("tr-TR")} ₺</b>
+        <button onclick="odSil('${k.id}')" style="background:#3a1a1a;color:#ff8a80;border:none;padding:5px 9px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11px;">🗑</button>
+      </div>
+      ${k.not ? `<div style="font-size:12px;color:#9a8a5a;font-style:italic;margin-top:4px;">📝 ${esc(k.not)}</div>` : ""}
+      ${kalemler ? `<div style="margin-top:8px;border-top:1px solid #262626;padding-top:6px;">${kalemler}</div>` : ""}
+    </div>`;
+  }).join("");
+}
+
+window.odExcel = async function () {
+  const ay = odAyAnahtar();
+  const ayliklar = odKayitlar.filter(k => hrTarihISO(k.tarih).slice(0, 7) === ay);
+  if (!ayliklar.length) { alert("Bu ayda ödeme yok."); return; }
+
+  try {
+    const mod = await import("https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js");
+    const ExcelJS = mod.default || window.ExcelJS;
+
+    const AY = AY_ADLARI[odAy.getMonth()] + " " + odAy.getFullYear();
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet(AY);
+    ws.columns = [{ width: 14 }, { width: 24 }, { width: 16 }, { width: 28 }, { width: 16 }];
+
+    const INCE = { style: "thin", color: { argb: "FF808080" } };
+    const KENAR = { top: INCE, left: INCE, bottom: INCE, right: INCE };
+
+    ws.mergeCells("A1:E1");
+    const b1 = ws.getCell("A1");
+    b1.value = AY + " ÖDEMELER";
+    b1.font = { bold: true, size: 14, name: "Arial" };
+    b1.alignment = { horizontal: "center", vertical: "middle" };
+    b1.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFF00" } };
+    b1.border = KENAR;
+
+    const r2 = ws.getRow(2);
+    ["Tarih", "Kime / Nereye", "Tutar (TL)", "Not", "Malzemeler"].forEach((b, i) => {
+      const c = r2.getCell(i + 1);
+      c.value = b;
+      c.font = { bold: true, size: 11, name: "Arial" };
+      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFF00" } };
+      c.border = KENAR;
+    });
+
+    let satir = 3;
+    const ilk = 3;
+    const sirali = ayliklar.slice().sort((a, b) => hrTarihISO(a.tarih).localeCompare(hrTarihISO(b.tarih)));
+
+    sirali.forEach(k => {
+      const d = hrTarihISO(k.tarih);
+      const tr = d ? d.slice(8, 10) + "." + d.slice(5, 7) + "." + d.slice(0, 4) : "";
+      const r = ws.getRow(satir++);
+      r.getCell(1).value = tr;
+      r.getCell(2).value = k.yer || "";
+      r.getCell(3).value = Number(k.tutar) || 0;
+      r.getCell(3).numFmt = "#,##0.00";
+      r.getCell(3).alignment = { horizontal: "right" };
+      r.getCell(4).value = k.not || "";
+      r.getCell(5).value = (k.kalemler || []).map(x => x.ad + (x.not ? " (" + x.not + ")" : "") + ": " + (Number(x.tutar) || 0)).join(" | ");
+      r.eachCell(c => { c.border = KENAR; c.font = { size: 10, name: "Arial" }; });
+    });
+
+    const rt = ws.getRow(satir);
+    rt.getCell(1).value = "TOPLAM";
+    rt.getCell(1).font = { bold: true, name: "Arial" };
+    rt.getCell(3).value = { formula: `SUM(C${ilk}:C${satir - 1})` };
+    rt.getCell(3).numFmt = "#,##0.00";
+    rt.getCell(3).font = { bold: true, name: "Arial" };
+    rt.getCell(3).alignment = { horizontal: "right" };
+    [1, 2, 3, 4, 5].forEach(i => {
+      rt.getCell(i).border = KENAR;
+      rt.getCell(i).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFF00" } };
+    });
+
+    const buf = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "odemeler-" + ay + ".xlsx";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+  } catch (e) {
+    alert("Excel oluşturulamadı: " + e.message);
+  }
+};
+
 /* ===== BİLDİRİMLER ===== */
+
 
 let sonHatirlatma = 0;
 
