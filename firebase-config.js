@@ -34,18 +34,20 @@ const storage = getStorage(app);
 const auth = getAuth(app);
 
 /* ===== APP CHECK (kotayı kötüye kullanıma kapatır) ===== */
+/* ŞİMDİLİK KAPALI: reCAPTCHA anahtarı doğrulanmadan tüm istekleri engelliyordu.
+   Firebase Console'da App Check düzgün kaydedilince APP_CHECK_AKTIF = true yap. */
 const APP_CHECK_SITE_KEY = "6LdGo0EuAAAAAMgMkttrfXEdi3LHmopzsJHYDdU";
-try {
-  if (typeof window !== "undefined") {
-    const yerel = location.hostname === "localhost" || location.hostname === "127.0.0.1";
-    if (yerel) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+const APP_CHECK_AKTIF = false;
+
+if (APP_CHECK_AKTIF) {
+  try {
     initializeAppCheck(app, {
       provider: new ReCaptchaV3Provider(APP_CHECK_SITE_KEY),
       isTokenAutoRefreshEnabled: true
     });
+  } catch (e) {
+    console.warn("App Check kurulamadı:", e && e.message);
   }
-} catch (e) {
-  console.warn("App Check kurulamadı:", e && e.message);
 }
 
 // ===== MEVCUT KOLEKSİYONLAR (korundu) =====
