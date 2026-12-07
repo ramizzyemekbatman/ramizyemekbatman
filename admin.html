@@ -5956,26 +5956,10 @@ function harcamaCiz() {
     </div>`;
   }
 }
-window.harcamaCsv = function () {
+window.harcamaCsv = async function () {
   if (!hrSatirlar.length && !hrPersonel.length) { alert("Kayıt yok."); return; }
 
-  const n = v => (Number(v) || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-  const SB = "border:1px solid #808080;";                       /* standart çerçeve */
-  const SARI = "background:#FFFF00;";                            /* başlık sarısı */
-  const ACIK = "background:#FFFFCC;";                            /* kategori açık sarı */
-  const KALIN = "font-weight:bold;";
-
-  /* stiller */
-  const th = (txt, ek) => `<td style="${SB}${SARI}${KALIN}${ek || ""}font-family:Arial;font-size:11pt;padding:2px 6px;">${txt}</td>`;
-  const tdKat = txt => `<td style="${SB}${ACIK}font-family:Arial;font-size:10pt;padding:2px 6px;">${txt}</td>`;
-  const tdSayi = v => `<td style="${SB}background:#FFFFFF;font-family:Arial;font-size:10pt;padding:2px 6px;text-align:right;">${v}</td>`;
-
-  const satirlar = [];
-
-  /* BAŞLIK */
-  satirlar.push(`<tr><td colspan="4" style="${SB}${SARI}${KALIN}font-family:Arial;font-size:14pt;text-align:center;padding:6px;">${AY_ADLARI[hrAy.getMonth()]} ${hrAy.getFullYear()} AYI</td></tr>`);
-
+  const AY = AY_ADLARI[hrAy.getMonth()] + " " + hrAy.getFullYear() + " AYI";
   const ay = hrAyAnahtar();
   const ayliklar = hrSatirlar.filter(s => hrTarihISO(s.tarih).slice(0, 7) === ay);
 
@@ -5988,104 +5972,155 @@ window.harcamaCsv = function () {
 
   const giderAd = Object.keys(giderMap).sort((a, b) => a.localeCompare(b, "tr"));
   const gelirAd = Object.keys(gelirMap).sort((a, b) => a.localeCompare(b, "tr"));
-  const gTop = Object.values(giderMap).reduce((t, v) => t + v, 0);
-  const eTop = Object.values(gelirMap).reduce((t, v) => t + v, 0);
 
-  /* BAŞLIK SATIRI */
-  satirlar.push("<tr>" +
-    th("GİDERLER", "font-style:italic;") +
-    th("MİKTAR", "text-align:right;") +
-    th("GELİRLER", "font-style:italic;") +
-    th("MİKTAR", "text-align:right;") +
-    "</tr>");
+  try {
+    const mod = await import("https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js");
+    const ExcelJS = mod.default || window.ExcelJS;
 
-  /* VERİ SATIRLARI */
-  const adet = Math.max(giderAd.length, gelirAd.length);
-  for (let k = 0; k < adet; k++) {
-    const ga = giderAd[k] || "";
-    const ge = gelirAd[k] || "";
-    satirlar.push("<tr>" +
-      tdKat(ga) +
-      tdSayi(ga ? n(giderMap[ga]) : "") +
-      tdKat(ge) +
-      tdSayi(ge ? n(gelirMap[ge]) : "") +
-      "</tr>");
-  }
-
-  /* TOPLAM */
-  satirlar.push("<tr>" +
-    th("TOPLAM", "font-style:normal;") + th(n(gTop), "text-align:right;font-style:normal;") +
-    th("TOPLAM", "font-style:normal;") + th(n(eTop), "text-align:right;font-style:normal;") +
-    "</tr>");
-
-  /* NET (kırmızı) */
-  satirlar.push(`<tr><td style="${SB}background:#FF0000;color:#FFFFFF;${KALIN}font-family:Arial;font-size:11pt;padding:3px 6px;">NET</td>` +
-    `<td style="${SB}background:#FF0000;color:#FFFFFF;${KALIN}font-family:Arial;font-size:11pt;padding:3px 6px;text-align:right;">${n(eTop - gTop)}</td>` +
-    `<td style="${SB}" colspan="2"></td></tr>`);
-
-  /* BOŞLUK */
-  satirlar.push(`<tr><td colspan="4" style="height:10px;"></td></tr>`);
-
-  /* DETAY */
-  if (ayliklar.length) {
-    satirlar.push(`<tr><td colspan="4" style="${KALIN}font-family:Arial;font-size:10pt;padding:4px 2px;">HARCAMA DETAYLARI</td></tr>`);
-    satirlar.push("<tr>" + th("Tarih", "font-style:normal;") + th("Kategori", "font-style:normal;") +
-      th("Yer / Açıklama", "font-style:normal;") + th("Tutar (TL)", "text-align:right;font-style:normal;") + "</tr>");
-
-    ayliklar.slice().sort((a, b) => hrTarihISO(a.tarih).localeCompare(hrTarihISO(b.tarih))).forEach(s => {
-      const d = hrTarihISO(s.tarih);
-      const tr = d ? d.slice(8, 10) + "." + d.slice(5, 7) + "." + d.slice(0, 4) : (s.tarih || "");
-      satirlar.push("<tr>" + tdKat(tr) + tdKat((s.kategori || "").toUpperCase()) + tdKat(s.yer || "") + tdSayi(n(s.tutar)) + "</tr>");
-    });
-  }
-
-  /* PERSONEL */
-  if (hrPersonel.length) {
-    const tek = {};
-    hrPersonel.forEach(pp => {
-      const anahtar = ((pp.ad || "") + "|" + (pp.gorev || "")).toLowerCase();
-      if (!tek[anahtar]) tek[anahtar] = pp;
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet(AY.replace(" AYI", ""), {
+      views: [{ showGridLines: true }]
     });
 
-    satirlar.push(`<tr><td colspan="4" style="height:10px;"></td></tr>`);
-    satirlar.push(`<tr><td colspan="4" style="${KALIN}font-family:Arial;font-size:10pt;padding:4px 2px;">PERSONEL</td></tr>`);
-    satirlar.push("<tr>" + th("Ad Soyad", "font-style:normal;") + th("Görev", "font-style:normal;") +
-      th("Tarih", "font-style:normal;") + th("Maaş (TL)", "text-align:right;font-style:normal;") + "</tr>");
+    ws.columns = [
+      { width: 22 }, { width: 14 }, { width: 22 }, { width: 14 }
+    ];
 
-    Object.values(tek).forEach(pp => {
-      const d = hrTarihISO(pp.tarih);
-      const tr = d ? d.slice(8, 10) + "." + d.slice(5, 7) + "." + d.slice(0, 4) : "";
-      satirlar.push("<tr>" + tdKat(pp.ad) + tdKat(pp.gorev || "") + tdKat(tr) + tdSayi(n(pp.maas)) + "</tr>");
+    const INCE = { style: "thin", color: { argb: "FF808080" } };
+    const KENAR = { top: INCE, left: INCE, bottom: INCE, right: INCE };
+
+    /* 1. satır: başlık */
+    ws.mergeCells("A1:D1");
+    const b1 = ws.getCell("A1");
+    b1.value = AY;
+    b1.font = { bold: true, size: 14, name: "Arial" };
+    b1.alignment = { horizontal: "center", vertical: "middle" };
+    b1.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFF00" } };
+    b1.border = KENAR;
+    ws.getRow(1).height = 26;
+
+    /* 2. satır: kolon başlıkları */
+    const basliklar = ["GİDERLER", "MİKTAR", "GELİRLER", "MİKTAR"];
+    const r2 = ws.getRow(2);
+    basliklar.forEach((b, i) => {
+      const c = r2.getCell(i + 1);
+      c.value = b;
+      c.font = { bold: true, italic: (i === 0 || i === 2), size: 11, name: "Arial" };
+      c.alignment = { horizontal: i === 1 || i === 3 ? "right" : "left", vertical: "middle" };
+      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFF00" } };
+      c.border = KENAR;
     });
 
-    const toplam = Object.values(tek).reduce((t, pp) => t + (Number(pp.maas) || 0), 0);
-    satirlar.push("<tr>" + th("PERSONEL TOPLAM", "font-style:normal;") + th("", "font-style:normal;") +
-      th("", "font-style:normal;") + th(n(toplam), "text-align:right;font-style:normal;") + "</tr>");
+    /* veri satırları */
+    const ilkVeri = 3;
+    const adet = Math.max(giderAd.length, gelirAd.length);
+
+    for (let k = 0; k < adet; k++) {
+      const r = ws.getRow(ilkVeri + k);
+      const ga = giderAd[k] || "";
+      const ge = gelirAd[k] || "";
+
+      const cA = r.getCell(1);
+      cA.value = ga;
+      cA.font = { size: 10, name: "Arial" };
+      cA.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFFCC" } };
+      cA.border = KENAR;
+      cA.alignment = { vertical: "middle" };
+
+      const cB = r.getCell(2);
+      cB.value = ga ? Number(giderMap[ga]) : null;
+      cB.numFmt = "#,##0.00";
+      cB.font = { size: 10, name: "Arial" };
+      cB.alignment = { horizontal: "right" };
+      cB.border = KENAR;
+
+      const cC = r.getCell(3);
+      cC.value = ge;
+      cC.font = { size: 10, name: "Arial" };
+      cC.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFFCC" } };
+      cC.border = KENAR;
+
+      const cD = r.getCell(4);
+      cD.value = ge ? Number(gelirMap[ge]) : null;
+      cD.numFmt = "#,##0.00";
+      cD.font = { size: 10, name: "Arial" };
+      cD.alignment = { horizontal: "right" };
+      cD.border = KENAR;
+    }
+
+    const sonVeri = ilkVeri + Math.max(adet, 1) - 1;
+
+    /* TOPLAM (FORMÜLLÜ) */
+    const rT = ws.getRow(sonVeri + 1);
+    const tA = rT.getCell(1); tA.value = "TOPLAM"; tA.font = { bold: true, size: 11, name: "Arial" };
+    const tB = rT.getCell(2); tB.value = { formula: `SUM(B${ilkVeri}:B${sonVeri})` }; tB.numFmt = "#,##0.00"; tB.font = { bold: true, size: 11, name: "Arial" }; tB.alignment = { horizontal: "right" };
+    const tC = rT.getCell(3); tC.value = "TOPLAM"; tC.font = { bold: true, size: 11, name: "Arial" };
+    const tD = rT.getCell(4); tD.value = { formula: `SUM(D${ilkVeri}:D${sonVeri})` }; tD.numFmt = "#,##0.00"; tD.font = { bold: true, size: 11, name: "Arial" }; tD.alignment = { horizontal: "right" };
+    [tA, tB, tC, tD].forEach(c => {
+      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFF00" } };
+      c.border = KENAR;
+    });
+
+    /* NET (kırmızı) */
+    const rN = ws.getRow(sonVeri + 2);
+    const nA = rN.getCell(1); nA.value = "NET";
+    const nB = rN.getCell(2); nB.value = { formula: `B${sonVeri + 1}-D${sonVeri + 1}` }; nB.numFmt = "#,##0.00";
+    [nA, nB].forEach(c => {
+      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFF0000" } };
+      c.font = { bold: true, size: 11, color: { argb: "FFFFFFFF" }, name: "Arial" };
+      c.border = KENAR;
+      c.alignment = { horizontal: c === nB ? "right" : "left" };
+    });
+
+    /* PERSONEL sayfası (ayrı sheet) */
+    if (hrPersonel.length) {
+      const tek = {};
+      hrPersonel.forEach(pp => {
+        const anahtar = ((pp.ad || "") + "|" + (pp.gorev || "")).toLowerCase();
+        if (!tek[anahtar]) tek[anahtar] = pp;
+      });
+
+      const ws2 = wb.addWorksheet("PERSONEL");
+      ws2.columns = [{ width: 22 }, { width: 18 }, { width: 14 }, { width: 14 }];
+      const h = ws2.getRow(1);
+      ["Ad Soyad", "Görev", "Tarih", "Maaş (TL)"].forEach((b, i) => {
+        const c = h.getCell(i + 1);
+        c.value = b;
+        c.font = { bold: true, name: "Arial" };
+        c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFF00" } };
+        c.border = KENAR;
+      });
+      Object.values(tek).forEach((pp, i) => {
+        const r = ws2.getRow(i + 2);
+        r.getCell(1).value = pp.ad;
+        r.getCell(2).value = pp.gorev || "";
+        const d = hrTarihISO(pp.tarih);
+        r.getCell(3).value = d ? d.slice(8, 10) + "." + d.slice(5, 7) + "." + d.slice(0, 4) : "";
+        r.getCell(4).value = Number(pp.maas) || 0;
+        r.getCell(4).numFmt = "#,##0.00";
+        r.eachCell(c => { c.border = KENAR; c.font = { size: 10, name: "Arial" }; });
+      });
+      const rs = ws2.getRow(Object.values(tek).length + 2);
+      rs.getCell(1).value = "PERSONEL TOPLAM";
+      rs.getCell(1).font = { bold: true, name: "Arial" };
+      rs.getCell(4).value = { formula: `SUM(D2:D${Object.values(tek).length + 1})` };
+      rs.getCell(4).numFmt = "#,##0.00";
+      rs.getCell(4).font = { bold: true, name: "Arial" };
+    }
+
+    const buf = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "ramiz-" + ay + ".xlsx";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+
+  } catch (e) {
+    alert("Excel oluşturulamadı: " + e.message + "\n\nİnternet bağlantını kontrol edip tekrar dene.");
   }
-
-  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
-  <head><meta charset="utf-8">
-  <!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet>
-  <x:Name>${AY_ADLARI[hrAy.getMonth()]}</x:Name>
-  <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
-  </x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
-  <style>
-    table { border-collapse: collapse; }
-    td { vertical-align: middle; }
-  </style></head><body>
-  <table>
-    <colgroup><col width="190"><col width="100"><col width="190"><col width="100"></colgroup>
-    ${satirlar.join("\n")}
-  </table></body></html>`;
-
-  const blob = new Blob(["\uFEFF" + html], { type: "application/vnd.ms-excel;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "ramiz-" + AY_ADLARI[hrAy.getMonth()].toLowerCase() + "-" + hrAy.getFullYear() + ".xls";
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
 };
 /* ===== BİLDİRİMLER ===== */
 let sonHatirlatma = 0;
