@@ -1084,6 +1084,70 @@
   <div id="us-gruplar"></div>
 </div>
 
+<!-- ODEMELER -->
+<div id="sec-odemeler" style="display:none;">
+  <h2>Ödemeler</h2>
+  <p style="font-size:13px;color:#888;margin:0 0 14px;">
+    Yaptığın ödemeleri kaydet. Malzeme kalemleri ekleyerek neye ne kadar ödediğini gör.
+  </p>
+
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#0f0f0f;border:1px solid #2a2a2a;border-radius:12px;padding:12px 14px;margin-bottom:12px;">
+    <button onclick="odAyDegistir(-1)" style="background:#222;color:#fff;border:1px solid #444;padding:8px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:800;">‹</button>
+    <div id="od-ay-baslik" style="flex:1;text-align:center;font-size:16px;font-weight:900;color:#f0dfae;letter-spacing:.08em;text-transform:uppercase;"></div>
+    <button onclick="odAyDegistir(1)" style="background:#222;color:#fff;border:1px solid #444;padding:8px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:800;">›</button>
+    <button onclick="odBugun()" style="background:#c9a227;color:#000;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">Bu Ay</button>
+    <button onclick="odExcel()" style="background:#2a5040;color:#c6f0d8;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">📥 Excel İndir</button>
+  </div>
+
+  <div class="form-kutu" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;align-items:center;">
+    <input type="date" id="od-tarih" style="flex:0 0 145px;" />
+    <input id="od-yer" placeholder="Kime / nereye (Tedarikçi, kişi…)" style="flex:2 1 180px;" />
+    <input id="od-tutar" type="number" step="0.01" placeholder="Tutar (₺)" style="flex:0 0 120px;" />
+    <input id="od-not" placeholder="Not (isteğe bağlı)" style="flex:1 1 150px;" />
+    <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#ddd;cursor:pointer;flex:0 0 auto;">
+      <input type="checkbox" id="od-odendi" checked style="width:16px;height:16px;accent-color:#c9a227;" />
+      Ödemeyi yaptım
+    </label>
+  </div>
+  <div style="font-size:11.5px;color:#777;margin:-6px 0 0;">Negatif tutar girerek iade/eksiltme kaydı yapabilirsin (ör: -250).</div>
+
+  <div style="background:var(--kart);border-radius:12px;padding:12px 14px;margin:12px 0;">
+    <div style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#c9a227;font-weight:800;margin-bottom:8px;">Malzeme Kalemleri (isteğe bağlı)</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+      <input id="od-kalem-ad" placeholder="Malzeme (Domates…)" style="flex:2 1 160px;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:10px;border-radius:8px;font-family:inherit;font-size:13px;" />
+      <input id="od-kalem-tutar" type="number" step="0.01" placeholder="Tutar" style="flex:0 0 110px;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:10px;border-radius:8px;font-family:inherit;font-size:13px;" />
+      <input id="od-kalem-not" placeholder="Not" style="flex:1 1 130px;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:10px;border-radius:8px;font-family:inherit;font-size:13px;" />
+      <button type="button" onclick="odKalemEkle()" style="background:#333;color:#fff;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:700;">+ Kalem</button>
+    </div>
+    <div id="od-kalem-liste" style="margin-top:10px;font-size:12.5px;color:#ddd;"></div>
+    <button type="button" onclick="odKaydet()" style="margin-top:10px;background:var(--altin);color:#000;border:none;padding:11px 20px;border-radius:9px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:900;">💾 Ödemeyi Kaydet</button>
+  </div>
+
+  <div id="od-ozet" style="margin-bottom:12px;"></div>
+  <div id="od-liste"></div>
+</div>
+
+<!-- ODEME DUZENLE MODAL -->
+<div id="od-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99990;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#141414;border:1px solid #333;border-radius:16px;padding:20px;width:100%;max-width:420px;">
+    <h3 style="margin:0 0 14px;color:#c9a227;font-size:16px;">Ödemeyi Düzenle</h3>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <input type="date" id="odm-tarih" style="background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;font-size:13px;" />
+      <input id="odm-yer" placeholder="Kime / nereye" style="background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;font-size:13px;" />
+      <input id="odm-tutar" type="number" step="0.01" placeholder="Tutar (negatif olabilir)" style="background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;font-size:13px;" />
+      <input id="odm-not" placeholder="Not" style="background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;font-size:13px;" />
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#ddd;cursor:pointer;">
+        <input type="checkbox" id="odm-odendi" style="width:16px;height:16px;accent-color:#c9a227;" />
+        Ödemeyi yaptım
+      </label>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button onclick="odModalKapat()" style="flex:1;background:#222;color:#fff;border:1px solid #444;padding:11px;border-radius:9px;cursor:pointer;font-family:inherit;font-weight:700;">İptal</button>
+      <button onclick="odModalKaydet()" style="flex:1;background:#c9a227;color:#000;border:none;padding:11px;border-radius:9px;cursor:pointer;font-family:inherit;font-weight:900;">Kaydet</button>
+    </div>
+  </div>
+</div>
+
 <!-- PUAN İŞLE -->
 <div id="puan-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:2900;align-items:center;justify-content:center;padding:20px;">
   <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:24px 22px;width:100%;max-width:360px;">
