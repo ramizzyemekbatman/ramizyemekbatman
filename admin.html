@@ -949,7 +949,7 @@
   <div style="display:flex;gap:8px;margin-bottom:16px;">
     <button id="hr-tab-personel" onclick="harcamaTab('personel')" style="background:#c9a227;color:#000;border:none;padding:11px 20px;border-radius:9px;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;">👤 Personel</button>
     <button id="hr-tab-harcama" onclick="harcamaTab('harcama')" style="background:#222;color:#fff;border:1px solid #444;padding:11px 20px;border-radius:9px;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;">💸 Harcama</button>
-    <button onclick="harcamaCsv()" style="margin-left:auto;background:#2a5040;color:#c6f0d8;border:none;padding:11px 16px;border-radius:9px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;">📥 Excel (CSV)</button>
+    <button onclick="harcamaCsv()" style="margin-left:auto;background:#2a5040;color:#c6f0d8;border:none;padding:11px 16px;border-radius:9px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;">📥 Excel'e Aktar (.xls)</button>
   </div>
 
   <!-- PERSONEL -->
@@ -5955,67 +5955,87 @@ function harcamaCiz() {
 window.harcamaCsv = function () {
   if (!hrSatirlar.length && !hrPersonel.length) { alert("Kayıt yok."); return; }
 
-  const n = v => String(Number(v) || 0).replace(".", ",");
+  const n = v => (Number(v) || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-  /* tüm kayıtları ay ay grupla */
-  const aylar = {};
-  hrSatirlar.forEach(s => {
-    const iso = hrTarihISO(s.tarih);
-    const ay = iso ? iso.slice(0, 7) : "tarihsiz";
-    if (!aylar[ay]) aylar[ay] = [];
-    aylar[ay].push(s);
-  });
+  const SB = "border:1px solid #808080;";                       /* standart çerçeve */
+  const SARI = "background:#FFFF00;";                            /* başlık sarısı */
+  const ACIK = "background:#FFFFCC;";                            /* kategori açık sarı */
+  const KALIN = "font-weight:bold;";
 
-  const ayAnahtarlari = Object.keys(aylar).sort();
+  /* stiller */
+  const th = (txt, ek) => `<td style="${SB}${SARI}${KALIN}${ek || ""}font-family:Arial;font-size:11pt;padding:2px 6px;">${txt}</td>`;
+  const tdKat = txt => `<td style="${SB}${ACIK}font-family:Arial;font-size:10pt;padding:2px 6px;">${txt}</td>`;
+  const tdSayi = v => `<td style="${SB}background:#FFFFFF;font-family:Arial;font-size:10pt;padding:2px 6px;text-align:right;">${v}</td>`;
 
   const satirlar = [];
-  satirlar.push(["RAMİZ KÖFTE — HARCAMA TABLOSU", "", "", ""].join(";"));
-  satirlar.push(["", "", "", ""].join(";"));
 
-  ayAnahtarlari.forEach(ay => {
-    const kayitlar = aylar[ay];
-    let ayAdi = "TARİHSİZ";
-    if (ay !== "tarihsiz") {
-      const [yy, mm] = ay.split("-").map(Number);
-      ayAdi = (AY_ADLARI[mm - 1] || mm) + " " + yy + " AYI";
-    }
+  /* BAŞLIK */
+  satirlar.push(`<tr><td colspan="4" style="${SB}${SARI}${KALIN}font-family:Arial;font-size:14pt;text-align:center;padding:6px;">${AY_ADLARI[hrAy.getMonth()]} ${hrAy.getFullYear()} AYI</td></tr>`);
 
-    const giderMap = {}, gelirMap = {};
-    kayitlar.forEach(s => {
-      const k = (s.kategori || "Diğer").toUpperCase();
-      if ((s.tip || "gider") === "gelir") gelirMap[k] = (gelirMap[k] || 0) + (Number(s.tutar) || 0);
-      else giderMap[k] = (giderMap[k] || 0) + (Number(s.tutar) || 0);
-    });
+  const ay = hrAyAnahtar();
+  const ayliklar = hrSatirlar.filter(s => hrTarihISO(s.tarih).slice(0, 7) === ay);
 
-    const giderAd = Object.keys(giderMap).sort((a, b) => a.localeCompare(b, "tr"));
-    const gelirAd = Object.keys(gelirMap).sort((a, b) => a.localeCompare(b, "tr"));
-    const gTop = Object.values(giderMap).reduce((t, v) => t + v, 0);
-    const eTop = Object.values(gelirMap).reduce((t, v) => t + v, 0);
-
-    satirlar.push([ayAdi, "", "", ""].join(";"));
-    satirlar.push(["GİDERLER", "MİKTAR", "GELİRLER", "MİKTAR"].join(";"));
-
-    const adet = Math.max(giderAd.length, gelirAd.length);
-    for (let k = 0; k < adet; k++) {
-      const ga = giderAd[k] || "";
-      const ge = gelirAd[k] || "";
-      satirlar.push([ga, ga ? n(giderMap[ga]) : "", ge, ge ? n(gelirMap[ge]) : ""].join(";"));
-    }
-
-    satirlar.push(["TOPLAM", n(gTop), "TOPLAM", n(eTop)].join(";"));
-    satirlar.push(["NET", n(eTop - gTop), "", ""].join(";"));
-    satirlar.push(["", "", "", ""].join(";"));
-
-    kayitlar.slice().sort((a, b) => hrTarihISO(a.tarih).localeCompare(hrTarihISO(b.tarih))).forEach(s => {
-      const d = hrTarihISO(s.tarih);
-      const tr = d ? d.slice(8, 10) + "." + d.slice(5, 7) + "." + d.slice(0, 4) : (s.tarih || "");
-      satirlar.push(["  " + tr, (s.kategori || "").toUpperCase(), s.yer || "", n(s.tutar)].join(";"));
-    });
-
-    satirlar.push(["", "", "", ""].join(";"));
+  const giderMap = {}, gelirMap = {};
+  ayliklar.forEach(s => {
+    const k = (s.kategori || "Diğer").toUpperCase();
+    if ((s.tip || "gider") === "gelir") gelirMap[k] = (gelirMap[k] || 0) + (Number(s.tutar) || 0);
+    else giderMap[k] = (giderMap[k] || 0) + (Number(s.tutar) || 0);
   });
 
-  /* personel (tekilleştirilmiş) */
+  const giderAd = Object.keys(giderMap).sort((a, b) => a.localeCompare(b, "tr"));
+  const gelirAd = Object.keys(gelirMap).sort((a, b) => a.localeCompare(b, "tr"));
+  const gTop = Object.values(giderMap).reduce((t, v) => t + v, 0);
+  const eTop = Object.values(gelirMap).reduce((t, v) => t + v, 0);
+
+  /* BAŞLIK SATIRI */
+  satirlar.push("<tr>" +
+    th("GİDERLER", "font-style:italic;") +
+    th("MİKTAR", "text-align:right;") +
+    th("GELİRLER", "font-style:italic;") +
+    th("MİKTAR", "text-align:right;") +
+    "</tr>");
+
+  /* VERİ SATIRLARI */
+  const adet = Math.max(giderAd.length, gelirAd.length);
+  for (let k = 0; k < adet; k++) {
+    const ga = giderAd[k] || "";
+    const ge = gelirAd[k] || "";
+    satirlar.push("<tr>" +
+      tdKat(ga) +
+      tdSayi(ga ? n(giderMap[ga]) : "") +
+      tdKat(ge) +
+      tdSayi(ge ? n(gelirMap[ge]) : "") +
+      "</tr>");
+  }
+
+  /* TOPLAM */
+  satirlar.push("<tr>" +
+    th("TOPLAM", "font-style:normal;") + th(n(gTop), "text-align:right;font-style:normal;") +
+    th("TOPLAM", "font-style:normal;") + th(n(eTop), "text-align:right;font-style:normal;") +
+    "</tr>");
+
+  /* NET (kırmızı) */
+  satirlar.push(`<tr><td style="${SB}background:#FF0000;color:#FFFFFF;${KALIN}font-family:Arial;font-size:11pt;padding:3px 6px;">NET</td>` +
+    `<td style="${SB}background:#FF0000;color:#FFFFFF;${KALIN}font-family:Arial;font-size:11pt;padding:3px 6px;text-align:right;">${n(eTop - gTop)}</td>` +
+    `<td style="${SB}" colspan="2"></td></tr>`);
+
+  /* BOŞLUK */
+  satirlar.push(`<tr><td colspan="4" style="height:10px;"></td></tr>`);
+
+  /* DETAY */
+  if (ayliklar.length) {
+    satirlar.push(`<tr><td colspan="4" style="${KALIN}font-family:Arial;font-size:10pt;padding:4px 2px;">HARCAMA DETAYLARI</td></tr>`);
+    satirlar.push("<tr>" + th("Tarih", "font-style:normal;") + th("Kategori", "font-style:normal;") +
+      th("Yer / Açıklama", "font-style:normal;") + th("Tutar (TL)", "text-align:right;font-style:normal;") + "</tr>");
+
+    ayliklar.slice().sort((a, b) => hrTarihISO(a.tarih).localeCompare(hrTarihISO(b.tarih))).forEach(s => {
+      const d = hrTarihISO(s.tarih);
+      const tr = d ? d.slice(8, 10) + "." + d.slice(5, 7) + "." + d.slice(0, 4) : (s.tarih || "");
+      satirlar.push("<tr>" + tdKat(tr) + tdKat((s.kategori || "").toUpperCase()) + tdKat(s.yer || "") + tdSayi(n(s.tutar)) + "</tr>");
+    });
+  }
+
+  /* PERSONEL */
   if (hrPersonel.length) {
     const tek = {};
     hrPersonel.forEach(pp => {
@@ -6023,20 +6043,43 @@ window.harcamaCsv = function () {
       if (!tek[anahtar]) tek[anahtar] = pp;
     });
 
-    satirlar.push(["PERSONEL", "", "", ""].join(";"));
-    satirlar.push(["Ad Soyad", "Görev", "Maaş (TL)", ""].join(";"));
-    Object.values(tek).forEach(pp => satirlar.push([pp.ad, pp.gorev || "", n(pp.maas), ""].join(";")));
-    satirlar.push(["PERSONEL TOPLAM", "", n(Object.values(tek).reduce((t, pp) => t + (Number(pp.maas) || 0), 0)), ""].join(";"));
+    satirlar.push(`<tr><td colspan="4" style="height:10px;"></td></tr>`);
+    satirlar.push(`<tr><td colspan="4" style="${KALIN}font-family:Arial;font-size:10pt;padding:4px 2px;">PERSONEL</td></tr>`);
+    satirlar.push("<tr>" + th("Ad Soyad", "font-style:normal;") + th("Görev", "font-style:normal;") +
+      th("Maaş (TL)", "text-align:right;font-style:normal;") + th("", "font-style:normal;") + "</tr>");
+
+    Object.values(tek).forEach(pp => {
+      satirlar.push("<tr>" + tdKat(pp.ad) + tdKat(pp.gorev || "") + tdSayi(n(pp.maas)) + tdSayi("") + "</tr>");
+    });
+
+    const toplam = Object.values(tek).reduce((t, pp) => t + (Number(pp.maas) || 0), 0);
+    satirlar.push("<tr>" + th("PERSONEL TOPLAM", "font-style:normal;") + th("", "font-style:normal;") +
+      th(n(toplam), "text-align:right;font-style:normal;") + th("", "font-style:normal;") + "</tr>");
   }
 
-  const blob = new Blob(["\uFEFF" + satirlar.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+  <head><meta charset="utf-8">
+  <!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet>
+  <x:Name>${AY_ADLARI[hrAy.getMonth()]}</x:Name>
+  <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
+  </x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
+  <style>
+    table { border-collapse: collapse; }
+    td { vertical-align: middle; }
+  </style></head><body>
+  <table>
+    <colgroup><col width="190"><col width="100"><col width="190"><col width="100"></colgroup>
+    ${satirlar.join("\n")}
+  </table></body></html>`;
+
+  const blob = new Blob(["\uFEFF" + html], { type: "application/vnd.ms-excel;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "ramiz-harcama-" + new Date().toISOString().slice(0, 10) + ".csv";
+  a.download = "ramiz-" + AY_ADLARI[hrAy.getMonth()].toLowerCase() + "-" + hrAy.getFullYear() + ".xls";
   document.body.appendChild(a);
   a.click();
-  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1200);
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
 };
 /* ===== BİLDİRİMLER ===== */
 let sonHatirlatma = 0;
