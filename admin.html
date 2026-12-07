@@ -990,7 +990,9 @@
         <option value="gider">GİDER</option>
         <option value="gelir">GELİR</option>
       </select>
-      <input id="hr-kategori" placeholder="Kategori (AVM, Kira…)" style="flex:1 1 150px;" />
+      <input id="hr-kategori" list="hr-kat-listesi" placeholder="Kategori (MARKET, AVM…)" style="flex:1 1 140px;" />
+      <datalist id="hr-kat-listesi"></datalist>
+      <input id="hr-yer" placeholder="Yer (BİM, A101…)" style="flex:1 1 130px;" />
       <input type="date" id="hr-tarih" style="flex:0 0 140px;" />
       <input id="hr-tutar" type="number" step="0.01" placeholder="Tutar (₺)" style="flex:0 0 120px;" />
       <button type="button" onclick="hrSatirEkle()" style="flex:0 0 auto;">+ Kaydet</button>
@@ -1012,6 +1014,14 @@
     </div>
 
     <div id="hr-alt-toplam" style="margin-top:14px;"></div>
+
+    <div style="margin-top:20px;">
+      <div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9a227;font-weight:800;margin-bottom:8px;">HARCAMA DETAYLARI (bu ay)</div>
+      <table>
+        <thead><tr><th>Tarih</th><th>Kategori</th><th>Yer / Açıklama</th><th>Tutar</th><th></th></tr></thead>
+        <tbody id="hr-detay"></tbody>
+      </table>
+    </div>
   </div>
 </div>
 <!-- PUAN İŞLE -->
@@ -5743,7 +5753,8 @@ window.hrKilitAc = async function () {
 
 window.hrSatirEkle = async function () {
   const tip = document.getElementById("hr-tip").value || "gider";
-  const kategori = (document.getElementById("hr-kategori").value || "").trim();
+  const kategori = (document.getElementById("hr-kategori").value || "").trim().toUpperCase();
+  const yer = (document.getElementById("hr-yer").value || "").trim();
   const tarih = document.getElementById("hr-tarih").value || bugunAnahtari();
   const tutar = Number(document.getElementById("hr-tutar").value) || 0;
 
@@ -5755,13 +5766,23 @@ window.hrSatirEkle = async function () {
     return;
   }
 
-  hrSatirlar.push({ id: "hs_" + Date.now(), tip, kategori, tarih, tutar });
+  hrSatirlar.push({ id: "hs_" + Date.now(), tip, kategori, yer, tarih, tutar });
 
   try {
     await hrKaydet();
     document.getElementById("hr-kategori").value = "";
+    document.getElementById("hr-yer").value = "";
     document.getElementById("hr-tutar").value = "";
   } catch (e) { alert("Eklenemedi: " + e.message); }
+};
+
+window.hrKayitSil = async function (id) {
+  const x = hrSatirlar.find(y => y.id === id);
+  if (!x) return;
+  if (!await sifreSor("Kayıt silme")) return;
+  hrSatirlar = hrSatirlar.filter(y => y.id !== id);
+  try { await hrKaydet(); }
+  catch (e) { alert("Silinemedi: " + e.message); }
 };
 
 window.hrKategoriSil = async function (tip, kategori) {
@@ -5854,6 +5875,26 @@ function harcamaCiz() {
 
   govde.innerHTML = html;
 
+  /* detay tablosu */
+  const detay = document.getElementById("hr-detay");
+  if (detay) {
+    const liste = ayliklar.slice().sort((a, b) => String(b.tarih).localeCompare(String(a.tarih)));
+    detay.innerHTML = liste.length ? liste.map(x => `<tr>
+        <td style="white-space:nowrap;">${x.tarih ? new Date(x.tarih + "T00:00:00").toLocaleDateString("tr-TR") : "—"}</td>
+        <td><span style="background:#1b1608;border:1px solid #4a3f18;color:#f0dfae;font-size:11px;padding:3px 9px;border-radius:100px;">${esc(x.kategori || "Diğer")}</span></td>
+        <td>${esc(x.yer || "—")}</td>
+        <td style="color:${(x.tip || "gider") === "gelir" ? "#9fe0b8" : "#ff8a80"};font-weight:800;white-space:nowrap;">${(Number(x.tutar) || 0).toLocaleString("tr-TR")} ₺</td>
+        <td><button onclick="hrKayitSil('${x.id}')" style="background:#3a1a1a;color:#ff8a80;border:none;padding:5px 9px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11px;">🗑</button></td>
+      </tr>`).join("") : `<tr><td colspan="5" style="color:#888;text-align:center;padding:12px;">Bu ay kayıt yok.</td></tr>`;
+  }
+
+  /* kategori önerileri */
+  const dl = document.getElementById("hr-kat-listesi");
+  if (dl) {
+    const tumKatlar = [...new Set(hrSatirlar.map(x => x.kategori).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr"));
+    dl.innerHTML = tumKatlar.map(k => `<option value="${esc(k)}"></option>`).join("");
+  }
+
   const net = gelirToplam - giderToplam;
   const alt = document.getElementById("hr-alt-toplam");
   if (alt) {
@@ -5865,47 +5906,64 @@ function harcamaCiz() {
   }
 }
 window.harcamaCsv = function () {
-  if (!hrSatirlar.length && !hrPersonel.length) { alert("Kayıt yok."); return; }
+  const ay = hrAyAnahtar();
+  const ayliklar = hrSatirlar.filter(s => String(s.tarih || "").slice(0, 7) === ay);
+  if (!ayliklar.length && !hrPersonel.length) { alert("Bu ay için kayıt yok."); return; }
+
+  const n = v => String(Number(v) || 0).replace(".", ",");
+
+  const giderMap = {}, gelirMap = {};
+  ayliklar.forEach(s => {
+    const k = (s.kategori || "Diğer").toUpperCase();
+    if ((s.tip || "gider") === "gelir") gelirMap[k] = (gelirMap[k] || 0) + (Number(s.tutar) || 0);
+    else giderMap[k] = (giderMap[k] || 0) + (Number(s.tutar) || 0);
+  });
+
+  const giderAd = Object.keys(giderMap).sort((a, b) => a.localeCompare(b, "tr"));
+  const gelirAd = Object.keys(gelirMap).sort((a, b) => a.localeCompare(b, "tr"));
+  const gTop = Object.values(giderMap).reduce((t, v) => t + v, 0);
+  const eTop = Object.values(gelirMap).reduce((t, v) => t + v, 0);
 
   const satirlar = [];
-  satirlar.push("PERSONEL");
-  satirlar.push("Ad Soyad;Gorev;Maas (TL)");
-  hrPersonel.forEach(p => satirlar.push([p.ad, p.gorev || "", String(Number(p.maas) || 0).replace(".", ",")].join(";")));
-  satirlar.push(["PERSONEL TOPLAM", "", String(hrPersonel.reduce((t, p) => t + (Number(p.maas) || 0), 0)).replace(".", ",")].join(";"));
+  satirlar.push(AY_ADLARI[hrAy.getMonth()] + " " + hrAy.getFullYear() + " AYI");
   satirlar.push("");
-  satirlar.push("HARCAMALAR");
-  satirlar.push("Tarih;Kategori;Aciklama;Tutar (TL)");
-  hrSatirlar.forEach(s => satirlar.push([s.tarih || "", s.kategori || "", s.yer || "", String(Number(s.tutar) || 0).replace(".", ",")].join(";")));
-  satirlar.push(["HARCAMA TOPLAM", "", "", String(hrSatirlar.reduce((t, s) => t + (Number(s.tutar) || 0), 0)).replace(".", ",")].join(";"));
+  satirlar.push(["GİDERLER", "MİKTAR", "", "GELİRLER", "MİKTAR"].join(";"));
+  satirlar.push(["MİKTAR", "GİDERLER", "", "GELİRLER", "MİKTAR"].slice(0, 0).join(""));
+
+  const adet = Math.max(giderAd.length, gelirAd.length);
+  for (let k = 0; k < adet; k++) {
+    const ga = giderAd[k] || "";
+    const ge = gelirAd[k] || "";
+    satirlar.push([ga, ga ? n(giderMap[ga]) : "", "", ge, ge ? n(gelirMap[ge]) : ""].join(";"));
+  }
+
+  satirlar.push(["TOPLAM", n(gTop), "", "TOPLAM", n(eTop)].join(";"));
+  satirlar.push(["NET", n(eTop - gTop), "", "", ""].join(";"));
+  satirlar.push("");
+
+  satirlar.push("HARCAMA DETAYLARI");
+  satirlar.push(["Tarih", "Kategori", "Yer / Açıklama", "Tutar (TL)"].join(";"));
+  ayliklar.slice().sort((a, b) => String(a.tarih).localeCompare(String(b.tarih))).forEach(s => {
+    satirlar.push([s.tarih || "", (s.kategori || "").toUpperCase(), s.yer || "", n(s.tutar)].join(";"));
+  });
+
+  if (hrPersonel.length) {
+    satirlar.push("");
+    satirlar.push("PERSONEL");
+    satirlar.push(["Ad Soyad", "Görev", "Maaş (TL)"].join(";"));
+    hrPersonel.forEach(pp => satirlar.push([pp.ad, pp.gorev || "", n(pp.maas)].join(";")));
+    satirlar.push(["PERSONEL TOPLAM", "", n(hrPersonel.reduce((t, pp) => t + (Number(pp.maas) || 0), 0))].join(";"));
+  }
 
   const blob = new Blob(["\uFEFF" + satirlar.join("\n")], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "ramiz-harcama-" + new Date().toISOString().slice(0, 10) + ".csv";
+  a.download = "ramiz-" + ay + "-harcama.csv";
   document.body.appendChild(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1200);
 };
-
-/* ===== HAFTALIK YEDEK HATIRLATMASI ===== */
-function yedekHatirlat() {
-  try {
-    const son = Number(localStorage.getItem("ramiz_son_yedek") || 0);
-    const gun = son ? Math.floor((Date.now() - son) / 86400000) : 999;
-    if (gun < 7) return;
-
-    if (document.getElementById("yedekBar")) return;
-    const bar = document.createElement("div");
-    bar.id = "yedekBar";
-    bar.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99997;background:#3a3212;color:#f0dfae;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;font:700 12.5px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;";
-    bar.innerHTML = `<span>💾 ${gun === 999 ? "Hiç yedek alınmadı" : gun + " gündür yedek alınmadı"} — verilerini korumak için yedek al.</span>
-      <button onclick="yedekAl()" style="background:#c9a227;color:#000;border:none;padding:8px 14px;border-radius:8px;font-weight:800;cursor:pointer;font-family:inherit;font-size:12px;">💾 Şimdi Yedek Al</button>
-      <button onclick="this.parentNode.remove()" style="background:transparent;border:none;color:#f0dfae;font-size:16px;cursor:pointer;">×</button>`;
-    document.body.appendChild(bar);
-  } catch (e) {}
-}
-
 /* ===== BİLDİRİMLER ===== */
 let sonHatirlatma = 0;
 
