@@ -15,6 +15,10 @@ import {
   setPersistence, browserSessionPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
+import {
+  initializeAppCheck, ReCaptchaV3Provider
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app-check.js";
+
 const firebaseConfig = {
   apiKey: "AIzaSyDv5jWpxAdeZ-MLWnOgJ-TkFbDQP4hn9Qs",
   authDomain: "ramiz-yemek-batman.firebaseapp.com",
@@ -28,6 +32,21 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const storage = getStorage(app);
 const auth = getAuth(app);
+
+/* ===== APP CHECK (kotayı kötüye kullanıma kapatır) ===== */
+const APP_CHECK_SITE_KEY = "6LdGo0EuAAAAAMgMkttrfXEdi3LHmopzsJHYDdU";
+try {
+  if (typeof window !== "undefined") {
+    const yerel = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+    if (yerel) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+    initializeAppCheck(app, {
+      provider: new ReCaptchaV3Provider(APP_CHECK_SITE_KEY),
+      isTokenAutoRefreshEnabled: true
+    });
+  }
+} catch (e) {
+  console.warn("App Check kurulamadı:", e && e.message);
+}
 
 // ===== MEVCUT KOLEKSİYONLAR (korundu) =====
 const COLLECTIONS = {
