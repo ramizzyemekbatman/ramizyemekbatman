@@ -1040,7 +1040,8 @@
     <div id="us-ay-baslik" style="flex:1;text-align:center;font-size:16px;font-weight:900;color:#f0dfae;letter-spacing:.08em;text-transform:uppercase;"></div>
     <button onclick="usAyDegistir(1)" style="background:#222;color:#fff;border:1px solid #444;padding:8px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:800;">›</button>
     <button onclick="usBugun()" style="background:#c9a227;color:#000;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">Bu Ay</button>
-    <button onclick="usExcel()" style="background:#2a5040;color:#c6f0d8;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">📥 Excel İndir + Ayı Kapat</button>
+    <button onclick="usExcel(false)" style="background:#2a5040;color:#c6f0d8;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">📥 Excel İndir (rapor)</button>
+    <button onclick="usExcel(true)" style="background:#7a2a2a;color:#ffd6d2;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">🔒 Excel İndir + Ayı Kapat</button>
   </div>
 
   <div id="us-uyari" style="display:none;background:#3a1a1a;border:1px solid #7a2a2a;color:#ffb4ab;border-radius:10px;padding:12px 14px;margin-bottom:12px;font-size:12.5px;line-height:1.6;"></div>
@@ -6197,19 +6198,23 @@ window.usBugun = function () {
   usCiz();
 };
 
-/* geçen ay kapatılmadıysa bu ay girişi kilitli */
-function usKilitliMi() {
-  const simdi = new Date();
-  const gecen = new Date(simdi.getFullYear(), simdi.getMonth() - 1, 1);
-  const gecenAnahtar = usAyAnahtar(gecen);
-  const gecenKayit = usKayitlar.filter(k => hrTarihISO(k.tarih).slice(0, 7) === gecenAnahtar);
-  if (!gecenKayit.length) return null;
-  if (usKapanan[gecenAnahtar]) return null;
-  return gecenAnahtar;
+/* Kayıt girilecek aydan ÖNCE kapatılmamış ay varsa kilit */
+function usKilitliMi(hedefAy) {
+  const hedef = hedefAy || usAyAnahtar();
+  const aylar = [...new Set(usKayitlar.map(k => hrTarihISO(k.tarih).slice(0, 7)).filter(Boolean))]
+    .sort();
+
+  for (const ay of aylar) {
+    if (ay >= hedef) break;                 /* sadece geçmiş aylar */
+    if (!usKapanan[ay]) return ay;          /* kapatılmamış geçmiş ay */
+  }
+  return null;
 }
 
 window.usEkle = async function () {
-  const kilit = usKilitliMi();
+  const hedefTarih = document.getElementById("us-tarih").value || bugunAnahtari();
+  const hedefAy = hrTarihISO(hedefTarih).slice(0, 7);
+  const kilit = usKilitliMi(hedefAy);
   if (kilit) {
     const [yy, mm] = kilit.split("-").map(Number);
     alert("Önce " + (AY_ADLARI[mm - 1] || "") + " " + yy + " ayının Excel'ini indirip ayı kapatmalısın.");
@@ -6247,7 +6252,7 @@ function usCiz() {
 
   bas.textContent = AY_ADLARI[usAy.getMonth()] + " " + usAy.getFullYear();
 
-  const kilit = usKilitliMi();
+  const kilit = usKilitliMi(usAyAnahtar());
   const uyari = document.getElementById("us-uyari");
   const form = document.getElementById("us-form");
 
@@ -6330,7 +6335,7 @@ function usCiz() {
   }).join("");
 }
 
-window.usExcel = async function () {
+window.usExcel = async function (kapat) {
   const ay = usAyAnahtar();
   const ayliklar = usKayitlar.filter(k => hrTarihISO(k.tarih).slice(0, 7) === ay);
   if (!ayliklar.length) { alert("Bu ayda kayıt yok."); return; }
@@ -6412,11 +6417,14 @@ window.usExcel = async function () {
     a.click();
     setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
 
-    /* ayı kapat */
-    usKapanan[ay] = Date.now();
-    await usKaydet();
-    usCiz();
-    alert(AY + " ayı kapatıldı. Artık yeni aya kayıt girebilirsin.");
+    if (kapat) {
+      usKapanan[ay] = Date.now();
+      await usKaydet();
+      usCiz();
+      alert(AY + " ayı KAPATILDI.\nArtık yeni aya kayıt girebilirsin.");
+    } else {
+      alert(AY + " raporu indirildi.\nAy kapatılmadı — istediğin zaman tekrar indirebilirsin.");
+    }
   } catch (e) {
     alert("Excel oluşturulamadı: " + e.message);
   }
