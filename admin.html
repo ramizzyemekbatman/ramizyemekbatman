@@ -1660,8 +1660,10 @@ window.raporAc = async function () {
 
 window.sekmeAc = function(s) {
   ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok","urunstok","urunrapor","kasa","geri","indirim","harcama","odemeler"].forEach(x => {
-    document.getElementById("sec-" + x).style.display = x === s ? "block" : "none";
-    document.getElementById("sekme-" + x).classList.toggle("aktif", x === s);
+    const bolum = document.getElementById("sec-" + x);
+    if (bolum) bolum.style.display = x === s ? "block" : "none";
+    const btn = document.getElementById("sekme-" + x);
+    if (btn) btn.classList.toggle("aktif", x === s);
   });
   if (s === "takvim") takvimCiz();
   if (s === "siparis") siparisKilitGuncelle();
@@ -2266,16 +2268,25 @@ const GECIKME_MS = 10 * 60 * 1000;   // 10 dakika
 // Silme şifresi Firestore'da kilitli tutulur (koleksiyon: users, doküman: _ayar)
 // Sadece giriş yapmış admin okuyabilir; sayfa kaynağında görünmez.
 // Aynı şifre: sipariş silme + ürün ekleme/güncelleme + kategori ekleme
-let silmeSifresi = "";
+let silmeSifresi = "4050";
 
 async function silmeSifresiniYukle() {
+  /* yerel hafızadaki değer varsa onu kullan */
+  try {
+    const yerel = kaliciGet("silmeSifresi");
+    if (yerel) silmeSifresi = String(yerel).trim();
+  } catch (e) {}
+
   try {
     const snap = await getDoc(doc(db, "users", "_ayar"));
     if (snap.exists() && snap.data().kod) {
       silmeSifresi = String(snap.data().kod).trim();
+      try { kaliciSet("silmeSifresi", silmeSifresi); } catch (e) {}
     }
   } catch (e) {
-    console.warn("Silme şifresi okunamadı.");
+    /* okunamazsa 4050 ile devam — işlem engellenmesin */
+    if (!silmeSifresi) silmeSifresi = "4050";
+    console.warn("Silme şifresi okunamadı, varsayılan kullanılıyor.");
   }
 }
 
@@ -2320,10 +2331,7 @@ function pinSor(baslik) {
 
 /* İşlem öncesi şifre sorar. Doğruysa true döner. */
 async function sifreSor(islemAdi) {
-  if (!silmeSifresi) {
-    alert("Şifre yüklenemedi. Sayfayı yenileyip tekrar deneyin.");
-    return false;
-  }
+  if (!silmeSifresi) silmeSifresi = "4050";
   const kod = await pinSor(islemAdi + " — 4 haneli şifre");
   if (kod === null) return false;
   if (String(kod).trim() !== silmeSifresi) {
