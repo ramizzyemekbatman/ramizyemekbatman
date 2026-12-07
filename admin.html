@@ -973,33 +973,45 @@
     </table>
   </div>
 
-  <!-- HARCAMA -->
+  <!-- HARCAMA (AYLIK EXCEL SAYFASI) -->
   <div id="hr-harcama-alan" style="display:none;">
-    <div class="form-kutu" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:10px;align-items:center;">
-      <input type="date" id="hr-tarih" style="flex:1 1 140px;" />
-      <input id="hr-kategori" placeholder="Kategori (Kira, Market…)" style="flex:1 1 150px;" />
-      <input id="hr-yer" placeholder="Harcama yeri / açıklama" style="flex:2 1 180px;" />
-      <input id="hr-tutar" type="number" step="0.01" placeholder="Tutar (₺)" style="flex:1 1 110px;" />
-      <button type="button" onclick="harcamaSatirEkle()" style="flex:0 0 auto;">+ Satır Ekle</button>
+    <!-- AY BAŞLIĞI -->
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#0f0f0f;border:1px solid #2a2a2a;border-radius:12px;padding:12px 14px;margin-bottom:12px;">
+      <button onclick="hrAyDegistir(-1)" style="background:#222;color:#fff;border:1px solid #444;padding:8px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:800;">‹</button>
+      <div id="hr-ay-baslik" style="flex:1;text-align:center;font-size:16px;font-weight:900;color:#f0dfae;letter-spacing:.08em;text-transform:uppercase;">—</div>
+      <button onclick="hrAyDegistir(1)" style="background:#222;color:#fff;border:1px solid #444;padding:8px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:800;">›</button>
+      <button onclick="hrBugun()" style="background:#c9a227;color:#000;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">Bu Ay</button>
+      <span id="hr-kilit" style="font-size:12px;font-weight:800;padding:5px 10px;border-radius:100px;"></span>
     </div>
 
-    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
-      <input id="hr-ara" placeholder="Harcama ara…" oninput="harcamaCiz()"
-        style="flex:1 1 220px;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;font-size:13px;" />
-      <span id="hr-ozet" style="color:#c9a227;font-size:13px;font-weight:700;"></span>
+    <!-- GİRİŞ FORMU -->
+    <div id="hr-form-alan" class="form-kutu" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;align-items:center;">
+      <select id="hr-tip" style="flex:0 0 110px;">
+        <option value="gider">GİDER</option>
+        <option value="gelir">GELİR</option>
+      </select>
+      <input id="hr-kategori" placeholder="Kategori (AVM, Kira…)" style="flex:1 1 150px;" />
+      <input type="date" id="hr-tarih" style="flex:0 0 140px;" />
+      <input id="hr-tutar" type="number" step="0.01" placeholder="Tutar (₺)" style="flex:0 0 120px;" />
+      <button type="button" onclick="hrSatirEkle()" style="flex:0 0 auto;">+ Kaydet</button>
     </div>
 
-    <table>
-      <thead><tr><th>Tarih</th><th>Kategori</th><th>Açıklama</th><th>Tutar</th><th>İşlem</th></tr></thead>
-      <tbody id="hr-tablo"></tbody>
-      <tfoot>
-        <tr style="background:#111;">
-          <td colspan="3" style="text-align:right;font-weight:800;color:#aaa;">GENEL TOPLAM</td>
-          <td id="hr-genel" style="font-weight:900;color:#c9a227;font-size:15px;">0 ₺</td>
-          <td></td>
-        </tr>
-      </tfoot>
-    </table>
+    <!-- EXCEL GÖRÜNÜMÜ -->
+    <div style="overflow-x:auto;">
+      <table style="min-width:640px;">
+        <thead>
+          <tr>
+            <th style="background:#c9a227;color:#000;font-weight:900;letter-spacing:.08em;">GİDERLER</th>
+            <th style="background:#c9a227;color:#000;font-weight:900;width:140px;text-align:right;">MİKTAR</th>
+            <th style="background:#c9a227;color:#000;font-weight:900;letter-spacing:.08em;">GELİRLER</th>
+            <th style="background:#c9a227;color:#000;font-weight:900;width:140px;text-align:right;">MİKTAR</th>
+          </tr>
+        </thead>
+        <tbody id="hr-aylik-govde"></tbody>
+      </table>
+    </div>
+
+    <div id="hr-alt-toplam" style="margin-top:14px;"></div>
   </div>
 </div>
 <!-- PUAN İŞLE -->
@@ -5695,87 +5707,162 @@ function hrPersonelCiz() {
   </tr>`).join("");
 }
 
-/* --- HARCAMA --- */
-window.harcamaSatirEkle = async function () {
-  const tarihEl = document.getElementById("hr-tarih");
-  const tarih = tarihEl.value || bugunAnahtari();
-  const kategori = (document.getElementById("hr-kategori").value || "").trim() || "Genel";
-  const yer = (document.getElementById("hr-yer").value || "").trim();
+/* --- AYLIK HARCAMA SAYFASI --- */
+let hrAy = new Date();
+let hrKilitAcik = false;
+
+const AY_ADLARI = ["OCAK","ŞUBAT","MART","NİSAN","MAYIS","HAZİRAN","TEMMUZ","AĞUSTOS","EYLÜL","EKİM","KASIM","ARALIK"];
+
+function hrAyAnahtar(d) {
+  const x = d || hrAy;
+  return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0");
+}
+
+function hrGecmisAyMi() {
+  const simdi = new Date();
+  return hrAyAnahtar() !== hrAyAnahtar(simdi);
+}
+
+window.hrAyDegistir = function (fark) {
+  hrAy = new Date(hrAy.getFullYear(), hrAy.getMonth() + fark, 1);
+  hrKilitAcik = false;
+  harcamaCiz();
+};
+
+window.hrBugun = function () {
+  hrAy = new Date();
+  hrKilitAcik = false;
+  harcamaCiz();
+};
+
+window.hrKilitAc = async function () {
+  if (!await sifreSor("Geçmiş ayı düzenleme")) return;
+  hrKilitAcik = true;
+  harcamaCiz();
+};
+
+window.hrSatirEkle = async function () {
+  const tip = document.getElementById("hr-tip").value || "gider";
+  const kategori = (document.getElementById("hr-kategori").value || "").trim();
+  const tarih = document.getElementById("hr-tarih").value || bugunAnahtari();
   const tutar = Number(document.getElementById("hr-tutar").value) || 0;
 
-  if (!yer) { alert("Harcama yeri / açıklama girin."); return; }
+  if (!kategori) { alert("Kategori adı girin."); return; }
   if (tutar <= 0) { alert("Geçerli tutar girin."); return; }
 
-  hrSatirlar.push({ id: "hs_" + Date.now(), tarih, kategori, yer, tutar });
+  if (hrGecmisAyMi() && !hrKilitAcik) {
+    alert("Bu ay kapalı. Düzenlemek için kilit açma şifresini girin.");
+    return;
+  }
+
+  hrSatirlar.push({ id: "hs_" + Date.now(), tip, kategori, tarih, tutar });
+
   try {
     await hrKaydet();
-    document.getElementById("hr-yer").value = "";
-    document.getElementById("hr-tutar").value = "";
     document.getElementById("hr-kategori").value = "";
+    document.getElementById("hr-tutar").value = "";
   } catch (e) { alert("Eklenemedi: " + e.message); }
 };
 
-window.harcamaSatirSil = async function (id) {
-  if (!await sifreSor("Harcama silme")) return;
-  hrSatirlar = hrSatirlar.filter(s => s.id !== id);
+window.hrKategoriSil = async function (tip, kategori) {
+  const ay = hrAyAnahtar();
+  const silinecek = hrSatirlar.filter(s =>
+    (s.tip || "gider") === tip &&
+    String(s.tarih || "").slice(0, 7) === ay &&
+    (s.kategori || "") === kategori
+  );
+  if (!silinecek.length) return;
+  if (!await sifreSor("Kategori kayıtlarını silme")) return;
+  if (!confirm(`"${kategori}" (${tip === "gelir" ? "gelir" : "gider"}) — ${silinecek.length} kayıt silinsin mi?`)) return;
+
+  const idler = new Set(silinecek.map(s => s.id));
+  hrSatirlar = hrSatirlar.filter(s => !idler.has(s.id));
   try { await hrKaydet(); }
   catch (e) { alert("Silinemedi: " + e.message); }
 };
 
+function hrGrup(satirlar) {
+  const g = {};
+  satirlar.forEach(s => {
+    const k = (s.kategori || "Diğer").trim();
+    if (!g[k]) g[k] = 0;
+    g[k] += Number(s.tutar) || 0;
+  });
+  return g;
+}
+
 function harcamaCiz() {
-  const tbody = document.getElementById("hr-tablo");
-  if (!tbody) return;
+  const govde = document.getElementById("hr-aylik-govde");
+  if (!govde) return;
 
-  const ara = (document.getElementById("hr-ara")?.value || "").trim().toLowerCase();
-  let liste = hrSatirlar.slice();
-  if (ara) liste = liste.filter(s =>
-    (s.yer || "").toLowerCase().includes(ara) ||
-    (s.kategori || "").toLowerCase().includes(ara));
+  const ay = hrAyAnahtar();
+  const baslik = document.getElementById("hr-ay-baslik");
+  if (baslik) baslik.textContent = AY_ADLARI[hrAy.getMonth()] + " " + hrAy.getFullYear() + " AYI";
 
-  const toplam = liste.reduce((t, s) => t + (Number(s.tutar) || 0), 0);
-  const genelTumu = hrSatirlar.reduce((t, s) => t + (Number(s.tutar) || 0), 0);
+  const kilit = document.getElementById("hr-kilit");
+  const form = document.getElementById("hr-form-alan");
+  const gecmis = hrGecmisAyMi();
+  const kilitli = gecmis && !hrKilitAcik;
 
-  const ozet = document.getElementById("hr-ozet");
-  if (ozet) ozet.textContent = hrSatirlar.length + " kayıt · Toplam " + genelTumu.toLocaleString("tr-TR") + " ₺";
+  if (kilit) {
+    if (!gecmis) {
+      kilit.textContent = "🟢 AÇIK AY";
+      kilit.style.background = "#11291c"; kilit.style.color = "#9fe0b8";
+    } else if (kilitli) {
+      kilit.innerHTML = `<button onclick="hrKilitAc()" style="background:#3a3212;color:#f0dfae;border:1px solid #4a3f18;border-radius:100px;padding:5px 12px;cursor:pointer;font-family:inherit;font-size:11.5px;font-weight:800;">🔒 KAPALI — Aç (4050)</button>`;
+      kilit.style.background = "transparent"; kilit.style.color = "#f0dfae";
+    } else {
+      kilit.textContent = "🔓 DÜZENLENEBİLİR";
+      kilit.style.background = "#2b2410"; kilit.style.color = "#f0dfae";
+    }
+  }
+  if (form) form.style.display = kilitli ? "none" : "flex";
 
-  const genel = document.getElementById("hr-genel");
-  if (genel) genel.textContent = toplam.toLocaleString("tr-TR") + " ₺";
+  const ayliklar = hrSatirlar.filter(s => String(s.tarih || "").slice(0, 7) === ay);
+  const giderler = hrGrup(ayliklar.filter(s => (s.tip || "gider") !== "gelir"));
+  const gelirler = hrGrup(ayliklar.filter(s => (s.tip || "gider") === "gelir"));
 
-  if (!liste.length) {
-    tbody.innerHTML = `<tr><td colspan="5" style="color:#888;">Harcama kaydı yok.</td></tr>`;
-    return;
+  const giderAd = Object.keys(giderler).sort((a, b) => a.localeCompare(b, "tr"));
+  const gelirAd = Object.keys(gelirler).sort((a, b) => a.localeCompare(b, "tr"));
+  const giderToplam = Object.values(giderler).reduce((t, v) => t + v, 0);
+  const gelirToplam = Object.values(gelirler).reduce((t, v) => t + v, 0);
+
+  const satirSayisi = Math.max(giderAd.length, gelirAd.length);
+  let html = "";
+
+  for (let i = 0; i < satirSayisi; i++) {
+    const ga = giderAd[i] || "";
+    const ge = gelirAd[i] || "";
+    html += `<tr>
+      <td style="font-weight:${ga ? 700 : 400};color:#eee;">${ga ? esc(ga) : ""}</td>
+      <td style="text-align:right;color:#ff8a80;font-weight:800;">${ga ? giderler[ga].toLocaleString("tr-TR") : ""}</td>
+      <td style="font-weight:${ge ? 700 : 400};color:#eee;">${ge ? esc(ge) : ""}</td>
+      <td style="text-align:right;color:#9fe0b8;font-weight:800;">${ge ? gelirler[ge].toLocaleString("tr-TR") : ""}</td>
+    </tr>`;
   }
 
-  /* Aynı kategori → tarih fark etmeksizin aynı grupta */
-  const gruplar = {};
-  liste.forEach(s => {
-    const k = (s.kategori || "Genel").trim() || "Genel";
-    if (!gruplar[k]) gruplar[k] = [];
-    gruplar[k].push(s);
-  });
+  if (!satirSayisi) {
+    html = `<tr><td colspan="4" style="color:#888;text-align:center;padding:14px;">Bu ayda kayıt yok.</td></tr>`;
+  }
 
-  const katAdlari = Object.keys(gruplar).sort((a, b) => a.localeCompare(b, "tr"));
+  html += `<tr style="background:#0f0f0f;">
+    <td style="font-weight:900;color:#c9a227;">GİDER TOPLAM</td>
+    <td style="text-align:right;font-weight:900;color:#ff8a80;font-size:14px;">${giderToplam.toLocaleString("tr-TR")}</td>
+    <td style="font-weight:900;color:#c9a227;">GELİR TOPLAM</td>
+    <td style="text-align:right;font-weight:900;color:#9fe0b8;font-size:14px;">${gelirToplam.toLocaleString("tr-TR")}</td>
+  </tr>`;
 
-  tbody.innerHTML = katAdlari.map(kat => {
-    const satirlar = gruplar[kat].slice().sort((a, b) => String(b.tarih).localeCompare(String(a.tarih)));
-    const araToplam = satirlar.reduce((t, s) => t + (Number(s.tutar) || 0), 0);
+  govde.innerHTML = html;
 
-    return `<tr>
-        <td colspan="5" style="background:#151208;border-top:2px solid #4a3f18;padding:10px 12px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-            <span style="font-size:13px;font-weight:900;letter-spacing:.08em;color:#c9a227;text-transform:uppercase;">${esc(kat)}</span>
-            <span style="font-size:12px;color:#bbb;">${satirlar.length} kayıt · <b style="color:#f0dfae;">${araToplam.toLocaleString("tr-TR")} ₺</b></span>
-          </div>
-        </td>
-      </tr>` +
-      satirlar.map(s => `<tr>
-        <td style="white-space:nowrap;">${s.tarih ? new Date(s.tarih + "T00:00:00").toLocaleDateString("tr-TR") : "—"}</td>
-        <td><span style="background:#1b1608;border:1px solid #4a3f18;color:#f0dfae;font-size:11px;padding:3px 9px;border-radius:100px;">${esc(s.kategori || "Genel")}</span></td>
-        <td>${esc(s.yer || "—")}</td>
-        <td style="color:#c9a227;font-weight:800;white-space:nowrap;">${(Number(s.tutar) || 0).toLocaleString("tr-TR")} ₺</td>
-        <td><button onclick="harcamaSatirSil('${s.id}')" style="background:#3a1a1a;color:#ff8a80;border:none;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11.5px;">🗑</button></td>
-      </tr>`).join("");
-  }).join("");
+  const net = gelirToplam - giderToplam;
+  const alt = document.getElementById("hr-alt-toplam");
+  if (alt) {
+    alt.innerHTML = `<div style="display:flex;gap:12px;flex-wrap:wrap;">
+      <div class="ozet-kutu"><span>GELİR</span><b style="color:#9fe0b8;">${gelirToplam.toLocaleString("tr-TR")} ₺</b></div>
+      <div class="ozet-kutu"><span>GİDER</span><b style="color:#ff8a80;">${giderToplam.toLocaleString("tr-TR")} ₺</b></div>
+      <div class="ozet-kutu"><span>NET</span><b style="color:${net >= 0 ? "#9fe0b8" : "#ff8a80"};">${net.toLocaleString("tr-TR")} ₺</b></div>
+    </div>`;
+  }
 }
 window.harcamaCsv = function () {
   if (!hrSatirlar.length && !hrPersonel.length) { alert("Kayıt yok."); return; }
