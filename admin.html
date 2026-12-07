@@ -996,6 +996,7 @@
       <input id="hr-kategori" list="hr-kat-listesi" placeholder="Kategori (MARKET, AVM…)" style="flex:1 1 140px;" />
       <datalist id="hr-kat-listesi"></datalist>
       <input id="hr-yer" placeholder="Yer (BİM, A101…)" style="flex:1 1 130px;" />
+      <input id="hr-not" placeholder="Not (isteğe bağlı)" style="flex:1 1 130px;" />
       <input type="date" id="hr-tarih" style="flex:0 0 140px;" />
       <input id="hr-tutar" type="number" step="0.01" placeholder="Tutar (₺)" style="flex:0 0 120px;" />
       <button type="button" onclick="hrSatirEkle()" style="flex:0 0 auto;">+ Kaydet</button>
@@ -1055,6 +1056,7 @@
       <option>kg</option><option>lt</option><option>adet</option>
       <option>paket</option><option>koli</option><option>kutu</option>
     </select>
+    <input id="us-not" placeholder="Not (isteğe bağlı)" style="flex:1 1 130px;" />
     <input id="us-tarih" type="date" style="flex:0 0 145px;" />
     <button type="button" onclick="usEkle()" style="flex:0 0 auto;">+ Ekle</button>
   </div>
@@ -5837,6 +5839,7 @@ window.hrSatirEkle = async function () {
   const tip = document.getElementById("hr-tip").value || "gider";
   const kategori = (document.getElementById("hr-kategori").value || "").trim().toUpperCase();
   const yer = (document.getElementById("hr-yer").value || "").trim();
+  const not = (document.getElementById("hr-not").value || "").trim();
   const tarih = document.getElementById("hr-tarih").value || bugunAnahtari();
   const tutar = Number(document.getElementById("hr-tutar").value) || 0;
 
@@ -5848,7 +5851,7 @@ window.hrSatirEkle = async function () {
     return;
   }
 
-  hrSatirlar.push({ id: "hs_" + Date.now(), tip, kategori, yer, tarih, tutar });
+  hrSatirlar.push({ id: "hs_" + Date.now(), tip, kategori, yer, not, tarih, tutar });
 
   /* girilen tarih başka aya aitse o aya geç ki kayıt hemen görünsün */
   const yeniAy = hrTarihISO(tarih).slice(0, 7);
@@ -5862,6 +5865,7 @@ window.hrSatirEkle = async function () {
     await hrKaydet();
     document.getElementById("hr-kategori").value = "";
     document.getElementById("hr-yer").value = "";
+    document.getElementById("hr-not").value = "";
     document.getElementById("hr-tutar").value = "";
   } catch (e) { alert("Eklenemedi: " + e.message); }
 };
@@ -5972,7 +5976,7 @@ function harcamaCiz() {
     detay.innerHTML = liste.length ? liste.map(x => `<tr>
         <td style="white-space:nowrap;">${hrTarihISO(x.tarih) ? new Date(hrTarihISO(x.tarih) + "T00:00:00").toLocaleDateString("tr-TR") : (x.tarih || "—")}</td>
         <td><span style="background:#1b1608;border:1px solid #4a3f18;color:#f0dfae;font-size:11px;padding:3px 9px;border-radius:100px;">${esc(x.kategori || "Diğer")}</span></td>
-        <td>${esc(x.yer || "—")}</td>
+        <td>${esc(x.yer || "—")}${x.not ? `<div style="font-size:11px;color:#9a8a5a;font-style:italic;margin-top:2px;">📝 ${esc(x.not)}</div>` : ""}</td>
         <td style="color:${(x.tip || "gider") === "gelir" ? "#9fe0b8" : "#ff8a80"};font-weight:800;white-space:nowrap;">${(Number(x.tutar) || 0).toLocaleString("tr-TR")} ₺</td>
         <td><button onclick="hrKayitSil('${x.id}')" style="background:#3a1a1a;color:#ff8a80;border:none;padding:5px 9px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11px;">🗑</button></td>
       </tr>`).join("") : `<tr><td colspan="5" style="color:#888;text-align:center;padding:12px;">Bu ay kayıt yok.</td></tr>`;
@@ -6225,17 +6229,19 @@ window.usEkle = async function () {
   const kategori = (document.getElementById("us-kategori").value || "").trim().toUpperCase() || "DİĞER";
   const miktar = Number(document.getElementById("us-miktar").value) || 0;
   const birim = document.getElementById("us-birim").value || "adet";
+  const not = (document.getElementById("us-not").value || "").trim();
   const tarih = document.getElementById("us-tarih").value || bugunAnahtari();
 
   if (!ad) { alert("Ürün adı girin."); return; }
   if (miktar <= 0) { alert("Geçerli miktar girin."); return; }
 
-  usKayitlar.push({ id: "us_" + Date.now(), ad, kategori, miktar, birim, tarih });
+  usKayitlar.push({ id: "us_" + Date.now(), ad, kategori, miktar, birim, not, tarih });
 
   try {
     await usKaydet();
     document.getElementById("us-ad").value = "";
     document.getElementById("us-miktar").value = "";
+    document.getElementById("us-not").value = "";
   } catch (e) { alert("Eklenemedi: " + e.message); }
 };
 
@@ -6324,7 +6330,7 @@ function usCiz() {
             const tr = d ? d.slice(8, 10) + "." + d.slice(5, 7) + "." + d.slice(0, 4) : (k.tarih || "");
             return `<tr>
               <td style="width:110px;white-space:nowrap;color:#999;font-size:12px;">${tr}</td>
-              <td><b>${esc(k.ad)}</b></td>
+              <td><b>${esc(k.ad)}</b>${k.not ? `<div style="font-size:11px;color:#9a8a5a;font-style:italic;margin-top:2px;">📝 ${esc(k.not)}</div>` : ""}</td>
               <td style="text-align:right;color:#c9a227;font-weight:700;white-space:nowrap;">${(Number(k.miktar) || 0).toLocaleString("tr-TR")} ${esc(k.birim)}</td>
               <td style="width:50px;"><button onclick="usSil('${k.id}')" style="background:#3a1a1a;color:#ff8a80;border:none;padding:4px 8px;border-radius:6px;cursor:pointer;font-family:inherit;font-size:11px;">🗑</button></td>
             </tr>`;
