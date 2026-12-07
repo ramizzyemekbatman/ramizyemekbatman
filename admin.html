@@ -982,6 +982,7 @@
       <button onclick="hrAyDegistir(1)" style="background:#222;color:#fff;border:1px solid #444;padding:8px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:800;">›</button>
       <button onclick="hrBugun()" style="background:#c9a227;color:#000;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">Bu Ay</button>
       <span id="hr-kilit" style="font-size:12px;font-weight:800;padding:5px 10px;border-radius:100px;"></span>
+      <button onclick="hrTumunuGoster()" id="hr-tum-btn" style="background:#222;color:#fff;border:1px solid #444;padding:8px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">📋 Tüm Kayıtlar</button>
     </div>
 
     <!-- GİRİŞ FORMU -->
@@ -5685,8 +5686,16 @@ window.personelEkle = async function () {
 };
 
 window.personelSil = async function (id) {
+  const hedef = hrPersonel.find(p => p.id === id);
   if (!await sifreSor("Personel silme")) return;
-  hrPersonel = hrPersonel.filter(p => p.id !== id);
+  if (hedef) {
+    hrPersonel = hrPersonel.filter(p =>
+      !((p.ad || "").toLowerCase() === (hedef.ad || "").toLowerCase() &&
+        (p.gorev || "").toLowerCase() === (hedef.gorev || "").toLowerCase())
+    );
+  } else {
+    hrPersonel = hrPersonel.filter(p => p.id !== id);
+  }
   try { await hrKaydet(); }
   catch (e) { alert("Silinemedi: " + e.message); }
 };
@@ -5696,7 +5705,13 @@ function hrPersonelCiz() {
   if (!tbody) return;
 
   const ara = (document.getElementById("pr-ara")?.value || "").trim().toLowerCase();
-  let liste = hrPersonel.slice();
+  /* aynı isim+görev tek satırda göster */
+  const tek = {};
+  hrPersonel.forEach(pp => {
+    const anahtar = ((pp.ad || "") + "|" + (pp.gorev || "")).toLowerCase();
+    if (!tek[anahtar]) tek[anahtar] = pp;
+  });
+  let liste = Object.values(tek);
   if (ara) liste = liste.filter(p => (p.ad || "").toLowerCase().includes(ara) || (p.gorev || "").toLowerCase().includes(ara));
 
   const toplam = hrPersonel.reduce((t, p) => t + (Number(p.maas) || 0), 0);
@@ -5720,6 +5735,7 @@ function hrPersonelCiz() {
 /* --- AYLIK HARCAMA SAYFASI --- */
 let hrAy = new Date();
 let hrKilitAcik = false;
+let hrTumMod = false;
 
 const AY_ADLARI = ["OCAK","ŞUBAT","MART","NİSAN","MAYIS","HAZİRAN","TEMMUZ","AĞUSTOS","EYLÜL","EKİM","KASIM","ARALIK"];
 
@@ -5757,6 +5773,17 @@ window.hrBugun = function () {
   harcamaCiz();
 };
 
+window.hrTumunuGoster = function () {
+  hrTumMod = !hrTumMod;
+  const b = document.getElementById("hr-tum-btn");
+  if (b) {
+    b.textContent = hrTumMod ? "📅 Aylık Görünüm" : "📋 Tüm Kayıtlar";
+    b.style.background = hrTumMod ? "#c9a227" : "#222";
+    b.style.color = hrTumMod ? "#000" : "#fff";
+  }
+  harcamaCiz();
+};
+
 window.hrKilitAc = async function () {
   if (!await sifreSor("Geçmiş ayı düzenleme")) return;
   hrKilitAcik = true;
@@ -5779,6 +5806,14 @@ window.hrSatirEkle = async function () {
   }
 
   hrSatirlar.push({ id: "hs_" + Date.now(), tip, kategori, yer, tarih, tutar });
+
+  /* girilen tarih başka aya aitse o aya geç ki kayıt hemen görünsün */
+  const yeniAy = hrTarihISO(tarih).slice(0, 7);
+  if (yeniAy && hrTumMod) hrTumMod = false;
+  if (yeniAy && !hrTumMod) {
+    const [yy, mm] = yeniAy.split("-").map(Number);
+    if (yy && mm) hrAy = new Date(yy, mm - 1, 1);
+  }
 
   try {
     await hrKaydet();
@@ -5851,7 +5886,7 @@ function harcamaCiz() {
   }
   if (form) form.style.display = kilitli ? "none" : "flex";
 
-  const ayliklar = hrSatirlar.filter(s => hrTarihISO(s.tarih).slice(0, 7) === ay);
+  const ayliklar = hrTumMod ? hrSatirlar.slice() : hrSatirlar.filter(s => hrTarihISO(s.tarih).slice(0, 7) === ay);
   const giderler = hrGrup(ayliklar.filter(s => (s.tip || "gider") !== "gelir"));
   const gelirler = hrGrup(ayliklar.filter(s => (s.tip || "gider") === "gelir"));
 
