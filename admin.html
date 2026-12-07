@@ -1243,7 +1243,7 @@ import {
   uploadImage,
   collection, onSnapshot, query, orderBy, deleteDoc, doc, addDoc, getDoc,
   setDoc, updateDoc
-} from "./firebase-config.js?v=5";
+} from "./firebase-config.js?v=6";
 
 let urunler = [];
 let kategoriler = [];
@@ -1321,7 +1321,7 @@ async function rolYukle(user) {
     if (!rol) {
       rol = sahipEposta ? "admin" : "izleyici";
       try {
-        const { setDoc } = await import("./firebase-config.js?v=5");
+        const { setDoc } = await import("./firebase-config.js?v=6");
         await setDoc(doc(db, "users", user.uid), { rol, eposta: user.email || "" }, { merge: true });
       } catch (e) { /* yazamasa da devam */ }
     }
@@ -1387,7 +1387,7 @@ window.sifreSifirla = async function () {
   }
 
   try {
-    const mod = await import("./firebase-config.js?v=5");
+    const mod = await import("./firebase-config.js?v=6");
     mod.sendPasswordResetEmail
       ? await mod.sendPasswordResetEmail(auth, eposta)
       : await (await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js")).sendPasswordResetEmail(auth, eposta);
