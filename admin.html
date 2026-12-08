@@ -1742,7 +1742,7 @@ window.sekmeAc = function(s) {
   if (s === "urunrapor") urunRaporCiz();
   if (s === "kasa") { kasaBaslat(); kasaCiz(); }
   if (s === "indirim") indirimCiz();
-  if (s === "harcama") { harcamaBaslat(); harcamaCiz(); }
+  if (s === "harcama") { harcamaBaslat(); hrPersonelCiz(); harcamaCiz(); }
   if (s === "geri") { geriBaslat(); geriCiz(); }
 };
 
@@ -1775,7 +1775,7 @@ function dinleyicileriBaslat() {
     personeller = hepsi
       .filter(u => u.tip === "musteri" || u.tip === "personel")
       .sort((a, b) => String(a.ad || "").localeCompare(String(b.ad || ""), "tr"));
-    personelCiz();
+    hrPersonelCiz();
     garsonlar = hepsi
       .filter(u => u.tip === "garson")
       .sort((a, b) => String(a.ad || "").localeCompare(String(b.ad || ""), "tr"));
@@ -5783,7 +5783,7 @@ function harcamaBaslat() {
     const d = snap.exists() ? snap.data() : {};
     hrPersonel = Array.isArray(d.personel) ? d.personel : [];
     hrSatirlar = Array.isArray(d.satirlar) ? d.satirlar : [];
-    personelCiz();
+    hrPersonelCiz();
     harcamaCiz();
   }, (e) => console.warn("Harcama okunamadı:", e.message));
 }
