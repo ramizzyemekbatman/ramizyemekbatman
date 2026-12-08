@@ -5823,16 +5823,8 @@ window.personelEkle = async function () {
 };
 
 window.personelSil = async function (id) {
-  const hedef = hrPersonel.find(p => p.id === id);
   if (!await sifreSor("Personel silme")) return;
-  if (hedef) {
-    hrPersonel = hrPersonel.filter(p =>
-      !((p.ad || "").toLowerCase() === (hedef.ad || "").toLowerCase() &&
-        (p.gorev || "").toLowerCase() === (hedef.gorev || "").toLowerCase())
-    );
-  } else {
-    hrPersonel = hrPersonel.filter(p => p.id !== id);
-  }
+  hrPersonel = hrPersonel.filter(p => p.id !== id);
   try { await hrKaydet(); }
   catch (e) { alert("Silinemedi: " + e.message); }
 };
@@ -5842,18 +5834,12 @@ function hrPersonelCiz() {
   if (!tbody) return;
 
   const ara = (document.getElementById("pr-ara")?.value || "").trim().toLowerCase();
-  /* aynı isim+görev tek satırda göster */
-  const tek = {};
-  hrPersonel.forEach(pp => {
-    const anahtar = ((pp.ad || "") + "|" + (pp.gorev || "")).toLowerCase();
-    if (!tek[anahtar]) tek[anahtar] = pp;
-  });
-  let liste = Object.values(tek);
+  let liste = hrPersonel.slice();
   if (ara) liste = liste.filter(p => (p.ad || "").toLowerCase().includes(ara) || (p.gorev || "").toLowerCase().includes(ara));
 
-  const toplam = hrPersonel.reduce((t, p) => t + (Number(p.maas) || 0), 0);
+  const toplam = liste.reduce((t, p) => t + (Number(p.maas) || 0), 0);
   const ozet = document.getElementById("pr-ozet");
-  if (ozet) ozet.textContent = hrPersonel.length + " personel · Maaş toplamı " + toplam.toLocaleString("tr-TR") + " ₺";
+  if (ozet) ozet.textContent = liste.length + " personel · Maaş toplamı " + toplam.toLocaleString("tr-TR") + " ₺";
 
   if (!liste.length) {
     tbody.innerHTML = `<tr><td colspan="6" style="color:#888;">Personel yok. Yukarıdan ekleyin.</td></tr>`;
