@@ -68,6 +68,69 @@
   <button id="siparis-btn" class="siparis-btn">Siparişi Tamamla</button>
 </div>
 
+<!-- KONUM İZNİ MODALI -->
+<div id="konum-modal" style="display:none;position:fixed;inset:0;z-index:99995;background:rgba(0,0,0,.88);align-items:center;justify-content:center;padding:18px;">
+  <div style="background:#141414;border:1px solid #333;border-radius:18px;padding:22px;width:100%;max-width:430px;text-align:center;color:#f5f5f5;">
+    <div id="km-ilk">
+      <div style="font-size:44px;margin-bottom:8px;">📍</div>
+      <h3 style="margin:0 0 10px;font-size:18px;color:#f0dfae;">Restoranda olduğunuzu doğrulayın</h3>
+      <p style="margin:0 0 16px;font-size:13.5px;color:#bbb;line-height:1.65;">
+        Siparişinizi restoranımız içinden verebilmeniz için konumunuza bir kez ihtiyacımız var.
+        <b style="color:#f5f5f5;">Konumunuz kaydedilmez</b>, sadece bu kontrol için kullanılır.
+      </p>
+      <button id="km-ac-btn" onclick="konumIsteVeDene()"
+        style="width:100%;background:var(--altin,#c9a227);color:#000;border:none;padding:15px;border-radius:12px;font-family:inherit;font-size:15px;font-weight:900;cursor:pointer;">
+        📍 Konumumu Aç
+      </button>
+      <button onclick="konumRehberGoster()"
+        style="width:100%;margin-top:10px;background:#222;color:#fff;border:1px solid #444;padding:12px;border-radius:12px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;">
+        ❓ Nasıl Açılır?
+      </button>
+      <button onclick="konumModalKapat()"
+        style="width:100%;margin-top:8px;background:transparent;color:#888;border:none;padding:10px;font-family:inherit;font-size:12.5px;cursor:pointer;">
+        Vazgeç
+      </button>
+    </div>
+
+    <div id="km-rehber" style="display:none;text-align:left;">
+      <div style="font-size:38px;text-align:center;margin-bottom:8px;">📍</div>
+      <h3 style="margin:0 0 12px;font-size:17px;color:#f0dfae;text-align:center;">Konum izni nasıl açılır?</h3>
+
+      <div id="km-ios" style="display:none;background:#0f0f0f;border-radius:12px;padding:14px;font-size:13px;line-height:1.8;color:#ddd;margin-bottom:10px;">
+        <b style="color:#c9a227;">📱 iPhone (Safari):</b><br>
+        1. <b>Ayarlar</b> → <b>Gizlilik ve Güvenlik</b><br>
+        2. <b>Konum Servisleri</b> → Aç<br>
+        3. Aşağıda <b>Safari</b> (veya adres çubuğundaki <b>🔒/aA</b>) → <b>Uygulamayı Kullanırken İzin Ver</b><br>
+        4. Bu sayfaya dön → <b>Tekrar Dene</b>
+      </div>
+
+      <div id="km-android" style="display:none;background:#0f0f0f;border-radius:12px;padding:14px;font-size:13px;line-height:1.8;color:#ddd;margin-bottom:10px;">
+        <b style="color:#c9a227;">🤖 Android (Chrome):</b><br>
+        1. Adres çubuğundaki <b>🔒</b> simgesine bas<br>
+        2. <b>İzinler</b> → <b>Konum</b> → <b>İzin Ver</b><br>
+        3. Ayrıca telefon <b>Ayarlar → Konum</b> açık olmalı<br>
+        4. Bu sayfaya dön → <b>Tekrar Dene</b>
+      </div>
+
+      <div id="km-diger" style="display:none;background:#0f0f0f;border-radius:12px;padding:14px;font-size:13px;line-height:1.8;color:#ddd;margin-bottom:10px;">
+        <b style="color:#c9a227;">📱 Tarayıcı:</b><br>
+        Adres çubuğundaki kilit simgesine bas → <b>Site ayarları / İzinler</b> → <b>Konum</b> → <b>İzin Ver</b>
+      </div>
+
+      <button onclick="konumIsteVeDene()"
+        style="width:100%;background:var(--altin,#c9a227);color:#000;border:none;padding:14px;border-radius:12px;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;">
+        🔄 Tekrar Dene
+      </button>
+      <button onclick="konumModalKapat()"
+        style="width:100%;margin-top:8px;background:transparent;color:#888;border:none;padding:10px;font-family:inherit;font-size:12.5px;cursor:pointer;">
+        Vazgeç
+      </button>
+    </div>
+
+    <div id="km-hata" style="display:none;margin-top:12px;background:#3a1a1a;border:1px solid #7a2a2a;color:#ffb4ab;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.6;"></div>
+  </div>
+</div>
+
 <!-- Teşekkür + Instagram -->
 <div class="tesekkur-modal" id="tesekkur-modal">
   <div class="tesekkur-icerik">
@@ -200,6 +263,141 @@ function sepetCiz() {
   document.getElementById("sepet-toplam").textContent = toplam;
 }
 
+/* ===== KONUM İZNİ AKIŞI ===== */
+const KONUM_RESTORAN = { lat: 37.9200999, lng: 41.1362604, yaricap: 100 };
+
+function kMesafe(lat1, lon1, lat2, lon2) {
+  const R = 6371000, rad = d => d * Math.PI / 180;
+  const dLat = rad(lat2 - lat1), dLon = rad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+function konumModalAc(sebep) {
+  const m = document.getElementById("konum-modal");
+  if (!m) return;
+  m.style.display = "flex";
+
+  const ilk = document.getElementById("km-ilk");
+  const rehber = document.getElementById("km-rehber");
+  const hata = document.getElementById("km-hata");
+  if (hata) { hata.style.display = sebep === "disarda" ? "block" : "none"; }
+  if (sebep === "disarda") {
+    if (hata) {
+      const kb = JSON.parse(localStorage.getItem("ramiz_konum") || "null");
+      hata.innerHTML = `Şu an restoran dışında görünüyorsunuz${kb && kb.mesafe != null ? " (" + kb.mesafe + " m)" : ""}.<br>
+        Sipariş yalnızca restoran içinden (100 m) verilebilir. Restorana gelince <b>Tekrar Dene</b>ye basın.`;
+    }
+    if (ilk) ilk.style.display = "none";
+    if (rehber) rehber.style.display = "none";
+    /* dışarıdaysa konumu yeniden dene butonu */
+    const m2 = document.getElementById("konum-modal");
+    if (m2 && !document.getElementById("km-dis-btn")) {
+      const b = document.createElement("button");
+      b.id = "km-dis-btn";
+      b.textContent = "🔄 Tekrar Dene";
+      b.style.cssText = "width:100%;margin-top:12px;background:var(--altin,#c9a227);color:#000;border:none;padding:14px;border-radius:12px;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;";
+      b.onclick = () => konumIsteVeDene();
+      m2.querySelector("div").appendChild(b);
+      const kapat = document.createElement("button");
+      kapat.textContent = "Kapat";
+      kapat.style.cssText = "width:100%;margin-top:8px;background:transparent;color:#888;border:none;padding:10px;font-family:inherit;font-size:12.5px;cursor:pointer;";
+      kapat.onclick = konumModalKapat;
+      m2.querySelector("div").appendChild(kapat);
+    }
+    return;
+  }
+
+  if (ilk) ilk.style.display = "block";
+  if (rehber) rehber.style.display = "none";
+}
+
+function konumModalKapat() {
+  const m = document.getElementById("konum-modal");
+  if (m) m.style.display = "none";
+  const dis = document.getElementById("km-dis-btn");
+  if (dis) dis.remove();
+}
+
+function konumRehberGoster() {
+  const ilk = document.getElementById("km-ilk");
+  const rehber = document.getElementById("km-rehber");
+  const ua = navigator.userAgent || "";
+  const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const android = /Android/i.test(ua);
+
+  const e1 = document.getElementById("km-ios");
+  const e2 = document.getElementById("km-android");
+  const e3 = document.getElementById("km-diger");
+  if (e1) e1.style.display = ios ? "block" : "none";
+  if (e2) e2.style.display = (!ios && android) ? "block" : "none";
+  if (e3) e3.style.display = (!ios && !android) ? "block" : "none";
+
+  if (ilk) ilk.style.display = "none";
+  if (rehber) rehber.style.display = "block";
+}
+
+window.konumIsteVeDene = function () {
+  const hata = document.getElementById("km-hata");
+  if (hata) { hata.style.display = "block"; hata.textContent = "Konum alınıyor…"; hata.style.background = "#1b1608"; hata.style.borderColor = "#4a3f18"; hata.style.color = "#f0dfae"; }
+
+  if (!navigator.geolocation) {
+    if (hata) { hata.style.display = "block"; hata.style.background = "#3a1a1a"; hata.style.color = "#ffb4ab"; hata.textContent = "Tarayıcınız konumu desteklemiyor. Başka bir tarayıcı (Chrome/Safari) deneyin."; }
+    konumRehberGoster();
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      const m = Math.round(kMesafe(pos.coords.latitude, pos.coords.longitude, KONUM_RESTORAN.lat, KONUM_RESTORAN.lng));
+      localStorage.setItem("ramiz_konum", JSON.stringify({
+        ok: true, lat: pos.coords.latitude, lng: pos.coords.longitude, mesafe: m, tarih: Date.now()
+      }));
+
+      if (m <= KONUM_RESTORAN.yaricap) {
+        konumModalKapat();
+        document.getElementById("siparis-btn").click();
+      } else {
+        if (hata) {
+          hata.style.display = "block";
+          hata.style.background = "#3a1a1a"; hata.style.borderColor = "#7a2a2a"; hata.style.color = "#ffb4ab";
+          hata.innerHTML = `Konumunuz restoranın <b>${m} metre</b> uzağında.<br>Sipariş yalnızca restoran içinden (100 m) verilebilir.`;
+        }
+      }
+    },
+    err => {
+      const kod = (err && err.code) || 0;
+      if (kod === 1) {
+        if (hata) hata.style.display = "none";
+        konumRehberGoster();
+      } else if (kod === 2) {
+        if (hata) { hata.style.display = "block"; hata.style.background = "#3a1a1a"; hata.style.color = "#ffb4ab"; hata.textContent = "Konumunuz bulunamadı. Telefonunuzun konum/GPS ayarı açık mı?"; }
+      } else {
+        if (hata) { hata.style.display = "block"; hata.style.background = "#3a1a1a"; hata.style.color = "#ffb4ab"; hata.textContent = "Konum alınamadı (zaman aşımı). Tekrar deneyin."; }
+      }
+    },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+  );
+};
+
+/* izin zaten verilmişse arka planda tazele */
+if (navigator.permissions && navigator.permissions.query) {
+  navigator.permissions.query({ name: "geolocation" }).then(st => {
+    if (st.state === "granted") {
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const m = Math.round(kMesafe(pos.coords.latitude, pos.coords.longitude, KONUM_RESTORAN.lat, KONUM_RESTORAN.lng));
+          localStorage.setItem("ramiz_konum", JSON.stringify({
+            ok: true, lat: pos.coords.latitude, lng: pos.coords.longitude, mesafe: m, tarih: Date.now()
+          }));
+        },
+        () => {},
+        { enableHighAccuracy: true, timeout: 9000, maximumAge: 60000 }
+      );
+    }
+  }).catch(() => {});
+}
+
 document.getElementById("siparis-btn").onclick = async () => {
   if (sepet.length === 0) { alert("Sepetiniz boş."); return; }
   const masa = masaAl();
@@ -228,18 +426,21 @@ document.getElementById("siparis-btn").onclick = async () => {
   let konumDurum = "bilinmiyor", konumMesafe = null;
   try {
     const kb = JSON.parse(localStorage.getItem("ramiz_konum") || "null");
-    if (kb && kb.ok) {
+    const taze = kb && kb.tarih && (Date.now() - Number(kb.tarih)) < 30 * 60 * 1000;
+    if (kb && kb.ok && taze) {
       konumMesafe = kb.mesafe;
       konumDurum = kb.mesafe <= 100 ? "icerde" : "disarda";
+    } else if (kb && kb.ok) {
+      konumDurum = "eski";
     }
   } catch (e) {}
 
-  if (konumDurum === "bilinmiyor") {
-    alert("Sipariş verebilmek için konum izni vermelisiniz.\n\nTelefonunuzda konum iznini açıp sayfayı yenileyin. 📍");
+  if (konumDurum === "bilinmiyor" || konumDurum === "eski") {
+    konumModalAc();
     return;
   }
   if (konumDurum === "disarda") {
-    alert("Şu an restoranda görünmüyorsunuz.\n\nSipariş sadece restoran içinden (100 metre) verilebilir. 📍");
+    konumModalAc("disarda");
     return;
   }
 
