@@ -297,8 +297,18 @@ function konumAl() {
   );
 }
 
-konumAl();
-document.addEventListener("ramiz:masa", konumAl);
+/* Konum izni yalnızca kullanıcı izin verdiyse arka planda tazelenir.
+   İzin yoksa tarayıcı penceresi kendiliğinden AÇILMAZ (müşteri hazır olunca sepette sorulur). */
+function konumSessizTazele() {
+  if (!navigator.geolocation) return;
+  if (navigator.permissions && navigator.permissions.query) {
+    navigator.permissions.query({ name: "geolocation" }).then(st => {
+      if (st.state === "granted") konumAl();
+    }).catch(() => {});
+  }
+}
+konumSessizTazele();
+document.addEventListener("ramiz:masa", konumSessizTazele);
 
 onSnapshot(collection(db, "kategoriler"), (snap) => {
   kategoriler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
