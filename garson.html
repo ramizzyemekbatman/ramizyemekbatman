@@ -137,11 +137,8 @@ window.girisYap = function () {
   const g = garsonlar.find(x => x.id === id);
   if (!g) { hata.textContent = "Personel seçin."; return; }
   if (!pin) { hata.textContent = "Şifrenizi girin."; return; }
-  if (g.aktif === false) {
-    hata.textContent = "Bu personel pasif durumda. Yöneticinizden aktifleştirmesini isteyin.";
-    return;
-  }
-  if (String(g.pin || "").trim() !== pin) {
+  const girilenHash = (() => { try { return btoa("rk|" + pin + "|z"); } catch (e) { return pin; } })();
+  if (String(g.pinH || "") !== girilenHash) {
     hata.textContent = "Şifre hatalı.";
     return;
   }
@@ -160,9 +157,10 @@ window.cikisYap = async function () {
 
 /* ---------- dinleyiciler ---------- */
 function dinle() {
-  onSnapshot(collection(db, "users"), (snap) => {
-    garsonlar = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-      .filter(u => u.tip === "garson" && u.aktif !== false)
+  onSnapshot(doc(db, "ayarlar", "garsonListe"), (snap) => {
+    const d = snap.exists() ? (snap.data() || {}) : {};
+    garsonlar = (Array.isArray(d.liste) ? d.liste : [])
+      .filter(u => u.aktif !== false)
       .sort((a, b) => String(a.ad || "").localeCompare(String(b.ad || ""), "tr"));
     secDoldur();
     guncelle();
