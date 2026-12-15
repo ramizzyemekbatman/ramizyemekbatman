@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>Ramiz Köfte — Garson</title>
+<link rel="manifest" href="manifest-garson.json" />
+<meta name="theme-color" content="#0b0b0b" />
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #0a0a0a; color: #f5f5f5; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; min-height: 100vh; }
+  .ust { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid #1d1d1d; position: sticky; top: 0; background: rgba(10,10,10,.96); backdrop-filter: blur(8px); z-index: 10; }
+  .ust h1 { font-size: 15px; margin: 0; flex: 1; letter-spacing: .04em; }
+  .ust h1 span { color: #c9a227; }
+  button { font-family: inherit; cursor: pointer; }
+  .btn { background: #c9a227; color: #000; border: none; border-radius: 10px; padding: 10px 14px; font-weight: 800; font-size: 13px; }
+  .btn.koyu { background: #222; color: #fff; border: 1px solid #444; }
+  .kutu { padding: 16px; max-width: 720px; margin: 0 auto; }
+  .kart { background: #151515; border: 1px solid #262626; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .kart .satir { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .masa { font-size: 15px; font-weight: 900; color: #f0dfae; }
+  .tutar { color: #ff8a80; font-weight: 800; margin-left: auto; }
+  .rozet { font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 100px; letter-spacing: .04em; }
+  .r-beklemede { background: #2b2410; color: #f0dfae; border: 1px solid #4a3f18; }
+  .r-hazirlaniyor { background: #102b33; color: #9fd7e0; border: 1px solid #1d4a56; }
+  .r-onay { background: #33230f; color: #f0c48a; border: 1px solid #5a4318; }
+  .r-cagri { background: #2b1010; color: #ffb4ab; border: 1px solid #5a2020; }
+  .urun { display: flex; gap: 8px; padding: 4px 0; font-size: 12.5px; color: #bbb; }
+  .urun b { margin-left: auto; color: #c9a227; }
+  .not { font-size: 12px; color: #9a8a5a; font-style: italic; margin-top: 6px; }
+  .bos { text-align: center; color: #777; padding: 40px 16px; }
+  .giris-kart { max-width: 380px; margin: 8vh auto 0; background: #151515; border: 1px solid #262626; border-radius: 18px; padding: 22px; }
+  .giris-kart h2 { margin: 0 0 4px; font-size: 20px; text-align: center; }
+  .giris-kart p { margin: 0 0 18px; font-size: 12.5px; color: #888; text-align: center; }
+  select, input { width: 100%; background: #0f0f0f; color: #f5f5f5; border: 1px solid #333; border-radius: 10px; padding: 12px 14px; font-family: inherit; font-size: 14px; outline: none; margin-bottom: 10px; }
+  .hata { color: #ff8a80; font-size: 12.5px; text-align: center; margin-top: 8px; min-height: 18px; }
+  .sig { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 11.5px; color: #666; }
+</style>
+</head>
+<body>
+
+<div id="yukleniyor" class="bos" style="padding-top: 30vh;">Yükleniyor…</div>
+
+<!-- GİRİŞ -->
+<div id="giris" style="display:none;">
+  <div class="giris-kart">
+    <div style="text-align:center; font-size: 42px; margin-bottom: 8px;">👨‍🍳</div>
+    <h2>RAMİZ KÖFTE</h2>
+    <p>Garson girişi — kendi şifrenizle girin</p>
+    <select id="g-ad"></select>
+    <input id="g-pin" type="tel" inputmode="numeric" maxlength="4" placeholder="4 haneli şifre" />
+    <button class="btn" style="width:100%; padding:14px;" onclick="girisYap()">Giriş Yap</button>
+    <div class="hata" id="g-hata"></div>
+  </div>
+</div>
+
+<!-- PANEL -->
+<div id="panel" style="display:none;">
+  <div class="ust">
+    <h1>👨‍🍳 <span>RAMİZ KÖFTE</span> · Garson</h1>
+    <button class="btn koyu" onclick="cikisYap()" style="padding:8px 12px; font-size:12px;">Çıkış</button>
+  </div>
+
+  <div class="kutu">
+    <div id="sec-cagrilar"></div>
+    <h2 style="font-size:14px; letter-spacing:.1em; color:#c9a227; margin:16px 0 10px;">SİPARİŞLER</h2>
+    <div id="siparis-liste"></div>
+  </div>
+</div>
+
+<script type="module">
+import { db, auth, signInWithEmailAndPassword, signOut, updateOrder } from "./firebase-config.js";
+import {
+  collection, onSnapshot, doc, updateDoc, query, where, getDocs
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const GARSON_HESAP = { email: "garson@ramizkofte.com", sifre: "Garson2026!r" };
+
+let garsonlar = [];
+let aktifGarson = null;
+let siparisler = [];
+let cagrilar = [];
+
+const esc = s => String(s == null ? "" : s)
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/* ---------- oturum ---------- */
+async function ac() {
+  try {
+    await signInWithEmailAndPassword(auth, GARSON_HESAP.email, GARSON_HESAP.sifre);
+  } catch (e) {
+    document.getElementById("yukleniyor").textContent = "Bağlantı hatası: " + e.message;
+    return;
+  }
+  dinle();
+  const kayit = JSON.parse(sessionStorage.getItem("ramiz_garson") || "null");
+  if (kayit && kayit.id) aktifGarson = kayit;
+  guncelle();
+}
+
+function guncelle() {
+  document.getElementById("yukleniyor").style.display = "none";
+  const giris = document.getElementById("giris");
+  const panel = document.getElementById("panel");
+  if (!aktifGarson) {
+    giris.style.display = "block";
+    panel.style.display = "none";
+    secDoldur();
+    return;
+  }
+  giris.style.display = "none";
+  panel.style.display = "block";
+  ciz();
+  cagriCiz();
+}
+
+function secDoldur() {
+  const sel = document.getElementById("g-ad");
+  const mevcut = sel.value;
+  sel.innerHTML = `<option value="">Personel seçin…</option>` +
+    garsonlar.map(g => `<option value="${g.id}">${esc(g.ad || "Garson")}</option>`).join("");
+  if (mevcut) sel.value = mevcut;
+}
+
+window.girisYap = function () {
+  const id = document.getElementById("g-ad").value;
+  const pin = (document.getElementById("g-pin").value || "").trim();
+  const hata = document.getElementById("g-hata");
+  hata.textContent = "";
+  const g = garsonlar.find(x => x.id === id);
+  if (!g) { hata.textContent = "Personel seçin."; return; }
+  if (!pin) { hata.textContent = "Şifrenizi girin."; return; }
+  if (String(g.pin || "").trim() !== pin) {
+    hata.textContent = "Şifre hatalı.";
+    return;
+  }
+  aktifGarson = { id: g.id, ad: g.ad, yetki: Number(g.yetki) || 1 };
+  sessionStorage.setItem("ramiz_garson", JSON.stringify(aktifGarson));
+  document.getElementById("g-pin").value = "";
+  guncelle();
+};
+
+window.cikisYap = async function () {
+  sessionStorage.removeItem("ramiz_garson");
+  aktifGarson = null;
+  try { await signOut(auth); } catch (e) {}
+  location.reload();
+};
+
+/* ---------- dinleyiciler ---------- */
+function dinle() {
+  onSnapshot(collection(db, "users"), (snap) => {
+    garsonlar = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .filter(u => u.tip === "garson")
+      .sort((a, b) => String(a.ad || "").localeCompare(String(b.ad || ""), "tr"));
+    secDoldur();
+    guncelle();
+  });
+
+  onSnapshot(collection(db, "orders"), (snap) => {
+    siparisler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    ciz();
+  });
+
+  onSnapshot(collection(db, "cagrilar"), (snap) => {
+    cagrilar = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .filter(c => (c.durum || "bekliyor") === "bekliyor")
+      .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
+    cagriCiz();
+  });
+}
+
+/* ---------- çizim ---------- */
+function ciz() {
+  const kutu = document.getElementById("siparis-liste");
+  if (!kutu) return;
+
+  const acik = siparisler.filter(s => ["beklemede", "hazirlaniyor", "onay_bekliyor"].includes(s.durum || "beklemede"));
+  acik.sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
+
+  if (!acik.length) {
+    kutu.innerHTML = `<div class="bos">Şu an açık sipariş yok 👌</div>`;
+    return;
+  }
+
+  kutu.innerHTML = acik.map(s => {
+    const durum = s.durum || "beklemede";
+    const masaNo = s.masa && (s.masa.no || s.masaNumarasi) || s.masaNo || "—";
+    const urunler = s.urunler || s.items || [];
+    const urunHtml = urunler.map(u =>
+      `<div class="urun"><span>${esc(u.ad || u.name || "")}${u.adet > 1 ? " × " + u.adet : ""}</span><b>${(Number(u.fiyat || 0) * (Number(u.adet) || 1)).toLocaleString("tr-TR")} ₺</b></div>`
+    ).join("");
+
+    const rozet = durum === "onay_bekliyor"
+      ? `<span class="rozet r-onay">ONAY BEKLİYOR</span>`
+      : durum === "hazirlaniyor"
+        ? `<span class="rozet r-hazirlaniyor">HAZIRLANIYOR</span>`
+        : `<span class="rozet r-beklemede">YENİ</span>`;
+
+    const saat = s.createdAt ? new Date(Number(s.createdAt)).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "";
+
+    return `<div class="kart">
+      <div class="satir">
+        <span class="masa">🍽️ Masa ${esc(masaNo)}</span>
+        ${rozet}
+        <span style="font-size:11px; color:#777;">${saat}</span>
+        <span class="tutar">${(Number(s.toplam) || 0).toLocaleString("tr-TR")} ₺</span>
+      </div>
+      <div style="margin-top:8px;">${urunHtml || `<div class="urun">Ürün bilgisi yok</div>`}</div>
+      ${s.not ? `<div class="not">📝 ${esc(s.not)}</div>` : ""}
+      <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+        ${durum === "onay_bekliyor" ? `
+          <button class="btn" onclick="onayla('${s.id}')">✔ Onayla</button>
+          <button class="btn koyu" style="color:#ff8a80;" onclick="reddet('${s.id}')">✖ Reddet</button>` : ""}
+        ${durum === "beklemede" ? `<button class="btn" onclick="hazirla('${s.id}')">▶ Hazırlanıyor</button>` : ""}
+        ${durum === "hazirlaniyor" ? `<button class="btn" onclick="tamamla('${s.id}')">✔ Tamamla</button>` : ""}
+        ${durum === "beklemede" ? `<button class="btn koyu" onclick="durumYaz('${s.id}','tamamlandi')" style="color:#9fe0b8;">Teslim Edildi</button>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function cagriCiz() {
+  const kutu = document.getElementById("sec-cagrilar");
+  if (!kutu) return;
+  if (!cagrilar.length) { kutu.innerHTML = ""; return; }
+
+  kutu.innerHTML = `<h2 style="font-size:14px; letter-spacing:.1em; color:#ff8a80; margin:0 0 10px;">🔔 GARSON ÇAĞRILARI</h2>` +
+    cagrilar.map(c => `
+      <div class="kart" style="border-color:#5a2020;">
+        <div class="satir">
+          <span class="rozet r-cagri">ÇAĞRI</span>
+          <span class="masa">Masa ${esc(c.masa || c.masaNo || c.masaAdi || "—")}</span>
+          <span style="font-size:11px; color:#777;">${c.createdAt ? new Date(Number(c.createdAt)).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : ""}</span>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:10px;">
+          <button class="btn" onclick="cagriTamam('${c.id}')">✔ Gittim</button>
+        </div>
+      </div>`).join("");
+}
+
+/* ---------- işlemler ---------- */
+window.hazirla = async function (id) {
+  try { await updateOrder(id, { durum: "hazirlaniyor" }); }
+  catch (e) { alert("Güncellenemedi: " + e.message); }
+};
+
+window.tamamla = async function (id) {
+  if (!confirm("Sipariş tamamlandı olarak işaretlensin mi?")) return;
+  try { await updateOrder(id, { durum: "tamamlandi" }); }
+  catch (e) { alert("Güncellenemedi: " + e.message); }
+};
+
+window.durumYaz = async function (id, durum) {
+  try { await updateOrder(id, { durum }); }
+  catch (e) { alert("Güncellenemedi: " + e.message); }
+};
+
+window.onayla = async function (id) {
+  try { await updateOrder(id, { durum: "beklemede", onaylandi: Date.now(), onaylayan: aktifGarson && aktifGarson.ad }); }
+  catch (e) { alert("Güncellenemedi: " + e.message); }
+};
+
+window.reddet = async function (id) {
+  if (!confirm("Sipariş reddedilsin mi?")) return;
+  try { await updateOrder(id, { durum: "reddedildi", reddedildi: Date.now(), reddeden: aktifGarson && aktifGarson.ad }); }
+  catch (e) { alert("Güncellenemedi: " + e.message); }
+};
+
+window.cagriTamam = async function (id) {
+  try {
+    await updateDoc(doc(db, "cagrilar", id), { durum: "tamamlandi", tamamlayan: aktifGarson && aktifGarson.ad, tamamlandi: Date.now() });
+  } catch (e) { alert("Güncellenemedi: " + e.message); }
+};
+
+ac();
+</script>
+</body>
+</html>
