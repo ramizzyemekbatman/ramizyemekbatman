@@ -70,16 +70,60 @@
 
   <div class="kutu">
     <div id="sec-cagrilar"></div>
-    <h2 style="font-size:14px; letter-spacing:.1em; color:#c9a227; margin:16px 0 10px;">SİPARİŞLER</h2>
-    <div id="siparis-liste"></div>
+
+    <div style="display:flex; gap:8px; margin:12px 0; flex-wrap:wrap;">
+      <button class="btn" id="t-siparis" onclick="sekme('siparis')">🧾 Siparişler</button>
+      <button class="btn koyu" id="t-masa" onclick="sekme('masa')">🪑 Masalar</button>
+      <button class="btn koyu" id="t-personel" onclick="personelMenuAc()">🏢 Personel Menüsü</button>
+      <button class="btn koyu" onclick="siparisModalAc(null)">＋ Masaya Sipariş Ekle</button>
+    </div>
+
+    <div id="gorunum-siparis">
+      <h2 style="font-size:14px; letter-spacing:.1em; color:#c9a227; margin:6px 0 10px;">SİPARİŞLER</h2>
+      <div id="siparis-liste"></div>
+    </div>
+
+    <div id="gorunum-masa" style="display:none;">
+      <div id="masa-salonlar" style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;"></div>
+      <div id="masa-grid" style="display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:10px;"></div>
+    </div>
+  </div>
+
+  <!-- SİPARİŞ EKLE MODAL -->
+  <div id="sm-modal" style="display:none;position:fixed;inset:0;z-index:99996;background:rgba(0,0,0,.9);overflow:auto;padding:14px;">
+    <div style="max-width:640px;margin:0 auto;background:#141414;border:1px solid #333;border-radius:16px;padding:16px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+        <h3 style="margin:0;font-size:16px;color:#f0dfae;flex:1;">Sipariş Ekle</h3>
+        <button class="btn koyu" onclick="siparisModalKapat()">Kapat</button>
+      </div>
+      <select id="sm-masa" style="margin-bottom:10px;"></select>
+      <input id="sm-ara" placeholder="Ürün ara…" oninput="smUrunCiz()" />
+      <div id="sm-urunler" style="max-height:40vh;overflow:auto;border:1px solid #262626;border-radius:10px;padding:6px;margin-bottom:10px;"></div>
+      <div id="sm-sepet" style="margin-bottom:10px;"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <select id="sm-odeme" style="flex:1 1 140px;">
+          <option value="nakit">Nakit</option>
+          <option value="kart">Kart</option>
+        </select>
+        <input id="sm-not" placeholder="Not (isteğe bağlı)" style="flex:2 1 180px;" />
+      </div>
+      <button class="btn" style="width:100%;margin-top:12px;padding:14px;" onclick="smKaydet()">Siparişi Kaydet · <span id="sm-toplam">0</span> ₺</button>
+    </div>
   </div>
 </div>
 
 <script type="module">
-import { db, auth, signInWithEmailAndPassword, signOut, updateOrder } from "./firebase-config.js";
+import { db, auth, signInWithEmailAndPassword, signOut, updateOrder, addOrder } from "./firebase-config.js";
 import {
   collection, onSnapshot, doc, updateDoc, query, where, getDocs
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+let masalar = [];
+let urunler = [];
+let kampanyalar = [];
+let masaSalon = "Salon";
+let smSepet = [];
+let smPersonelMod = false;
 
 const GARSON_HESAP = { email: "garson@ramizkofte.com", sifre: "Garson2026!r" };
 
@@ -119,6 +163,7 @@ function guncelle() {
   panel.style.display = "block";
   ciz();
   cagriCiz();
+  masaCiz();
 }
 
 function secDoldur() {
@@ -157,6 +202,17 @@ window.cikisYap = async function () {
 
 /* ---------- dinleyiciler ---------- */
 function dinle() {
+  onSnapshot(collection(db, "masalar"), (snap) => {
+    masalar = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    masaCiz();
+  });
+  onSnapshot(collection(db, "menu_items"), (snap) => {
+    urunler = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(u => u.aktif !== false);
+    smUrunCiz();
+  });
+  onSnapshot(collection(db, "kampanyalar"), (snap) => {
+    kampanyalar = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  });
   onSnapshot(doc(db, "ayarlar", "garsonListe"), (snap) => {
     const d = snap.exists() ? (snap.data() || {}) : {};
     garsonlar = (Array.isArray(d.liste) ? d.liste : [])
@@ -178,6 +234,173 @@ function dinle() {
     cagriCiz();
   });
 }
+
+/* ---------- SEKMELER ---------- */
+window.sekme = function (t) {
+  const gs = document.getElementById("gorunum-siparis");
+  const gm = document.getElementById("gorunum-masa");
+  const bs = document.getElementById("t-siparis");
+  const bm = document.getElementById("t-masa");
+  const masa = t === "masa";
+  if (gs) gs.style.display = masa ? "none" : "block";
+  if (gm) gm.style.display = masa ? "block" : "none";
+  if (bs) bs.className = masa ? "btn koyu" : "btn";
+  if (bm) bm.className = masa ? "btn" : "btn koyu";
+  if (masa) masaCiz();
+};
+
+/* ---------- MASALAR ---------- */
+function masaCiz() {
+  const salonlarEl = document.getElementById("masa-salonlar");
+  const grid = document.getElementById("masa-grid");
+  if (!salonlarEl || !grid) return;
+
+  const salonlar = [...new Set(masalar.map(m => m.salon || "Salon"))];
+  if (!salonlar.includes(masaSalon)) masaSalon = salonlar[0] || "Salon";
+
+  salonlarEl.innerHTML = salonlar.map(sl =>
+    `<button class="btn ${sl === masaSalon ? "" : "koyu"}" style="padding:8px 14px;" onclick="salonSec('${esc(sl)}')">${esc(sl)}</button>`
+  ).join("");
+
+  const secili = masalar.filter(m => (m.salon || "Salon") === masaSalon)
+    .sort((a, b) => Number(a.no) - Number(b.no));
+
+  grid.innerHTML = secili.map(m => {
+    const acik = siparisler.some(s => String(s.masa && s.masa.no) === String(m.no) && (s.masa.salon || "Salon") === (m.salon || "Salon") && ["beklemede", "hazirlaniyor", "onay_bekliyor"].includes(s.durum || "beklemede"));
+    return `<button class="kart" style="margin:0;padding:14px 8px;text-align:center;cursor:pointer;${acik ? "border-color:#4a3f18;background:#1b1608;" : ""}" onclick="siparisModalAc('${m.id}')">
+      <div style="font-size:20px;font-weight:900;color:#f0dfae;">${esc(m.no)}</div>
+      <div style="font-size:10.5px;color:#888;letter-spacing:.1em;">MASA</div>
+      <div style="font-size:10px;margin-top:4px;color:${acik ? "#c9a227" : "#555"};">${acik ? "● AÇIK" : "—"}</div>
+    </button>`;
+  }).join("") || `<div class="bos">Masa yok.</div>`;
+}
+
+window.salonSec = function (sl) { masaSalon = sl; masaCiz(); };
+
+/* ---------- SİPARİŞ EKLE ---------- */
+window.siparisModalAc = function (masaId) {
+  smPersonelMod = false;
+  smSepet = [];
+  const m = document.getElementById("sm-modal");
+  if (!m) return;
+  m.style.display = "block";
+
+  const sel = document.getElementById("sm-masa");
+  sel.innerHTML = `<option value="">Masa seçin…</option>` +
+    masalar.map(x => `<option value="${x.id}">${esc(x.salon || "Salon")} · Masa ${esc(x.no)}</option>`).join("");
+  if (masaId) sel.value = masaId;
+
+  document.getElementById("sm-ara").value = "";
+  smUrunCiz();
+  smSepetCiz();
+};
+
+window.siparisModalKapat = function () {
+  document.getElementById("sm-modal").style.display = "none";
+  smSepet = [];
+};
+
+window.personelMenuAc = function () {
+  smPersonelMod = true;
+  smSepet = [];
+  document.getElementById("sm-modal").style.display = "block";
+  const sel = document.getElementById("sm-masa");
+  sel.innerHTML = `<option value="">Masa seçin…</option>` +
+    masalar.map(x => `<option value="${x.id}">${esc(x.salon || "Salon")} · Masa ${esc(x.no)}</option>`).join("");
+  document.getElementById("sm-ara").value = "";
+  smUrunCiz();
+  smSepetCiz();
+};
+
+function smUrunCiz() {
+  const kutu = document.getElementById("sm-urunler");
+  if (!kutu) return;
+  const ara = (document.getElementById("sm-ara").value || "").toLowerCase().trim();
+
+  let liste;
+  if (smPersonelMod) {
+    const kamp = kampanyalar.find(k => k.personel === true && k.urunler && k.urunler.length);
+    const ids = kamp ? kamp.urunler : [];
+    liste = urunler.filter(u => ids.includes(u.id) && (!ara || (u.ad || u.name || "").toLowerCase().includes(ara)));
+  } else {
+    liste = urunler.filter(u => !ara || (u.ad || u.name || "").toLowerCase().includes(ara));
+  }
+
+  liste = liste.sort((a, b) => String(a.ad || a.name || "").localeCompare(String(b.ad || b.name || ""), "tr"));
+
+  if (!liste.length) { kutu.innerHTML = `<div class="bos">Ürün yok.</div>`; return; }
+
+  kutu.innerHTML = liste.map(u => {
+    const ad = u.ad || u.name || "";
+    const f = Number(u.fiyat != null ? u.fiyat : u.price) || 0;
+    return `<button onclick="smEkle('${u.id}')" style="display:flex;gap:8px;align-items:center;width:100%;background:transparent;border:none;border-bottom:1px solid #1f1f1f;padding:9px 6px;color:#ddd;font-size:13px;text-align:left;">
+      <span style="flex:1;">${esc(ad)}</span>
+      <b style="color:#c9a227;">${f.toLocaleString("tr-TR")} ₺</b>
+    </button>`;
+  }).join("");
+}
+
+window.smEkle = function (id) {
+  const u = urunler.find(x => x.id === id);
+  if (!u) return;
+  const mevcut = smSepet.find(x => x.id === id);
+  if (mevcut) mevcut.adet++;
+  else smSepet.push({ id: u.id, ad: u.ad || u.name, fiyat: Number(u.fiyat != null ? u.fiyat : u.price) || 0, adet: 1 });
+  smSepetCiz();
+};
+
+window.smEkleAdet = function (i, fark) {
+  smSepet[i].adet += fark;
+  if (smSepet[i].adet <= 0) smSepet.splice(i, 1);
+  smSepetCiz();
+};
+
+function smSepetCiz() {
+  const kutu = document.getElementById("sm-sepet");
+  const t = document.getElementById("sm-toplam");
+  if (!kutu) return;
+
+  const toplam = smSepet.reduce((a, x) => a + x.fiyat * x.adet, 0);
+  if (t) t.textContent = toplam.toLocaleString("tr-TR");
+
+  kutu.innerHTML = smSepet.length
+    ? smSepet.map((x, i) => `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #222;font-size:13px;">
+        <span style="flex:1;">${esc(x.ad)}</span>
+        <button onclick="smEkleAdet(${i},-1)" style="background:#222;color:#fff;border:1px solid #444;border-radius:6px;width:26px;height:26px;">−</button>
+        <b style="min-width:18px;text-align:center;">${x.adet}</b>
+        <button onclick="smEkleAdet(${i},1)" style="background:#222;color:#fff;border:1px solid #444;border-radius:6px;width:26px;height:26px;">+</button>
+        <b style="color:#c9a227;min-width:72px;text-align:right;">${(x.fiyat * x.adet).toLocaleString("tr-TR")} ₺</b>
+      </div>`).join("")
+    : `<div style="color:#777;font-size:12px;">Henüz ürün eklenmedi.</div>`;
+}
+
+window.smKaydet = async function () {
+  if (!smSepet.length) { alert("En az bir ürün ekleyin."); return; }
+  const secilen = document.getElementById("sm-masa").value;
+  if (!secilen) { alert("Masa seçin."); return; }
+  const m = masalar.find(x => x.id === secilen);
+  const masaObj = m ? { salon: m.salon || "Salon", no: m.no } : { salon: "Salon", no: 1 };
+  const toplam = smSepet.reduce((a, x) => a + x.fiyat * x.adet, 0);
+
+  try {
+    await addOrder({
+      masa: masaObj,
+      urunler: smSepet.map(x => ({ id: x.id, ad: x.ad, fiyat: x.fiyat, adet: x.adet })),
+      toplam,
+      odeme: document.getElementById("sm-odeme").value,
+      not: (document.getElementById("sm-not").value || "").trim(),
+      durum: "beklemede",
+      kaynak: smPersonelMod ? "personel" : "garson",
+      personel: aktifGarson,
+      konumDurum: "icerde",
+      konumMesafe: null
+    });
+    document.getElementById("sm-not").value = "";
+    siparisModalKapat();
+  } catch (e) {
+    alert("Sipariş eklenemedi: " + e.message);
+  }
+};
 
 /* ---------- çizim ---------- */
 function ciz() {
