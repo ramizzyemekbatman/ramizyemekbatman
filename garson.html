@@ -51,6 +51,13 @@
     <input id="g-pin" type="tel" inputmode="numeric" maxlength="4" placeholder="4 haneli şifre" />
     <button class="btn" style="width:100%; padding:14px;" onclick="girisYap()">Giriş Yap</button>
     <div class="hata" id="g-hata"></div>
+    <button id="kurulum-btn" onclick="uygulamaYukle()"
+      style="display:none; width:100%; margin-top:14px; background:#222; color:#f5f5f5; border:1px solid #444; padding:11px; border-radius:10px; font-weight:700; font-size:12.5px;">
+      📲 Uygulamayı Yükle
+    </button>
+    <div id="kurulum-ios" style="display:none; margin-top:12px; font-size:11.5px; color:#888; line-height:1.7; text-align:center;">
+      iPhone'a kurmak için: <b style="color:#c9a227;">Paylaş ⬆️ → Ana Ekrana Ekle</b>
+    </div>
   </div>
 </div>
 
@@ -130,6 +137,10 @@ window.girisYap = function () {
   const g = garsonlar.find(x => x.id === id);
   if (!g) { hata.textContent = "Personel seçin."; return; }
   if (!pin) { hata.textContent = "Şifrenizi girin."; return; }
+  if (g.aktif === false) {
+    hata.textContent = "Bu personel pasif durumda. Yöneticinizden aktifleştirmesini isteyin.";
+    return;
+  }
   if (String(g.pin || "").trim() !== pin) {
     hata.textContent = "Şifre hatalı.";
     return;
@@ -151,7 +162,7 @@ window.cikisYap = async function () {
 function dinle() {
   onSnapshot(collection(db, "users"), (snap) => {
     garsonlar = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-      .filter(u => u.tip === "garson")
+      .filter(u => u.tip === "garson" && u.aktif !== false)
       .sort((a, b) => String(a.ad || "").localeCompare(String(b.ad || ""), "tr"));
     secDoldur();
     guncelle();
@@ -272,6 +283,34 @@ window.cagriTamam = async function (id) {
     await updateDoc(doc(db, "cagrilar", id), { durum: "tamamlandi", tamamlayan: aktifGarson && aktifGarson.ad, tamamlandi: Date.now() });
   } catch (e) { alert("Güncellenemedi: " + e.message); }
 };
+
+/* ---------- PWA: uygulama olarak yükleme ---------- */
+let kurulumOlayi = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  kurulumOlayi = e;
+  const b = document.getElementById("kurulum-btn");
+  if (b) b.style.display = "block";
+});
+window.uygulamaYukle = async function () {
+  if (!kurulumOlayi) {
+    alert("Tarayıcı menüsünden 'Ana ekrana ekle' / 'Uygulamayı yükle' seçeneğini kullanabilirsiniz.");
+    return;
+  }
+  kurulumOlayi.prompt();
+  await kurulumOlayi.userChoice;
+  kurulumOlayi = null;
+  const b = document.getElementById("kurulum-btn");
+  if (b) b.style.display = "none";
+};
+const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+if (ios) {
+  const yi = document.getElementById("kurulum-ios");
+  if (yi) yi.style.display = "block";
+}
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw-garson.js", { scope: "./" }).catch(() => {});
+}
 
 ac();
 </script>
