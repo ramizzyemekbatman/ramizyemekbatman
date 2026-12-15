@@ -3652,7 +3652,10 @@ function garsonCiz() {
       <td><code style="background:#0f0f0f;border:1px solid #333;border-radius:6px;padding:4px 8px;color:#c9a227;">${esc(g.pin || "—")}</code></td>
       <td>${YETKI_ADI[Number(g.yetki) || 1] || "1 · Sipariş"}</td>
       <td>${g.aktif === false ? "🔴 Pasif" : "🟢 Aktif"}</td>
-      <td><button onclick="garsonSil('${g.id}')">Sil</button></td>
+      <td>
+        <button onclick="garsonAktifToggle('${g.id}')">${g.aktif === false ? "Aktife Al" : "Pasife Al"}</button>
+        <button onclick="garsonSil('${g.id}')">Sil</button>
+      </td>
     </tr>`).join("");
 }
 
@@ -3683,6 +3686,17 @@ if (garsonForm) {
     }
   };
 }
+
+window.garsonAktifToggle = async function (id) {
+  const g = garsonlar.find(x => x.id === id);
+  if (!g) return;
+  if (!await sifreSor(g.aktif === false ? "Personeli aktifleştirme" : "Personeli pasife alma")) return;
+  try {
+    await setDoc(doc(db, "users", id), { aktif: g.aktif === false }, { merge: true });
+  } catch (e) {
+    alert("Değiştirilemedi: " + e.message);
+  }
+};
 
 window.garsonSil = async function (id) {
   const g = garsonlar.find(x => x.id === id);
