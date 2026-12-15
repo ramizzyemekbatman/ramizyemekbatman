@@ -1780,6 +1780,7 @@ function dinleyicileriBaslat() {
       .filter(u => u.tip === "garson")
       .sort((a, b) => String(a.ad || "").localeCompare(String(b.ad || ""), "tr"));
     garsonCiz();
+    garsonYayinla();
     siparisKilitGuncelle();
   });
   onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc")), (snap) => {
@@ -3639,6 +3640,20 @@ window.garsonCikis = function () {
   ofisNavGuncelle();
 };
 
+function garsonPinHash(pin) {
+  try { return btoa("rk|" + String(pin || "").trim() + "|z"); } catch (e) { return String(pin || ""); }
+}
+
+async function garsonYayinla() {
+  try {
+    const liste = garsonlar.map(g => ({
+      id: g.id, ad: g.ad || "", pinH: garsonPinHash(g.pin),
+      yetki: Number(g.yetki) || 1, aktif: g.aktif !== false
+    }));
+    await setDoc(doc(db, "ayarlar", "garsonListe"), { liste, guncelleme: Date.now() });
+  } catch (e) { /* yayınlanamazsa admin yine çalışır */ }
+}
+
 function garsonCiz() {
   const tbody = document.getElementById("garson-tablo-body");
   if (!tbody) return;
@@ -3677,6 +3692,7 @@ if (garsonForm) {
     try {
       const id = "garson_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
       await setDoc(doc(db, "users", id), { tip: "garson", ad, pin, yetki, aktif: true, createdAt: Date.now() });
+      setTimeout(garsonYayinla, 400);
       document.getElementById("g-ad").value = "";
       document.getElementById("g-pin").value = "";
       document.getElementById("g-yetki").value = "1";
@@ -3693,6 +3709,7 @@ window.garsonAktifToggle = async function (id) {
   if (!await sifreSor(g.aktif === false ? "Personeli aktifleştirme" : "Personeli pasife alma")) return;
   try {
     await setDoc(doc(db, "users", id), { aktif: g.aktif === false }, { merge: true });
+    setTimeout(garsonYayinla, 400);
   } catch (e) {
     alert("Değiştirilemedi: " + e.message);
   }
