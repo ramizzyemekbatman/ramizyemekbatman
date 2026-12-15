@@ -125,6 +125,16 @@ let masaSalon = "Salon";
 let smSepet = [];
 let smPersonelMod = false;
 
+function masaListesi() {
+  if (masalar.length) return masalar.map(m => ({ id: m.id, salon: m.salon || "Salon", no: m.no }));
+  const sonuc = [];
+  ["Salon", "Teras"].forEach(sl => {
+    const adet = sl === "Teras" ? 8 : 12;
+    for (let i = 1; i <= adet; i++) sonuc.push({ id: sl + "|" + i, salon: sl, no: i });
+  });
+  return sonuc;
+}
+
 const GARSON_HESAP = { email: "garson@ramizkofte.com", sifre: "Garson2026!r" };
 
 let garsonlar = [];
@@ -255,14 +265,15 @@ function masaCiz() {
   const grid = document.getElementById("masa-grid");
   if (!salonlarEl || !grid) return;
 
-  const salonlar = [...new Set(masalar.map(m => m.salon || "Salon"))];
+  const tumMasalar = masaListesi();
+  const salonlar = [...new Set(tumMasalar.map(m => m.salon || "Salon"))];
   if (!salonlar.includes(masaSalon)) masaSalon = salonlar[0] || "Salon";
 
   salonlarEl.innerHTML = salonlar.map(sl =>
     `<button class="btn ${sl === masaSalon ? "" : "koyu"}" style="padding:8px 14px;" onclick="salonSec('${esc(sl)}')">${esc(sl)}</button>`
   ).join("");
 
-  const secili = masalar.filter(m => (m.salon || "Salon") === masaSalon)
+  const secili = masaListesi().filter(m => (m.salon || "Salon") === masaSalon)
     .sort((a, b) => Number(a.no) - Number(b.no));
 
   grid.innerHTML = secili.map(m => {
@@ -287,7 +298,7 @@ window.siparisModalAc = function (masaId) {
 
   const sel = document.getElementById("sm-masa");
   sel.innerHTML = `<option value="">Masa seçin…</option>` +
-    masalar.map(x => `<option value="${x.id}">${esc(x.salon || "Salon")} · Masa ${esc(x.no)}</option>`).join("");
+    masaListesi().map(x => `<option value="${x.id}">${esc(x.salon || "Salon")} · Masa ${esc(x.no)}</option>`).join("");
   if (masaId) sel.value = masaId;
 
   document.getElementById("sm-ara").value = "";
@@ -306,7 +317,7 @@ window.personelMenuAc = function () {
   document.getElementById("sm-modal").style.display = "block";
   const sel = document.getElementById("sm-masa");
   sel.innerHTML = `<option value="">Masa seçin…</option>` +
-    masalar.map(x => `<option value="${x.id}">${esc(x.salon || "Salon")} · Masa ${esc(x.no)}</option>`).join("");
+    masaListesi().map(x => `<option value="${x.id}">${esc(x.salon || "Salon")} · Masa ${esc(x.no)}</option>`).join("");
   document.getElementById("sm-ara").value = "";
   smUrunCiz();
   smSepetCiz();
@@ -378,8 +389,8 @@ window.smKaydet = async function () {
   if (!smSepet.length) { alert("En az bir ürün ekleyin."); return; }
   const secilen = document.getElementById("sm-masa").value;
   if (!secilen) { alert("Masa seçin."); return; }
-  const m = masalar.find(x => x.id === secilen);
-  const masaObj = m ? { salon: m.salon || "Salon", no: m.no } : { salon: "Salon", no: 1 };
+  const m = masaListesi().find(x => x.id === secilen);
+  const masaObj = m ? { salon: m.salon || "Salon", no: Number(m.no) } : { salon: "Salon", no: 1 };
   const toplam = smSepet.reduce((a, x) => a + x.fiyat * x.adet, 0);
 
   try {
