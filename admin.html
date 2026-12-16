@@ -1514,6 +1514,10 @@ function authSil() {
   try { localStorage.removeItem("rmz_auth"); } catch (e) {}
 }
 
+function kayitDenemesiVarsa() {
+  try { return !!authOku(); } catch (e) { return false; }
+}
+
 function girisFormuGoster(mesaj) {
   document.getElementById("admin-icerik").style.display = "none";
   document.getElementById("giris-ekrani").style.display = "block";
@@ -1532,11 +1536,19 @@ onAuthStateChanged(auth, async (user) => {
     if (kullaniciRol === "admin") {
       panelAc();
     } else {
-      girisFormuGoster("Bu cihazda izleyici oturumu açık. Yönetici bilgilerinizi girin.");
-      const eb = document.getElementById("email-input");
-      if (eb) { eb.value = ""; eb.focus(); }
-      const sb = document.getElementById("sifre-input");
-      if (sb) sb.value = "";
+      /* izleyici oturumu → kayıtlı yönetici bilgisiyle sessizce yükselt */
+      if (kayitDenemesiVarsa() && !sessizDenemeYapildi) {
+        sessizDenemeYapildi = true;
+        try {
+          const kayit = authOku();
+          if (kayit) {
+            await signInWithEmailAndPassword(auth, kayit.e, kayit.p);
+            return;
+          }
+        } catch (e) { /* olmazsa aşağıda ana ekran açılır */ }
+      }
+      /* giriş ekranı YOK → doğrudan ana ekran */
+      panelAc();
     }
     return;
   }
@@ -1567,7 +1579,7 @@ onAuthStateChanged(auth, async (user) => {
     }
   }
 
-  girisFormuGoster("");
+  panelAc();
 });
 
 ["sifre-input", "email-input"].forEach(id => {
