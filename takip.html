@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ramiz Köfte — Ürün Takip</title>
+<link rel="manifest" href="manifest-takip.json" />
+<meta name="theme-color" content="#0b0b0b" />
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; background:#0a0a0a; color:#f5f5f5; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; min-height:100vh; }
+  .ust { display:flex; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid #1d1d1d; position:sticky; top:0; background:rgba(10,10,10,.96); z-index:10; }
+  .ust h1 { font-size:15px; margin:0; flex:1; letter-spacing:.04em; }
+  .ust h1 span { color:#c9a227; }
+  button { font-family:inherit; cursor:pointer; }
+  .btn { background:#c9a227; color:#000; border:none; border-radius:10px; padding:11px 15px; font-weight:800; font-size:13px; }
+  .btn.koyu { background:#222; color:#fff; border:1px solid #444; }
+  .kutu { padding:16px; max-width:680px; margin:0 auto; }
+  .kart { background:#151515; border:1px solid #262626; border-radius:14px; padding:16px; margin-bottom:12px; }
+  .giris { max-width:380px; margin:8vh auto 0; background:#151515; border:1px solid #262626; border-radius:18px; padding:22px; }
+  .giris h2 { margin:0 0 4px; font-size:20px; text-align:center; }
+  .giris p { margin:0 0 18px; font-size:12.5px; color:#888; text-align:center; }
+  select, input { width:100%; background:#0f0f0f; color:#f5f5f5; border:1px solid #333; border-radius:10px; padding:12px 14px; font-family:inherit; font-size:14px; outline:none; margin-bottom:10px; }
+  .hata { color:#ff8a80; font-size:12.5px; text-align:center; margin-top:8px; min-height:18px; }
+  .satir { display:flex; gap:10px; align-items:center; padding:9px 0; border-bottom:1px solid #1f1f1f; }
+  .satir .ad { flex:1; font-size:13.5px; }
+  .satir input { width:110px; margin:0; text-align:right; padding:9px 10px; }
+  .satir .birim { width:52px; font-size:12px; color:#999; }
+  .bos { text-align:center; color:#777; padding:40px 16px; }
+  .tamam { text-align:center; padding:30px 16px; }
+  .tamam .ic { font-size:52px; margin-bottom:10px; }
+</style>
+</head>
+<body>
+
+<div id="yukleniyor" class="bos" style="padding-top:30vh;">Yükleniyor…</div>
+
+<div id="giris" style="display:none;">
+  <div class="giris">
+    <div style="text-align:center; font-size:40px; margin-bottom:8px;">📋</div>
+    <h2>RAMİZ KÖFTE</h2>
+    <p>Ürün takip girişi — kendi şifrenizle girin</p>
+    <select id="g-ad"></select>
+    <input id="g-pin" type="tel" inputmode="numeric" maxlength="4" placeholder="4 haneli şifre" />
+    <button class="btn" style="width:100%; padding:14px;" onclick="girisYap()">Giriş Yap</button>
+    <div class="hata" id="g-hata"></div>
+    <button id="kurulum-btn" onclick="uygulamaYukle()"
+      style="display:none; width:100%; margin-top:14px; background:#222; color:#f5f5f5; border:1px solid #444; padding:11px; border-radius:10px; font-weight:700; font-size:12.5px;">
+      📲 Uygulamayı Yükle
+    </button>
+    <div id="kurulum-ios" style="display:none; margin-top:12px; font-size:11.5px; color:#888; line-height:1.7; text-align:center;">
+      iPhone'a kurmak için: <b style="color:#c9a227;">Paylaş ⬆️ → Ana Ekrana Ekle</b>
+    </div>
+  </div>
+</div>
+
+<div id="panel" style="display:none;">
+  <div class="ust">
+    <h1>📋 <span>RAMİZ KÖFTE</span> · Ürün Takip</h1>
+    <button class="btn koyu" onclick="cikisYap()" style="padding:8px 12px; font-size:12px;">Çıkış</button>
+  </div>
+  <div class="kutu">
+    <div id="bugun-baslik" style="font-size:13px; color:#c9a227; letter-spacing:.08em; margin-bottom:12px;"></div>
+    <div id="form-alan"></div>
+  </div>
+</div>
+
+<script type="module">
+import { db, auth, signInWithEmailAndPassword, signOut } from "./firebase-config.js";
+import { collection, onSnapshot, doc, addDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const HESAP = { email: "garson@ramizkofte.com", sifre: "Garson2026!r" };
+let kullanicilar = [];
+let urunler = [];
+let aktif = null;
+let gonderildi = false;
+
+const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+function bugunISO() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+async function ac() {
+  try { await signInWithEmailAndPassword(auth, HESAP.email, HESAP.sifre); }
+  catch (e) { document.getElementById("yukleniyor").textContent = "Bağlantı hatası: " + e.message; return; }
+
+  const kayit = JSON.parse(sessionStorage.getItem("ramiz_takip") || "null");
+  if (kayit && kayit.id) aktif = kayit;
+
+  onSnapshot(collection(db, "takipKullanicilar"), (snap) => {
+    kullanicilar = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .filter(u => u.aktif !== false)
+      .sort((a, b) => String(a.ad || "").localeCompare(String(b.ad || ""), "tr"));
+    secDoldur();
+    guncelle();
+  });
+
+  onSnapshot(doc(db, "ayarlar", "takipUrunler"), (snap) => {
+    const d = snap.exists() ? (snap.data() || {}) : {};
+    urunler = Array.isArray(d.urunler) ? d.urunler : [];
+    cizForm();
+  });
+
+  const bugun = bugunISO();
+  onSnapshot(collection(db, "urunTakip"), (snap) => {
+    const hepsi = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    gonderildi = !!(aktif && hepsi.some(x => x.tarihISO === bugun && x.personelId === aktif.id));
+    cizForm();
+  });
+
+  guncelle();
+}
+
+function guncelle() {
+  document.getElementById("yukleniyor").style.display = "none";
+  document.getElementById("giris").style.display = aktif ? "none" : "block";
+  document.getElementById("panel").style.display = aktif ? "block" : "none";
+  if (aktif) {
+    const d = new Date();
+    document.getElementById("bugun-baslik").textContent =
+      "BUGÜN · " + d.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+    cizForm();
+  } else {
+    secDoldur();
+  }
+}
+
+function secDoldur() {
+  const sel = document.getElementById("g-ad");
+  if (!sel) return;
+  const mevcut = sel.value;
+  sel.innerHTML = `<option value="">Personel seçin…</option>` +
+    kullanicilar.map(u => `<option value="${u.id}">${esc(u.ad)}</option>`).join("");
+  if (mevcut) sel.value = mevcut;
+}
+
+window.girisYap = function () {
+  const id = document.getElementById("g-ad").value;
+  const pin = (document.getElementById("g-pin").value || "").trim();
+  const hata = document.getElementById("g-hata");
+  hata.textContent = "";
+  const u = kullanicilar.find(x => x.id === id);
+  if (!u) { hata.textContent = "Personel seçin."; return; }
+  const hash = (() => { try { return btoa("tk|" + pin + "|z"); } catch (e) { return pin; } })();
+  if (String(u.pinH || "") !== hash && String(u.pin || "") !== pin) {
+    hata.textContent = "Şifre hatalı."; return;
+  }
+  aktif = { id: u.id, ad: u.ad };
+  sessionStorage.setItem("ramiz_takip", JSON.stringify(aktif));
+  document.getElementById("g-pin").value = "";
+  guncelle();
+};
+
+window.cikisYap = async function () {
+  sessionStorage.removeItem("ramiz_takip");
+  aktif = null;
+  try { await signOut(auth); } catch (e) {}
+  location.reload();
+};
+
+function cizForm() {
+  const alan = document.getElementById("form-alan");
+  if (!alan || !aktif) return;
+
+  if (gonderildi) {
+    alan.innerHTML = `<div class="kart tamam">
+      <div class="ic">✅</div>
+      <div style="font-size:16px; font-weight:800; color:#9fe0b8; margin-bottom:6px;">Bugünkü kaydınız alındı</div>
+      <div style="font-size:12.5px; color:#888; line-height:1.7;">Bugün için tekrar kayıt yapamazsınız.<br>Değişiklik için ofis yetkilisine başvurun.</div>
+    </div>`;
+    return;
+  }
+
+  if (!urunler.length) {
+    alan.innerHTML = `<div class="kart" style="text-align:center; color:#888; font-size:13px; line-height:1.7;">
+      Takip ürün listesi henüz tanımlanmamış.<br>Ofis → Urun Takip bölümünden ürün ekleyin.
+    </div>`;
+    return;
+  }
+
+  alan.innerHTML = `<div class="kart">
+      <div style="font-size:11px; letter-spacing:.1em; color:#c9a227; margin-bottom:10px;">KALAN ÜRÜNLERİ YAZIN</div>
+      ${urunler.map((u, i) => `<div class="satir">
+        <div class="ad">${esc(u.ad)}</div>
+        <input type="number" step="0.01" min="0" placeholder="0" data-idx="${i}" inputmode="decimal" />
+        <div class="birim">${esc(u.birim || "")}</div>
+      </div>`).join("")}
+      <button class="btn" style="width:100%; margin-top:14px; padding:14px;" onclick="kaydet()">Kaydet</button>
+    </div>`;
+}
+
+window.kaydet = async function () {
+  if (gonderildi) { alert("Bugün için kayıt yapılmış."); return; }
+
+  const kalemler = [];
+  document.querySelectorAll("#form-alan input[data-idx]").forEach(inp => {
+    const i = Number(inp.dataset.idx);
+    const u = urunler[i];
+    const v = inp.value === "" ? 0 : Number(inp.value.replace(",", "."));
+    if (isNaN(v) || v < 0) return;
+    kalemler.push({ ad: u.ad, birim: u.birim || "", miktar: v });
+  });
+
+  if (!kalemler.some(k => k.miktar > 0)) { alert("En az bir ürün miktarı girin."); return; }
+  if (!confirm("Kaydı onaylıyor musunuz? Kaydettikten sonra değiştiremezsiniz.")) return;
+
+  try {
+    await addDoc(collection(db, "urunTakip"), {
+      tarihISO: bugunISO(),
+      personelId: aktif.id,
+      personel: aktif.ad,
+      kalemler,
+      createdAt: Date.now()
+    });
+    alert("Kaydınız alındı.");
+  } catch (e) {
+    alert("Kaydedilemedi: " + e.message);
+  }
+};
+
+/* PWA */
+let kurulumOlayi = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  kurulumOlayi = e;
+  const b = document.getElementById("kurulum-btn");
+  if (b) b.style.display = "block";
+});
+window.uygulamaYukle = async function () {
+  if (!kurulumOlayi) {
+    alert("Tarayıcı menüsünden 'Ana ekrana ekle' seçeneğini kullanabilirsiniz.");
+    return;
+  }
+  kurulumOlayi.prompt();
+  await kurulumOlayi.userChoice;
+  kurulumOlayi = null;
+  const b = document.getElementById("kurulum-btn");
+  if (b) b.style.display = "none";
+};
+const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+if (ios) { const yi = document.getElementById("kurulum-ios"); if (yi) yi.style.display = "block"; }
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw-takip.js", { scope: "./" }).catch(() => {});
+}
+
+ac();
+</script>
+</body>
+</html>
