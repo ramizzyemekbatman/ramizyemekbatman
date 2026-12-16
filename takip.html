@@ -67,7 +67,7 @@
 
 <script type="module">
 import { db, auth, signInWithEmailAndPassword, signOut } from "./firebase-config.js";
-import { onSnapshot, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { collection, onSnapshot, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const HESAP = { email: "garson@ramizkofte.com", sifre: "Garson2026!r" };
 let kullanicilar = [];
@@ -105,9 +105,8 @@ async function ac() {
   });
 
   const bugun = bugunISO();
-  onSnapshot(doc(db, "ayarlar", "takipKayitlari"), (snap) => {
-    const d = snap.exists() ? (snap.data() || {}) : {};
-    const hepsi = Array.isArray(d.kayitlar) ? d.kayitlar : [];
+  onSnapshot(collection(db, "cagrilar"), (snap) => {
+    const hepsi = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.tip === "takip");
     gonderildi = !!(aktif && hepsi.some(x => x.tarihISO === bugun && x.personelId === aktif.id));
     cizForm();
   });
@@ -149,7 +148,7 @@ window.girisYap = function () {
   if (String(u.pinH || "") !== hash && String(u.pin || "") !== pin) {
     hata.textContent = "Şifre hatalı."; return;
   }
-  aktif = { id: u.id, ad: u.ad };
+  aktif = { id: u.id, ad: u.ad, kategoriler: u.kategoriler || [] };
   sessionStorage.setItem("ramiz_takip", JSON.stringify(aktif));
   document.getElementById("g-pin").value = "";
   guncelle();
@@ -182,10 +181,21 @@ function cizForm() {
     return;
   }
 
+  const izinli = (aktif.kategoriler && aktif.kategoriler.length)
+    ? urunler.filter(u => aktif.kategoriler.includes(u.kategori || "DİĞER"))
+    : urunler;
+
+  if (!izinli.length) {
+    alan.innerHTML = `<div class="kart" style="text-align:center; color:#888; font-size:13px; line-height:1.7;">
+      Size tanımlı kategoride ürün yok.<br>Ofis yetkilisine başvurun.
+    </div>`;
+    return;
+  }
+
   alan.innerHTML = `<div class="kart">
       <div style="font-size:11px; letter-spacing:.1em; color:#c9a227; margin-bottom:10px;">KALAN ÜRÜNLERİ YAZIN</div>
-      ${urunler.map((u, i) => `<div class="satir">
-        <div class="ad">${esc(u.ad)}</div>
+      ${izinli.map((u, i) => `<div class="satir">
+        <div class="ad">${esc(u.ad)} <span style="font-size:10.5px;color:#c9a227;">[${esc(u.kategori || "DİĞER")}]</span></div>
         <input type="number" step="0.01" min="0" placeholder="0" data-idx="${i}" inputmode="decimal" />
         <div class="birim">${esc(u.birim || "")}</div>
       </div>`).join("")}
@@ -196,10 +206,14 @@ function cizForm() {
 window.kaydet = async function () {
   if (gonderildi) { alert("Bugün için kayıt yapılmış."); return; }
 
+  const izinli = (aktif.kategoriler && aktif.kategoriler.length)
+    ? urunler.filter(u => aktif.kategoriler.includes(u.kategori || "DİĞER"))
+    : urunler;
+
   const kalemler = [];
   document.querySelectorAll("#form-alan input[data-idx]").forEach(inp => {
     const i = Number(inp.dataset.idx);
-    const u = urunler[i];
+    const u = izinli[i];
     const v = inp.value === "" ? 0 : Number(inp.value.replace(",", "."));
     if (isNaN(v) || v < 0) return;
     kalemler.push({ ad: u.ad, birim: u.birim || "", miktar: v });
@@ -209,17 +223,19 @@ window.kaydet = async function () {
   if (!confirm("Kaydı onaylıyor musunuz? Kaydettikten sonra değiştiremezsiniz.")) return;
 
   try {
-    const snap = await getDoc(doc(db, "ayarlar", "takipKayitlari"));
-    const mevcut = (snap.exists() && Array.isArray((snap.data() || {}).kayitlar)) ? snap.data().kayitlar : [];
-    mevcut.push({
-      id: "tkk_" + Date.now(),
+    const id = "tkk_" + bugunISO() + "_" + aktif.id;
+    const varMi = await getDoc(doc(db, "cagrilar", id));
+    if (varMi.exists()) { alert("Bugün için zaten kayıt yapılmış."); gonderildi = true; cizForm(); return; }
+
+    await setDoc(doc(db, "cagrilar", id), {
+      tip: "takip",
       tarihISO: bugunISO(),
       personelId: aktif.id,
       personel: aktif.ad,
       kalemler,
+      durum: "tamamlandi",
       createdAt: Date.now()
     });
-    await setDoc(doc(db, "ayarlar", "takipKayitlari"), { kayitlar: mevcut, guncelleme: Date.now() }, { merge: true });
     alert("Kaydınız alındı.");
   } catch (e) {
     alert("Kaydedilemedi: " + e.message);
