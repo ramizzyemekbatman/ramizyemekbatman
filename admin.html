@@ -1169,10 +1169,11 @@
       <div class="form-kutu" style="display:flex;flex-direction:column;gap:8px;">
         <input id="tk-ad" placeholder="Ad Soyad" />
         <input id="tk-pin" type="tel" inputmode="numeric" maxlength="4" placeholder="4 haneli şifre" />
+        <div id="tk-kullanici-kategoriler" style="display:flex;flex-wrap:wrap;gap:8px;font-size:12.5px;color:#ccc;"></div>
         <button type="button" onclick="tkKullaniciEkle()">+ Personel Ekle</button>
       </div>
       <table style="margin-top:10px;">
-        <thead><tr><th>Ad</th><th>Şifre</th><th>Durum</th><th>İşlem</th></tr></thead>
+        <thead><tr><th>Ad</th><th>Şifre</th><th>Kategoriler</th><th>Durum</th><th>İşlem</th></tr></thead>
         <tbody id="tk-kullanici-tablo"></tbody>
       </table>
     </div>
@@ -1181,13 +1182,15 @@
       <h3 style="font-size:14px;color:#c9a227;margin:0 0 10px;">📦 Takip Ürünleri</h3>
       <div class="form-kutu" style="display:flex;flex-direction:column;gap:8px;">
         <input id="tk-urun" placeholder="Ürün (Marul, Köfte…) " />
+        <input id="tk-kategori" list="tk-kat-listesi" placeholder="Kategori (SEBZE, ET, İÇECEK…)" />
+        <datalist id="tk-kat-listesi"></datalist>
         <select id="tk-birim" style="flex-direction:row;">
           <option>kg</option><option>adet</option><option>lt</option><option>paket</option><option>koli</option>
         </select>
         <button type="button" onclick="tkUrunEkle()">+ Ürün Ekle</button>
       </div>
       <table style="margin-top:10px;">
-        <thead><tr><th>Ürün</th><th>Birim</th><th>İşlem</th></tr></thead>
+        <thead><tr><th>Ürün</th><th>Kategori</th><th>Birim</th><th>İşlem</th></tr></thead>
         <tbody id="tk-urun-tablo"></tbody>
       </table>
     </div>
@@ -7026,9 +7029,9 @@ function tkBaslat() {
     tkUrunCiz();
   }, (e) => console.warn("takip ürün:", e.message));
 
-  onSnapshot(doc(db, "ayarlar", "takipKayitlari"), (snap) => {
-    const d = snap.exists() ? (snap.data() || {}) : {};
-    tkKayitlar = Array.isArray(d.kayitlar) ? d.kayitlar : [];
+  onSnapshot(collection(db, "cagrilar"), (snap) => {
+    tkKayitlar = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .filter(x => x.tip === "takip");
     tkKayitlariCiz();
   }, (e) => console.warn("takip kayıt:", e.message));
 }
@@ -7044,13 +7047,15 @@ window.tkKullaniciEkle = async function () {
   if (!/^\d{4}$/.test(pin)) { alert("Şifre 4 haneli rakam olmalı."); return; }
   if (!await sifreSor("Takip personeli ekleme")) return;
 
-  const yeni = { id: "tk_" + Date.now(), ad, pin, pinH: tkPinHash(pin), aktif: true, createdAt: Date.now() };
+  const kategoriler = [...document.querySelectorAll(".tk-kat-cb:checked")].map(x => x.value);
+  const yeni = { id: "tk_" + Date.now(), ad, pin, pinH: tkPinHash(pin), aktif: true, kategoriler, createdAt: Date.now() };
   tkKullanicilar.push(yeni);
 
   try {
     await setDoc(doc(db, "ayarlar", "takipKullanicilar"), { liste: tkKullanicilar, guncelleme: Date.now() }, { merge: true });
     document.getElementById("tk-ad").value = "";
     document.getElementById("tk-pin").value = "";
+    document.querySelectorAll(".tk-kat-cb").forEach(x => x.checked = false);
   } catch (e) { alert("Eklenemedi: " + e.message); }
 };
 
@@ -7074,12 +7079,13 @@ function tkKullaniciCiz() {
   const tb = document.getElementById("tk-kullanici-tablo");
   if (!tb) return;
   if (!tkKullanicilar.length) {
-    tb.innerHTML = `<tr><td colspan="4" style="color:#888;">Personel yok.</td></tr>`;
+    tb.innerHTML = `<tr><td colspan="5" style="color:#888;">Personel yok.</td></tr>`;
     return;
   }
   tb.innerHTML = tkKullanicilar.map(u => `<tr>
     <td>${esc(u.ad)}</td>
     <td><code style="background:#0f0f0f;border:1px solid #333;border-radius:6px;padding:3px 7px;color:#c9a227;">${esc(u.pin || "••••")}</code></td>
+    <td style="font-size:11.5px;">${(u.kategoriler || []).length ? esc((u.kategoriler || []).join(", ")) : "<span style='color:#888'>TÜMÜ</span>"}</td>
     <td>${u.aktif === false ? "🔴 Pasif" : "🟢 Aktif"}</td>
     <td>
       <button onclick="tkKullaniciToggle('${u.id}')">${u.aktif === false ? "Aktife Al" : "Pasife Al"}</button>
@@ -7090,17 +7096,19 @@ function tkKullaniciCiz() {
 
 window.tkUrunEkle = async function () {
   const ad = (document.getElementById("tk-urun").value || "").trim();
+  const kategori = (document.getElementById("tk-kategori").value || "").trim().toUpperCase() || "DİĞER";
   const birim = document.getElementById("tk-birim").value || "kg";
   if (!ad) { alert("Ürün adı girin."); return; }
   if (tkUrunler.some(u => (u.ad || "").toLowerCase() === ad.toLowerCase())) {
     alert("Bu ürün zaten listede."); return;
   }
   if (!await sifreSor("Takip ürünü ekleme")) return;
-  tkUrunler.push({ ad, birim });
+  tkUrunler.push({ ad, kategori, birim });
 
   try {
     await setDoc(doc(db, "ayarlar", "takipUrunler"), { urunler: tkUrunler, guncelleme: Date.now() }, { merge: true });
     document.getElementById("tk-urun").value = "";
+    document.getElementById("tk-kategori").value = "";
   } catch (e) { alert("Eklenemedi: " + e.message); }
 };
 
@@ -7111,15 +7119,36 @@ window.tkUrunSil = async function (ad) {
   catch (e) { alert("Silinemedi: " + e.message); }
 };
 
+function tkKategoriler() {
+  return [...new Set(tkUrunler.map(u => u.kategori || "DİĞER").filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, "tr"));
+}
+
+function tkKullaniciKatCiz() {
+  const kutu = document.getElementById("tk-kullanici-kategoriler");
+  if (!kutu) return;
+  const katlar = tkKategoriler();
+  if (!katlar.length) { kutu.innerHTML = `<span style="color:#777;">Önce ürün/kategori ekleyin.</span>`; return; }
+  kutu.innerHTML = katlar.map(k =>
+    `<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" value="${esc(k)}" class="tk-kat-cb" style="width:15px;height:15px;accent-color:#c9a227;" />${esc(k)}</label>`
+  ).join("");
+}
+
 function tkUrunCiz() {
   const tb = document.getElementById("tk-urun-tablo");
   if (!tb) return;
+
+  const dl = document.getElementById("tk-kat-listesi");
+  if (dl) dl.innerHTML = tkKategoriler().map(k => `<option value="${esc(k)}"></option>`).join("");
+  tkKullaniciKatCiz();
+
   if (!tkUrunler.length) {
-    tb.innerHTML = `<tr><td colspan="3" style="color:#888;">Takip ürünü yok.</td></tr>`;
+    tb.innerHTML = `<tr><td colspan="4" style="color:#888;">Takip ürünü yok.</td></tr>`;
     return;
   }
   tb.innerHTML = tkUrunler.map(u => `<tr>
     <td>${esc(u.ad)}</td>
+    <td>${esc(u.kategori || "DİĞER")}</td>
     <td>${esc(u.birim || "")}</td>
     <td><button onclick="tkUrunSil('${esc(u.ad).replace(/'/g, "\\'")}')">Sil</button></td>
   </tr>`).join("");
@@ -7156,8 +7185,7 @@ window.tkKayitlariCiz = function () {
 
 window.tkKayitSil = async function (id) {
   if (!await sifreSor("Takip kaydı silme")) return;
-  tkKayitlar = tkKayitlar.filter(k => k.id !== id);
-  try { await setDoc(doc(db, "ayarlar", "takipKayitlari"), { kayitlar: tkKayitlar, guncelleme: Date.now() }, { merge: true }); }
+  try { await deleteDoc(doc(db, "cagrilar", id)); }
   catch (e) { alert("Silinemedi: " + e.message); }
 };
 
