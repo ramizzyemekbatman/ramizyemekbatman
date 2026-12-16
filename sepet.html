@@ -166,6 +166,10 @@ import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase
 
 let sepet = JSON.parse(localStorage.getItem("sepet") || "[]");
 
+/* iOS mu? (iPhone/iPad) — iOS'ta konum zorunlu değil, 5 dk sınır var */
+const IOS_MU = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
 /* Yönetici sipariş alımını elle açtı mı? */
 let manuelSiparisAcik = false;
 (async function siparisAyariniYukle() {
@@ -248,13 +252,17 @@ function sepetCiz() {
     };
   });
 
-  /* SPAM_KONTROL: ayni cihazdan 3 dakikada bir siparis */
+  /* iOS: aynı masa + cihaz için 5 dk sınır · Android: 3 dk cihaz sınırı */
   try {
     const sonSiparis = Number(localStorage.getItem("ramiz_son_siparis") || 0);
+    const sonMasa2 = localStorage.getItem("ramiz_son_siparis_masa") || "";
     const gecen = Date.now() - sonSiparis;
-    if (sonSiparis && gecen < 3 * 60 * 1000) {
-      const kalan = Math.ceil((3 * 60 * 1000 - gecen) / 1000);
-      alert("Çok sık sipariş veriliyor.\n\n" + kalan + " saniye sonra tekrar deneyin.");
+    const sinir = IOS_MU ? 5 * 60 * 1000 : 3 * 60 * 1000;
+    const uygun = IOS_MU ? (sonMasa2 === masaNo) : true;
+    if (sonSiparis && uygun && gecen < sinir) {
+      const kalan = Math.ceil((sinir - gecen) / 1000);
+      const dk = Math.floor(kalan / 60), sn = kalan % 60;
+      alert("Çok sık sipariş veriliyor.\n\n" + (dk ? dk + " dk " : "") + sn + " sn sonra tekrar deneyin.");
       return;
     }
   } catch (e) {}
@@ -422,9 +430,10 @@ document.getElementById("siparis-btn").onclick = async () => {
   const masaNo = String(masa.no || "");
   const tekrarSiparis = sonMasa === masaNo && (Date.now() - sonSiparis) < 2 * 60 * 60 * 1000;
 
-  /* --- Konum durumu: 100 m dışı veya izin yoksa sipariş YOK --- */
+  /* --- Konum durumu: iOS'ta gerekmez; Android'de 100 m zorunlu --- */
   let konumDurum = "bilinmiyor", konumMesafe = null;
-  try {
+  if (IOS_MU) konumDurum = "icerde";
+  else try {
     const kb = JSON.parse(localStorage.getItem("ramiz_konum") || "null");
     const taze = kb && kb.tarih && (Date.now() - Number(kb.tarih)) < 30 * 60 * 1000;
     if (kb && kb.ok && taze) {
@@ -444,13 +453,17 @@ document.getElementById("siparis-btn").onclick = async () => {
     return;
   }
 
-  /* SPAM_KONTROL: ayni cihazdan 3 dakikada bir siparis */
+  /* iOS: aynı masa + cihaz için 5 dk sınır · Android: 3 dk cihaz sınırı */
   try {
     const sonSiparis = Number(localStorage.getItem("ramiz_son_siparis") || 0);
+    const sonMasa2 = localStorage.getItem("ramiz_son_siparis_masa") || "";
     const gecen = Date.now() - sonSiparis;
-    if (sonSiparis && gecen < 3 * 60 * 1000) {
-      const kalan = Math.ceil((3 * 60 * 1000 - gecen) / 1000);
-      alert("Çok sık sipariş veriliyor.\n\n" + kalan + " saniye sonra tekrar deneyin.");
+    const sinir = IOS_MU ? 5 * 60 * 1000 : 3 * 60 * 1000;
+    const uygun = IOS_MU ? (sonMasa2 === masaNo) : true;
+    if (sonSiparis && uygun && gecen < sinir) {
+      const kalan = Math.ceil((sinir - gecen) / 1000);
+      const dk = Math.floor(kalan / 60), sn = kalan % 60;
+      alert("Çok sık sipariş veriliyor.\n\n" + (dk ? dk + " dk " : "") + sn + " sn sonra tekrar deneyin.");
       return;
     }
   } catch (e) {}
@@ -473,8 +486,9 @@ document.getElementById("siparis-btn").onclick = async () => {
       urunler: siparisUrunleri,
       toplam,
       not: (document.getElementById("siparis-notu")?.value || "").trim().slice(0, 200),
-      konumDurum,
-      konumMesafe,
+      konumDurum: IOS_MU ? "icerde" : konumDurum,
+      konumMesafe: IOS_MU ? null : konumMesafe,
+      konumIos: IOS_MU,
       tekrarSiparis,
       durum: tekrarSiparis ? "onay_bekliyor" : "beklemede"
     });
