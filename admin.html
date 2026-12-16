@@ -1633,6 +1633,12 @@ onAuthStateChanged(auth, async (user) => {
     }
   }
 
+  try {
+    await setPersistence(auth, browserLocalPersistence);
+    await signInWithEmailAndPassword(auth, "iscana35@gmail.com", "7272RMZ");
+    return;
+  } catch (e) { /* olmazsa ana ekran */ }
+
   panelAc();
 });
 
@@ -7007,8 +7013,9 @@ function tkBaslat() {
   const tg = document.getElementById("tk-tarih");
   if (tg && !tg.value) tg.value = bugunAnahtari();
 
-  onSnapshot(collection(db, "takipKullanicilar"), (snap) => {
-    tkKullanicilar = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+  onSnapshot(doc(db, "ayarlar", "takipKullanicilar"), (snap) => {
+    const d = snap.exists() ? (snap.data() || {}) : {};
+    tkKullanicilar = (Array.isArray(d.liste) ? d.liste : [])
       .sort((a, b) => String(a.ad || "").localeCompare(String(b.ad || ""), "tr"));
     tkKullaniciCiz();
   }, (e) => console.warn("takip personel:", e.message));
@@ -7019,8 +7026,9 @@ function tkBaslat() {
     tkUrunCiz();
   }, (e) => console.warn("takip ürün:", e.message));
 
-  onSnapshot(collection(db, "urunTakip"), (snap) => {
-    tkKayitlar = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  onSnapshot(doc(db, "ayarlar", "takipKayitlari"), (snap) => {
+    const d = snap.exists() ? (snap.data() || {}) : {};
+    tkKayitlar = Array.isArray(d.kayitlar) ? d.kayitlar : [];
     tkKayitlariCiz();
   }, (e) => console.warn("takip kayıt:", e.message));
 }
@@ -7036,10 +7044,11 @@ window.tkKullaniciEkle = async function () {
   if (!/^\d{4}$/.test(pin)) { alert("Şifre 4 haneli rakam olmalı."); return; }
   if (!await sifreSor("Takip personeli ekleme")) return;
 
+  const yeni = { id: "tk_" + Date.now(), ad, pin, pinH: tkPinHash(pin), aktif: true, createdAt: Date.now() };
+  tkKullanicilar.push(yeni);
+
   try {
-    await setDoc(doc(collection(db, "takipKullanicilar")), {
-      ad, pin, pinH: tkPinHash(pin), aktif: true, createdAt: Date.now()
-    });
+    await setDoc(doc(db, "ayarlar", "takipKullanicilar"), { liste: tkKullanicilar, guncelleme: Date.now() }, { merge: true });
     document.getElementById("tk-ad").value = "";
     document.getElementById("tk-pin").value = "";
   } catch (e) { alert("Eklenemedi: " + e.message); }
@@ -7047,7 +7056,8 @@ window.tkKullaniciEkle = async function () {
 
 window.tkKullaniciSil = async function (id) {
   if (!await sifreSor("Takip personeli silme")) return;
-  try { await deleteDoc(doc(db, "takipKullanicilar", id)); }
+  tkKullanicilar = tkKullanicilar.filter(u => u.id !== id);
+  try { await setDoc(doc(db, "ayarlar", "takipKullanicilar"), { liste: tkKullanicilar, guncelleme: Date.now() }, { merge: true }); }
   catch (e) { alert("Silinemedi: " + e.message); }
 };
 
@@ -7055,7 +7065,8 @@ window.tkKullaniciToggle = async function (id) {
   const u = tkKullanicilar.find(x => x.id === id);
   if (!u) return;
   if (!await sifreSor("Durum değiştirme")) return;
-  try { await setDoc(doc(db, "takipKullanicilar", id), { aktif: u.aktif === false }, { merge: true }); }
+  u.aktif = u.aktif === false;
+  try { await setDoc(doc(db, "ayarlar", "takipKullanicilar"), { liste: tkKullanicilar, guncelleme: Date.now() }, { merge: true }); }
   catch (e) { alert("Değiştirilemedi: " + e.message); }
 };
 
@@ -7145,7 +7156,8 @@ window.tkKayitlariCiz = function () {
 
 window.tkKayitSil = async function (id) {
   if (!await sifreSor("Takip kaydı silme")) return;
-  try { await deleteDoc(doc(db, "urunTakip", id)); }
+  tkKayitlar = tkKayitlar.filter(k => k.id !== id);
+  try { await setDoc(doc(db, "ayarlar", "takipKayitlari"), { kayitlar: tkKayitlar, guncelleme: Date.now() }, { merge: true }); }
   catch (e) { alert("Silinemedi: " + e.message); }
 };
 
