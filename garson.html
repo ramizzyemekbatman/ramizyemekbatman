@@ -393,19 +393,40 @@ window.smKaydet = async function () {
   const masaObj = m ? { salon: m.salon || "Salon", no: Number(m.no) } : { salon: "Salon", no: 1 };
   const toplam = smSepet.reduce((a, x) => a + x.fiyat * x.adet, 0);
 
+  const anahtar = x => ((x.masa && x.masa.salon) || x.salon || "Salon") + "|" + Number((x.masa && x.masa.no) || x.masaNo);
+  const hedef = (masaObj.salon || "Salon") + "|" + Number(masaObj.no);
+  const acik = siparisler.find(x =>
+    anahtar(x) === hedef &&
+    !["tamamlandi", "reddedildi"].includes(x.durum || "beklemede")
+  );
+  const yeniUrunler = smSepet.map(x => ({ id: x.id, ad: x.ad, fiyat: x.fiyat, adet: x.adet }));
+
   try {
-    await addOrder({
-      masa: masaObj,
-      urunler: smSepet.map(x => ({ id: x.id, ad: x.ad, fiyat: x.fiyat, adet: x.adet })),
-      toplam,
-      odeme: document.getElementById("sm-odeme").value,
-      not: (document.getElementById("sm-not").value || "").trim(),
-      durum: "beklemede",
-      kaynak: smPersonelMod ? "personel" : "garson",
-      personel: aktifGarson,
-      konumDurum: "icerde",
-      konumMesafe: null
-    });
+    if (acik) {
+      await updateOrder(acik.id, {
+        urunler: [...(acik.urunler || acik.items || []), ...yeniUrunler],
+        toplam: Number(acik.toplam || acik.total || 0) + toplam,
+        eklemeler: [...(acik.eklemeler || []), {
+          tarih: Date.now(),
+          kim: (aktifGarson && aktifGarson.ad) || "Garson",
+          urunler: yeniUrunler,
+          tutar: toplam
+        }]
+      });
+    } else {
+      await addOrder({
+        masa: masaObj,
+        urunler: yeniUrunler,
+        toplam,
+        odeme: document.getElementById("sm-odeme").value,
+        not: (document.getElementById("sm-not").value || "").trim(),
+        durum: "beklemede",
+        kaynak: smPersonelMod ? "personel" : "garson",
+        personel: aktifGarson,
+        konumDurum: "icerde",
+        konumMesafe: null
+      });
+    }
     document.getElementById("sm-not").value = "";
     siparisModalKapat();
   } catch (e) {
@@ -450,6 +471,9 @@ function ciz() {
         <span class="tutar">${(Number(s.toplam) || 0).toLocaleString("tr-TR")} ₺</span>
       </div>
       <div style="margin-top:8px;">${urunHtml || `<div class="urun">Ürün bilgisi yok</div>`}</div>
+      <div style="font-size:11px;color:#8ab;margin-top:4px;">
+        🕐 İlk: ${s.createdAt ? new Date(Number(s.createdAt)).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "—"}${(s.eklemeler || []).length ? " · ➕ " + s.eklemeler.map(e => new Date(Number(e.tarih)).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })).join(" · ") : ""}
+      </div>
       ${s.not ? `<div class="not">📝 ${esc(s.not)}</div>` : ""}
       <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
         ${durum === "onay_bekliyor" ? `
