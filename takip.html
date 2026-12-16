@@ -67,7 +67,7 @@
 
 <script type="module">
 import { db, auth, signInWithEmailAndPassword, signOut } from "./firebase-config.js";
-import { collection, onSnapshot, doc, addDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { onSnapshot, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const HESAP = { email: "garson@ramizkofte.com", sifre: "Garson2026!r" };
 let kullanicilar = [];
@@ -89,8 +89,9 @@ async function ac() {
   const kayit = JSON.parse(sessionStorage.getItem("ramiz_takip") || "null");
   if (kayit && kayit.id) aktif = kayit;
 
-  onSnapshot(collection(db, "takipKullanicilar"), (snap) => {
-    kullanicilar = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+  onSnapshot(doc(db, "ayarlar", "takipKullanicilar"), (snap) => {
+    const d = snap.exists() ? (snap.data() || {}) : {};
+    kullanicilar = (Array.isArray(d.liste) ? d.liste : [])
       .filter(u => u.aktif !== false)
       .sort((a, b) => String(a.ad || "").localeCompare(String(b.ad || ""), "tr"));
     secDoldur();
@@ -104,8 +105,9 @@ async function ac() {
   });
 
   const bugun = bugunISO();
-  onSnapshot(collection(db, "urunTakip"), (snap) => {
-    const hepsi = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  onSnapshot(doc(db, "ayarlar", "takipKayitlari"), (snap) => {
+    const d = snap.exists() ? (snap.data() || {}) : {};
+    const hepsi = Array.isArray(d.kayitlar) ? d.kayitlar : [];
     gonderildi = !!(aktif && hepsi.some(x => x.tarihISO === bugun && x.personelId === aktif.id));
     cizForm();
   });
@@ -207,13 +209,17 @@ window.kaydet = async function () {
   if (!confirm("Kaydı onaylıyor musunuz? Kaydettikten sonra değiştiremezsiniz.")) return;
 
   try {
-    await addDoc(collection(db, "urunTakip"), {
+    const snap = await getDoc(doc(db, "ayarlar", "takipKayitlari"));
+    const mevcut = (snap.exists() && Array.isArray((snap.data() || {}).kayitlar)) ? snap.data().kayitlar : [];
+    mevcut.push({
+      id: "tkk_" + Date.now(),
       tarihISO: bugunISO(),
       personelId: aktif.id,
       personel: aktif.ad,
       kalemler,
       createdAt: Date.now()
     });
+    await setDoc(doc(db, "ayarlar", "takipKayitlari"), { kayitlar: mevcut, guncelleme: Date.now() }, { merge: true });
     alert("Kaydınız alındı.");
   } catch (e) {
     alert("Kaydedilemedi: " + e.message);
