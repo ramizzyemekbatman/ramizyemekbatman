@@ -216,7 +216,7 @@ window.kaydet = async function () {
     const u = izinli[i];
     const v = inp.value === "" ? 0 : Number(inp.value.replace(",", "."));
     if (isNaN(v) || v < 0) return;
-    kalemler.push({ ad: u.ad, birim: u.birim || "", miktar: v });
+    kalemler.push({ ad: u.ad, kategori: u.kategori || "DİĞER", birim: u.birim || "", miktar: v });
   });
 
   if (!kalemler.some(k => k.miktar > 0)) { alert("En az bir ürün miktarı girin."); return; }
