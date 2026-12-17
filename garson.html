@@ -743,6 +743,8 @@ if ("serviceWorker" in navigator) {
 
 /* 2 saniyede bir sessiz yenileme */
 setInterval(function () {
+  const ae = document.activeElement;
+  if (ae && ["INPUT", "SELECT", "TEXTAREA"].includes(ae.tagName)) return;  /* yazarken kesme */
   try { ciz(); } catch (e) {}
   try { cagriCiz(); } catch (e) {}
   try { masaCiz(); } catch (e) {}
