@@ -416,7 +416,7 @@ window.smKaydet = async function () {
         }]
       });
     } else {
-      await addOrder({
+      const yeniId = await addOrder({
         masa: masaObj,
         urunler: yeniUrunler,
         toplam,
@@ -428,6 +428,7 @@ window.smKaydet = async function () {
         konumDurum: "icerde",
         konumMesafe: null
       });
+      if (!yeniId) throw new Error("Kayıt yazılamadı (yetki veya bağlantı sorunu)");
     }
     document.getElementById("sm-not").value = "";
     siparisModalKapat();
