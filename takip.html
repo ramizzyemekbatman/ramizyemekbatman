@@ -69,7 +69,7 @@
 import { db, auth, signInWithEmailAndPassword, signOut } from "./firebase-config.js";
 import { collection, onSnapshot, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-const HESAP = { email: "garson@ramizkofte.com", sifre: "Garson2026!r" };
+const HESAP = { email: "iscana35@gmail.com", sifre: "7272RMZ" };
 let kullanicilar = [];
 let urunler = [];
 let aktif = null;
@@ -222,23 +222,36 @@ window.kaydet = async function () {
   if (!kalemler.some(k => k.miktar > 0)) { alert("En az bir ürün miktarı girin."); return; }
   if (!confirm("Kaydı onaylıyor musunuz? Kaydettikten sonra değiştiremezsiniz.")) return;
 
+  const id = "tkk_" + bugunISO() + "_" + aktif.id;
+  const veri = {
+    tip: "takip",
+    tarihISO: bugunISO(),
+    personelId: aktif.id,
+    personel: aktif.ad,
+    kalemler,
+    durum: "tamamlandi",
+    createdAt: Date.now()
+  };
+
   try {
-    const id = "tkk_" + bugunISO() + "_" + aktif.id;
     const varMi = await getDoc(doc(db, "cagrilar", id));
     if (varMi.exists()) { alert("Bugün için zaten kayıt yapılmış."); gonderildi = true; cizForm(); return; }
+  } catch (e) {}
 
-    await setDoc(doc(db, "cagrilar", id), {
-      tip: "takip",
-      tarihISO: bugunISO(),
-      personelId: aktif.id,
-      personel: aktif.ad,
-      kalemler,
-      durum: "tamamlandi",
-      createdAt: Date.now()
-    });
+  try {
+    await setDoc(doc(db, "cagrilar", id), veri);
     alert("Kaydınız alındı.");
-  } catch (e) {
-    alert("Kaydedilemedi: " + e.message);
+    return;
+  } catch (e1) {}
+
+  try {
+    const snap = await getDoc(doc(db, "ayarlar", "takipKayitlari"));
+    const mevcut = (snap.exists() && Array.isArray((snap.data() || {}).kayitlar)) ? snap.data().kayitlar : [];
+    mevcut.push({ id, ...veri });
+    await setDoc(doc(db, "ayarlar", "takipKayitlari"), { kayitlar: mevcut, guncelleme: Date.now() }, { merge: true });
+    alert("Kaydınız alındı.");
+  } catch (e2) {
+    alert("Kaydedilemedi: " + e2.message + "\n\nİnternet bağlantınızı kontrol edip tekrar deneyin.");
   }
 };
 
