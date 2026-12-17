@@ -1444,13 +1444,13 @@ function panelAc() {
     tkBaslat();
     yedekHatirlat();
 
-/* RAVIZ_30SN: sessiz otomatik yenileme */
+/* Sessiz otomatik yenileme — 2 saniye */
 setInterval(function () {
   try { siparisOzetCiz(); } catch (e) {}
   try { siparisTablosuCiz(); } catch (e) {}
   try { spCiz(); } catch (e) {}
   try { bildirimleriCiz(); } catch (e) {}
-}, 30000);
+}, 2000);
     cagriBaslat();
     geriBaslat();
   }
