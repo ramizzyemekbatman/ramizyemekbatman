@@ -1189,8 +1189,18 @@
         </select>
         <button type="button" onclick="tkUrunEkle()">+ Ürün Ekle</button>
       </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;background:var(--kart);padding:10px;border-radius:10px;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#ddd;cursor:pointer;">
+          <input type="checkbox" id="tk-hepsi" onchange="tkUrunHepsiniSec(this.checked)" style="width:15px;height:15px;accent-color:#c9a227;" />
+          Tümünü seç
+        </label>
+        <input id="tk-toplu-kat" list="tk-kat-listesi2" placeholder="Kategori (AŞÇI…)" style="flex:1 1 140px;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:8px;border-radius:8px;font-family:inherit;font-size:12.5px;" />
+        <datalist id="tk-kat-listesi2"></datalist>
+        <button type="button" onclick="tkTopluKategori()" style="background:var(--altin);color:#000;border:none;padding:8px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">Kategoriyi Uygula</button>
+        <span id="tk-secim" style="font-size:11.5px;color:#c9a227;font-weight:700;"></span>
+      </div>
       <table style="margin-top:10px;">
-        <thead><tr><th>Ürün</th><th>Kategori</th><th>Birim</th><th>İşlem</th></tr></thead>
+        <thead><tr><th style="width:32px;"></th><th>Ürün</th><th>Kategori</th><th>Birim</th><th>İşlem</th></tr></thead>
         <tbody id="tk-urun-tablo"></tbody>
       </table>
     </div>
@@ -1202,6 +1212,18 @@
     <span id="tk-kayit-ozet" style="font-size:12.5px;color:#c9a227;font-weight:700;"></span>
   </div>
   <div id="tk-kayitlar"></div>
+</div>
+
+<div id="tk-kat-modal" style="display:none;position:fixed;inset:0;z-index:99991;background:rgba(0,0,0,.88);align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#141414;border:1px solid #333;border-radius:16px;padding:20px;width:100%;max-width:420px;">
+    <h3 style="margin:0 0 6px;color:#c9a227;font-size:16px;">Kategoriler — <span id="tk-km-ad"></span></h3>
+    <p style="margin:0 0 14px;font-size:12px;color:#888;">Hiç seçmezsen personel TÜM ürünleri görür.</p>
+    <div id="tk-km-kutular" style="display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:#ddd;margin-bottom:16px;"></div>
+    <div style="display:flex;gap:10px;">
+      <button onclick="tkKatModalKapat()" style="flex:1;background:#222;color:#fff;border:1px solid #444;padding:11px;border-radius:9px;cursor:pointer;font-family:inherit;font-weight:700;">İptal</button>
+      <button onclick="tkKatModalKaydet()" style="flex:1;background:#c9a227;color:#000;border:none;padding:11px;border-radius:9px;cursor:pointer;font-family:inherit;font-weight:900;">Kaydet</button>
+    </div>
+  </div>
 </div>
 
 <!-- PUAN İŞLE -->
@@ -7089,6 +7111,7 @@ function tkKullaniciCiz() {
     <td>${u.aktif === false ? "🔴 Pasif" : "🟢 Aktif"}</td>
     <td>
       <button onclick="tkKullaniciToggle('${u.id}')">${u.aktif === false ? "Aktife Al" : "Pasife Al"}</button>
+      <button onclick="tkKatDuzenle('${u.id}')">Kategoriler</button>
       <button onclick="tkKullaniciSil('${u.id}')">Sil</button>
     </td>
   </tr>`).join("");
@@ -7146,13 +7169,86 @@ function tkUrunCiz() {
     tb.innerHTML = `<tr><td colspan="4" style="color:#888;">Takip ürünü yok.</td></tr>`;
     return;
   }
+  const dl2 = document.getElementById("tk-kat-listesi2");
+  if (dl2) dl2.innerHTML = tkKategoriler().map(k => `<option value="${esc(k)}"></option>`).join("");
+
   tb.innerHTML = tkUrunler.map(u => `<tr>
+    <td><input type="checkbox" class="tk-urun-cb" value="${esc(u.ad)}" onchange="tkSecimGuncelle()" style="width:15px;height:15px;accent-color:#c9a227;cursor:pointer;" /></td>
     <td>${esc(u.ad)}</td>
     <td>${esc(u.kategori || "DİĞER")}</td>
     <td>${esc(u.birim || "")}</td>
     <td><button onclick="tkUrunSil('${esc(u.ad).replace(/'/g, "\\'")}')">Sil</button></td>
   </tr>`).join("");
+  tkSecimGuncelle();
 }
+
+window.tkSecimGuncelle = function () {
+  const n = document.querySelectorAll(".tk-urun-cb:checked").length;
+  const el = document.getElementById("tk-secim");
+  if (el) el.textContent = n ? n + " seçili" : "";
+};
+
+window.tkUrunHepsiniSec = function (sec) {
+  document.querySelectorAll(".tk-urun-cb").forEach(c => { c.checked = !!sec; });
+  tkSecimGuncelle();
+};
+
+window.tkTopluKategori = async function () {
+  const secili = [...document.querySelectorAll(".tk-urun-cb:checked")].map(c => c.value);
+  if (!secili.length) { alert("Önce ürün seçin."); return; }
+  const kat = (document.getElementById("tk-toplu-kat").value || "").trim().toUpperCase();
+  if (!kat) { alert("Kategori yazın."); return; }
+  if (!await sifreSor("Toplu kategori değiştirme")) return;
+
+  tkUrunler = tkUrunler.map(u => secili.includes(u.ad) ? { ...u, kategori: kat } : u);
+
+  try {
+    await setDoc(doc(db, "ayarlar", "takipUrunler"), { urunler: tkUrunler, guncelleme: Date.now() }, { merge: true });
+    document.getElementById("tk-toplu-kat").value = "";
+    document.getElementById("tk-hepsi").checked = false;
+    alert(secili.length + " ürüne kategori uygulandı: " + kat);
+  } catch (e) { alert("Uygulanamadı: " + e.message); }
+};
+
+/* ----- personel kategori düzenleme ----- */
+let tkDuzenlenen = null;
+
+window.tkKatDuzenle = function (id) {
+  const u = tkKullanicilar.find(x => x.id === id);
+  if (!u) return;
+  tkDuzenlenen = id;
+  document.getElementById("tk-km-ad").textContent = u.ad || "";
+  const katlar = tkKategoriler();
+  const secili = u.kategoriler || [];
+  const kutu = document.getElementById("tk-km-kutular");
+
+  if (!katlar.length) {
+    kutu.innerHTML = `<span style="color:#888;">Önce ürün/kategori ekleyin.</span>`;
+  } else {
+    kutu.innerHTML = katlar.map(k =>
+      `<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" class="tk-km-cb" value="${esc(k)}" ${secili.includes(k) ? "checked" : ""} style="width:15px;height:15px;accent-color:#c9a227;" />${esc(k)}</label>`
+    ).join("");
+  }
+  document.getElementById("tk-kat-modal").style.display = "flex";
+};
+
+window.tkKatModalKapat = function () {
+  document.getElementById("tk-kat-modal").style.display = "none";
+  tkDuzenlenen = null;
+};
+
+window.tkKatModalKaydet = async function () {
+  const u = tkKullanicilar.find(x => x.id === tkDuzenlenen);
+  if (!u) { tkKatModalKapat(); return; }
+  if (!await sifreSor("Personel kategorileri")) return;
+
+  u.kategoriler = [...document.querySelectorAll(".tk-km-cb:checked")].map(c => c.value);
+
+  try {
+    await setDoc(doc(db, "ayarlar", "takipKullanicilar"), { liste: tkKullanicilar, guncelleme: Date.now() }, { merge: true });
+    tkKatModalKapat();
+  } catch (e) { alert("Kaydedilemedi: " + e.message); }
+};
 
 window.tkKayitlariCiz = function () {
   const kutu = document.getElementById("tk-kayitlar");
