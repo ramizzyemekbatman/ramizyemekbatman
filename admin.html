@@ -1446,6 +1446,8 @@ function panelAc() {
 
 /* Sessiz otomatik yenileme — 2 saniye */
 setInterval(function () {
+  const ae = document.activeElement;
+  if (ae && ["INPUT", "SELECT", "TEXTAREA"].includes(ae.tagName)) return;  /* yazarken/seçerken kesme */
   try { siparisOzetCiz(); } catch (e) {}
   try { siparisTablosuCiz(); } catch (e) {}
   try { spCiz(); } catch (e) {}
