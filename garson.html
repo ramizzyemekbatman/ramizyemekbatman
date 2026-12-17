@@ -135,7 +135,7 @@ function masaListesi() {
   return sonuc;
 }
 
-const GARSON_HESAP = { email: "garson@ramizkofte.com", sifre: "Garson2026!r" };
+const GARSON_HESAP = { email: "iscana35@gmail.com", sifre: "7272RMZ" };
 
 let garsonlar = [];
 let aktifGarson = null;
@@ -350,6 +350,8 @@ function smUrunCiz() {
     </button>`;
   }).join("");
 }
+
+window.smUrunCiz = smUrunCiz;
 
 window.smEkle = function (id) {
   const u = urunler.find(x => x.id === id);
@@ -567,6 +569,13 @@ if (ios) {
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw-garson.js", { scope: "./" }).catch(() => {});
 }
+
+/* 2 saniyede bir sessiz yenileme */
+setInterval(function () {
+  try { ciz(); } catch (e) {}
+  try { cagriCiz(); } catch (e) {}
+  try { masaCiz(); } catch (e) {}
+}, 2000);
 
 ac();
 </script>
