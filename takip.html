@@ -280,9 +280,6 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw-takip.js", { scope: "./" }).catch(() => {});
 }
 
-/* 2 saniyede bir sessiz yenileme */
-setInterval(function () { try { cizForm(); } catch (e) {} }, 2000);
-
 ac();
 </script>
 </body>
