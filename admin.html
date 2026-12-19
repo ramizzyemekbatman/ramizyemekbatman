@@ -1457,6 +1457,75 @@ function fisBarCiz() {
     `<button onclick="fisBarKapat()" style="background:transparent;border:none;color:#888;font-size:18px;cursor:pointer;">×</button>`;
 }
 
+let siparisBirlestirmeKilit = false;
+
+/* Aynı masadaki açık siparişleri tek kayıtta birleştir (müşteri çok sipariş verince) */
+async function aktifSiparisleriBirlestir() {
+  if (siparisBirlestirmeKilit) return;
+  siparisBirlestirmeKilit = true;
+  try {
+    const acik = siparisler.filter(x => ["beklemede", "hazirlaniyor", "onay_bekliyor"].includes(x.durum || "beklemede"));
+    const gruplar = {};
+    acik.forEach(x => {
+      const salon = (x.masa && x.masa.salon) || x.salon || "Salon";
+      const no = (x.masa && x.masa.no) || x.masaNo || "";
+      const k = salon + "|" + no;
+      if (!gruplar[k]) gruplar[k] = [];
+      gruplar[k].push(x);
+    });
+
+    let degisti = false;
+    for (const k of Object.keys(gruplar)) {
+      const liste = gruplar[k];
+      if (liste.length < 2) continue;
+
+      liste.sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
+      const hedef = liste[liste.length - 1];          /* en yeni kayıt kalır */
+      const eskiler = liste.slice(0, -1);
+
+      let urunler = [];
+      let eklemeler = [];
+      let toplam = 0;
+      const ilkUretim = Number(hedef.createdAt) || Date.now();
+
+      eskiler.forEach(o => {
+        const us = o.urunler || o.items || [];
+        urunler = urunler.concat(us);
+        if (Array.isArray(o.eklemeler)) eklemeler = eklemeler.concat(o.eklemeler);
+        toplam += Number(o.toplam != null ? o.toplam : o.total) || 0;
+      });
+
+      urunler = urunler.concat(hedef.urunler || hedef.items || []);
+      if (Array.isArray(hedef.eklemeler)) eklemeler = eklemeler.concat(hedef.eklemeler);
+      toplam += Number(hedef.toplam != null ? hedef.toplam : hedef.total) || 0;
+
+      if (eskiler.length) {
+        eklemeler.push({
+          tarih: Date.now(),
+          kim: "Sistem (birleştirme)",
+          urunler: eskiler.flatMap(o => (o.urunler || o.items || [])),
+          tutar: eskiler.reduce((t, o) => t + (Number(o.toplam != null ? o.toplam : o.total) || 0), 0)
+        });
+      }
+
+      /* farklı durumlardan en geride olanı al (onay bekliyorsa onay bekle) */
+      const durumlar = liste.map(o => o.durum || "beklemede");
+      const durum = durumlar.includes("onay_bekliyor") ? "onay_bekliyor"
+        : durumlar.includes("hazirlaniyor") ? "hazirlaniyor" : "beklemede";
+
+      await updateOrder(hedef.id, { urunler, eklemeler, toplam, durum, createdAt: ilkUretim });
+      for (const o of eskiler) {
+        try { await deleteDoc(doc(db, "orders", o.id)); } catch (e) {}
+      }
+      degisti = true;
+    }
+    if (degisti) console.log("Aynı masa siparişleri birleştirildi.");
+  } catch (e) { console.warn("Sipariş birleştirme:", e.message); }
+  finally {
+    setTimeout(() => { siparisBirlestirmeKilit = false; }, 1200);
+  }
+}
+
 let bilinenSiparisler = new Set();
 let otoFis = false;
 let otoFisIzinli = false;   /* ilk sipariş listesi geldikten sonra açılır */
@@ -1974,6 +2043,7 @@ function dinleyicileriBaslat() {
   });
   onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc")), (snap) => {
     siparisler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    aktifSiparisleriBirlestir();
     siparisTablosuCiz();
     bildirimleriCiz();
     takvimCiz();
