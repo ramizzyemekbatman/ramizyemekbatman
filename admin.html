@@ -262,6 +262,7 @@
     <a href="index.html" style="color:#c9a227;text-decoration:none;font-size:14px;white-space:nowrap;">← Siteye Dön</a>
     <button onclick="ofisKilitle()" style="color:#f66;">🔒 Kilitle</button>
   </div>
+  <button id="oto-fis-btn" onclick="otoFisToggle()" title="Yeni siparişlerde fişi otomatik yazdır">🖨️ Oto Fiş: KAPALI</button>
   <button id="notif-btn" onclick="bildirimPanelAc()" style="position:relative;">    🔔 Bildirimler
     <span id="notif-badge" style="display:none;position:absolute;top:-7px;right:-7px;background:#a8322d;color:#fff;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:none;align-items:center;justify-content:center;padding:0 5px;">0</span>
   </button>
@@ -1402,6 +1403,28 @@ let seciliKampanyaUrunleri = [];
 let yuklenenUrunFoto = "";
 let yuklenenKampanyaGorsel = "";
 let bilinenSiparisler = new Set();
+let otoFis = false;
+let otoFisIzinli = false;   /* ilk sipariş listesi geldikten sonra açılır */
+
+try { otoFis = localStorage.getItem("ramiz_oto_fis") === "1"; } catch (e) {}
+
+function otoFisButonGuncelle() {
+  const b = document.getElementById("oto-fis-btn");
+  if (!b) return;
+  b.textContent = otoFis ? "🖨️ Oto Fiş: AÇIK" : "🖨️ Oto Fiş: KAPALI";
+  b.style.background = otoFis ? "#2a5040" : "#161616";
+  b.style.color = otoFis ? "#c6f0d8" : "#ccc";
+}
+window.otoFisToggle = function () {
+  otoFis = !otoFis;
+  try { localStorage.setItem("ramiz_oto_fis", otoFis ? "1" : "0"); } catch (e) {}
+  otoFisButonGuncelle();
+  alert(otoFis
+    ? "Otomatik fiş AÇIK.\n\nYeni gelen her sipariş için 80mm fiş otomatik yazdırılacak.\n\nNot: Chrome'u --kiosk-printing ile açarsan yazdırma penceresi çıkmaz."
+    : "Otomatik fiş KAPALI.");
+};
+document.addEventListener("DOMContentLoaded", otoFisButonGuncelle);
+setTimeout(otoFisButonGuncelle, 300);
 
 // ===== MÜŞTERİ PANELİ İLE UYUMLU ALANLAR =====
 // Müşteri paneli: name / price / category / photo / desc
@@ -1892,10 +1915,21 @@ function dinleyicileriBaslat() {
     bildirimleriCiz();
     takvimCiz();
     let yeni = false;
+    const yeniSiparisler = [];
     siparisler.forEach(s => {
-      if (!bilinenSiparisler.has(s.id) && s.durum === "beklemede") yeni = true;
+      if (!bilinenSiparisler.has(s.id)) {
+        if (s.durum === "beklemede") { yeni = true; yeniSiparisler.push(s); }
+      }
       bilinenSiparisler.add(s.id);
     });
+
+    if (otoFis && otoFisIzinli && yeniSiparisler.length) {
+      yeniSiparisler.forEach((s, i) => {
+        setTimeout(() => { try { fisYazdir(s.id, true); } catch (e) {} }, 900 + i * 1500);
+      });
+    }
+    otoFisIzinli = true;
+
     if (yeni) {
       const ses = document.getElementById("bildirim-ses");
       ses.volume = 1;               // son ses
@@ -3409,7 +3443,7 @@ window.siparisAlimToggle = async function () {
 };
 
 /* ===== FİŞ YAZDIR (80 mm termal) ===== */
-window.fisYazdir = function (id) {
+window.fisYazdir = function (id, sessiz) {
   const s = siparisler.find(x => x.id === id);
   if (!s) return;
 
@@ -3501,6 +3535,20 @@ window.fisYazdir = function (id) {
 
   <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 350); };<\/script>
 </body></html>`;
+
+  if (sessiz) {
+    /* görünmez iframe ile yazdır: popup engellenmez */
+    try {
+      const eski = document.getElementById("fisFrame");
+      if (eski) eski.remove();
+      const f = document.createElement("iframe");
+      f.id = "fisFrame";
+      f.style.cssText = "position:fixed;width:0;height:0;border:0;visibility:hidden;";
+      document.body.appendChild(f);
+      f.srcdoc = html;
+    } catch (e) { console.warn("oto fiş:", e.message); }
+    return;
+  }
 
   const w = window.open("", "_blank", "width=420,height=720");
   if (!w) { alert("Açılır pencere engellendi. Tarayıcıda bu siteye izin verin."); return; }
