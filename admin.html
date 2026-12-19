@@ -38,6 +38,8 @@
   table img{width:50px;height:50px;object-fit:cover;border-radius:6px}
   td button{background:#222;color:#fff;border:none;padding:6px 10px;border-radius:6px;margin:2px;cursor:pointer;font-size:12px}
   td button:hover{background:var(--altin);color:#000}
+  tr.urun-grup-baslik td{background:#111;color:var(--altin);font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:10px;border-top:2px solid #2a2a2a}
+  tr.urun-grup-baslik td span{color:#666;font-weight:600;letter-spacing:0;text-transform:none}
   .urun-secim{display:flex;flex-wrap:wrap;gap:8px}
   .urun-secim label{background:#0f0f0f;padding:6px 10px;border-radius:6px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px}
   .afis-kutu{margin:16px 0}
@@ -465,6 +467,40 @@
     </button>
   </div>
 </div>
+
+<!-- ARŞİV DÜZENLE MODAL -->
+<div id="ars-edit-modal" style="display:none;position:fixed;inset:0;z-index:99993;background:rgba(0,0,0,.88);align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#141414;border:1px solid #333;border-radius:16px;padding:20px;width:100%;max-width:420px;">
+    <h3 style="margin:0 0 12px;color:#c9a227;font-size:16px;">Siparişi Düzenle</h3>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <input id="ars-masa" placeholder="Masa no" style="background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;font-size:13px;" />
+      <input id="ars-salon" placeholder="Salon (Salon / Teras…)" style="background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;font-size:13px;" />
+      <input id="ars-toplam" type="number" step="0.01" placeholder="Toplam (₺)" style="background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;font-size:13px;" />
+      <select id="ars-odeme" style="background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;font-size:13px;">
+        <option value="nakit">Nakit</option>
+        <option value="kart">Kart</option>
+        <option value="yemek_karti">Yemek Kartı</option>
+      </select>
+      <input id="ars-not" placeholder="Not" style="background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;font-size:13px;" />
+    </div>
+    <div style="display:flex;gap:10px;margin-top:14px;">
+      <button onclick="arsEditKapat()" style="flex:1;background:#222;color:#fff;border:1px solid #444;padding:11px;border-radius:9px;cursor:pointer;font-family:inherit;font-weight:700;">İptal</button>
+      <button onclick="arsEditKaydet()" style="flex:1;background:#c9a227;color:#000;border:none;padding:11px;border-radius:9px;cursor:pointer;font-family:inherit;font-weight:900;">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- ARŞİV GÜN DETAY MODAL -->
+<div id="ars-detay-modal" style="display:none;position:fixed;inset:0;z-index:99992;background:rgba(0,0,0,.9);overflow:auto;padding:16px;align-items:flex-start;justify-content:center;">
+  <div style="background:#141414;border:1px solid #333;border-radius:16px;padding:18px;width:100%;max-width:640px;margin:5vh auto;">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+      <h3 style="margin:0;color:#f0dfae;font-size:16px;flex:1;">Gün Detayı</h3>
+      <button onclick="arsDetayKapat()" style="background:#222;color:#fff;border:1px solid #444;padding:8px 12px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;">Kapat</button>
+    </div>
+    <div id="ars-detay-icerik" style="max-height:70vh;overflow:auto;"></div>
+  </div>
+</div>
+
 <!-- SİPARİŞLER -->
 <div id="sec-siparis">
   <div id="sp-kilit" style="display:none;background:var(--kart);border:1px solid #333;border-radius:16px;padding:34px 22px;text-align:center;margin-bottom:18px;">
@@ -699,6 +735,8 @@
     <input id="ars-ara" placeholder="Masa no veya garson adı ara…" oninput="arsListeCiz()"
       style="flex:1 1 220px;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;font-size:13px;" />
     <span id="ars-ozet" style="color:#c9a227;font-size:13px;font-weight:700;"></span>
+    <button onclick="arsGunDetay()" style="background:#222;color:#fff;border:1px solid #444;padding:9px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;">📋 Gün Detayı</button>
+    <button onclick="arsGunSil()" style="background:#3a1a1a;color:#ff8a80;border:1px solid #5a2020;padding:9px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">🗑 Günü Sil</button>
   </div>
 
   <table>
@@ -2146,6 +2184,23 @@ function kategoriListesi() {
   return liste.sort((a, b) => a.sira - b.sira || a.ad.localeCompare(b.ad, 'tr'));
 }
 
+/* Ürünleri, Kategoriler sekmesindeki sıraya göre gruplar.
+   Kategorisi tanımsız/eski kayıtlar en sonda "Diğer" altında kalır. */
+function urunKategoriGruplari(liste) {
+  const katlar = kategoriListesi();
+  const gorulen = new Set();
+  const gruplar = [];
+  katlar.forEach(k => {
+    if (gorulen.has(k.kod)) return;
+    gorulen.add(k.kod);
+    const grupUrunleri = liste.filter(u => uKategori(u) === k.kod);
+    if (grupUrunleri.length) gruplar.push({ ad: k.ad, kod: k.kod, urunler: grupUrunleri });
+  });
+  const digerleri = liste.filter(u => !gorulen.has(uKategori(u)));
+  if (digerleri.length) gruplar.push({ ad: "Diğer", kod: "", urunler: digerleri });
+  return gruplar;
+}
+
 let duzenlenenKategoriId = null;
 
 document.getElementById("kategori-form").onsubmit = async (e) => {
@@ -2356,7 +2411,17 @@ function urunTablosuCiz() {
     return;
   }
 
-  tbody.innerHTML = liste.map(u => {
+  const gruplar = urunKategoriGruplari(liste);
+  gruplar.forEach(g => {
+    g.urunler.sort((a, b) =>
+      (Number(a.sira) || 0) - (Number(b.sira) || 0) ||
+      uAd(a).localeCompare(uAd(b), "tr"));
+  });
+
+  tbody.innerHTML = gruplar.map(g => `
+    <tr class="urun-grup-baslik">
+      <td colspan="7">${esc(g.ad)} <span>(${g.urunler.length})</span></td>
+    </tr>` + g.urunler.map(u => {
     const aktif = u.aktif !== false;
     const sec = urunSecili.has(u.id);
     return `<tr${aktif ? "" : ' style="opacity:.55;"'}>
@@ -2373,7 +2438,7 @@ function urunTablosuCiz() {
         <button onclick="urunSil('${u.id}')">Sil</button>
       </td>
     </tr>`;
-  }).join("");
+  }).join("")).join("");
 }
 
 /* Ürün kopyalama */
@@ -3727,12 +3792,15 @@ window.msAc = function () {
   }
 
   const list = urunleriMenuSirala(urunler.filter(u => u.aktif !== false));
+  const gruplar = urunKategoriGruplari(list);
   document.getElementById("ms-urunler").innerHTML = list.length
-    ? list.map(u => `
-      <button onclick="msEkle('${u.id}')"
-        style="display:flex;justify-content:space-between;gap:10px;width:100%;background:#111;border:1px solid #222;color:#f5f5f5;padding:9px 11px;border-radius:8px;margin:4px 0;cursor:pointer;font-family:inherit;font-size:13px;text-align:left;">
-        <span>${uAd(u)}</span><span style="color:#c9a227;font-weight:700;">${uFiyat(u)} ₺</span>
-      </button>`).join("")
+    ? gruplar.map(g => `
+      <div style="padding:9px 10px 4px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#c9a227;">${esc(g.ad)} <span style="color:#666;font-weight:600;letter-spacing:0;text-transform:none;">(${g.urunler.length})</span></div>
+      ${g.urunler.map(u => `
+        <button onclick="msEkle('${u.id}')"
+          style="display:flex;justify-content:space-between;gap:10px;width:100%;background:#111;border:1px solid #222;color:#f5f5f5;padding:9px 11px;border-radius:8px;margin:4px 0;cursor:pointer;font-family:inherit;font-size:13px;text-align:left;">
+          <span>${uAd(u)}</span><span style="color:#c9a227;font-weight:700;">${uFiyat(u)} ₺</span>
+        </button>`).join("")}`).join("")
     : `<div style="padding:10px;color:#888;font-size:13px;">Menüde ürün yok.</div>`;
 
   msCiz();
@@ -4760,11 +4828,131 @@ function arsListeCiz() {
       <td style="font-size:12px;color:#999;">${esc((s.personel && s.personel.ad) || "—")}</td>
       <td style="white-space:nowrap;">
         <button onclick="sdAc('${s.id}')">📋 Detay</button>
+        <button onclick="arsDuzenle('${s.id}')">✏️ Düzenle</button>
+        <button onclick="arsSil('${s.id}')" style="background:#3a1a1a;color:#ff8a80;">🗑 Sil</button>
         <button onclick="arsGeriGetir('${s.id}')">↩ Geri Getir</button>
       </td>
     </tr>`;
   }).join("");
 }
+
+
+/* ===== ARŞİV: düzenle / sil / gün detayı ===== */
+let arsDuzenlenen = null;
+
+window.arsDuzenle = async function (id) {
+  const s = siparisler.find(x => x.id === id);
+  if (!s) return;
+  if (!await sifreSor("Tamamlanan siparişi düzenleme")) return;
+
+  arsDuzenlenen = id;
+  document.getElementById("ars-masa").value = (s.masa && s.masa.no) || s.masaNo || "";
+  document.getElementById("ars-salon").value = (s.masa && s.masa.salon) || s.salon || "Salon";
+  document.getElementById("ars-toplam").value = Number(s.toplam != null ? s.toplam : s.total) || 0;
+  document.getElementById("ars-odeme").value = s.odeme || "nakit";
+  document.getElementById("ars-not").value = s.not || "";
+  document.getElementById("ars-edit-modal").style.display = "flex";
+};
+
+window.arsEditKapat = function () {
+  document.getElementById("ars-edit-modal").style.display = "none";
+  arsDuzenlenen = null;
+};
+
+window.arsEditKaydet = async function () {
+  const s = siparisler.find(x => x.id === arsDuzenlenen);
+  if (!s) { arsEditKapat(); return; }
+
+  const masaNo = Number(document.getElementById("ars-masa").value) || (s.masa && s.masa.no) || s.masaNo || 1;
+  const salon = (document.getElementById("ars-salon").value || "Salon").trim();
+  const toplam = Number(document.getElementById("ars-toplam").value) || 0;
+  const odeme = document.getElementById("ars-odeme").value || "nakit";
+  const not = (document.getElementById("ars-not").value || "").trim();
+
+  try {
+    await updateOrder(s.id, {
+      masa: { salon, no: masaNo },
+      toplam,
+      odeme,
+      not
+    });
+    arsEditKapat();
+    alert("Sipariş güncellendi.");
+  } catch (e) { alert("Güncellenemedi: " + e.message); }
+};
+
+window.arsSil = async function (id) {
+  const s = siparisler.find(x => x.id === id);
+  if (!s) return;
+  if (!await sifreSor("Tamamlanan siparişi silme")) return;
+  const masa = (s.masa && s.masa.no) || s.masaNo || "-";
+  if (!confirm(`Masa ${masa} siparişi KALICI olarak silinsin mi?`)) return;
+  try {
+    await updateOrder(id, { silindi: true });
+    await deleteDoc(doc(db, "orders", id));
+    alert("Sipariş silindi.");
+  } catch (e) { alert("Silinemedi: " + e.message); }
+};
+
+window.arsGunSil = async function () {
+  const y = arsTarih.getFullYear(), m = arsTarih.getMonth(), d = arsTarih.getDate();
+  const liste = arsGunListesi(y, m, d);
+  if (!liste.length) { alert("Bu günde silinecek sipariş yok."); return; }
+  if (!await sifreSor("Günün siparişlerini silme")) return;
+  if (!confirm(`${d}.${m + 1}.${y} tarihindeki ${liste.length} sipariş KALICI olarak silinsin mi?`)) return;
+
+  let basarili = 0;
+  for (const s of liste) {
+    try { await deleteDoc(doc(db, "orders", s.id)); basarili++; } catch (e) {}
+  }
+  alert(basarili + " sipariş silindi.");
+};
+
+window.arsGunDetay = function () {
+  const y = arsTarih.getFullYear(), m = arsTarih.getMonth(), d = arsTarih.getDate();
+  const liste = arsGunListesi(y, m, d).slice().sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
+  const kutu = document.getElementById("ars-detay-icerik");
+
+  if (!liste.length) {
+    kutu.innerHTML = `<div style="color:#888;padding:14px;">Bu günde tamamlanan sipariş yok.</div>`;
+  } else {
+    kutu.innerHTML = liste.map(s => {
+      const masaNo = (s.masa && s.masa.no) || s.masaNo || "-";
+      const salon = (s.masa && s.masa.salon) || "";
+      const tutar = Number(s.toplam != null ? s.toplam : s.total) || 0;
+      const urunler = (s.urunler || s.items || []);
+      const saat = s.createdAt ? new Date(Number(s.createdAt)).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "";
+      return `<div style="background:var(--kart);border-radius:12px;padding:12px 14px;margin-bottom:10px;">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <b style="color:#f0dfae;">${esc(salon)} Masa ${esc(masaNo)}</b>
+          <span style="font-size:11px;color:#888;">${saat}</span>
+          <span style="color:#ff8a80;font-weight:800;margin-left:auto;">${tutar.toLocaleString("tr-TR")} ₺</span>
+        </div>
+        <div style="margin-top:8px;">
+          ${urunler.map(u => {
+            const iptal = u.durum === "iptal" || u.durum === "vazgecti";
+            const adet = Number(u.adet) || 1;
+            const f = (Number(u.fiyat) || 0) * adet;
+            return `<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:2px 0;${iptal ? "opacity:.6;" : ""}">
+              <span style="${iptal ? "text-decoration:line-through;color:#e66;" : "color:#ccc;"}">${esc(u.ad || u.name || "")} ×${adet}${iptal ? " (İPTAL)" : ""}</span>
+              <b style="color:#c9a227;">${f.toLocaleString("tr-TR")} ₺</b>
+            </div>`;
+          }).join("")}
+        </div>
+        <div style="margin-top:6px;font-size:11.5px;color:#888;">
+          ${ODEME_ADI[s.odeme] || "—"} · ${esc((s.personel && s.personel.ad) || "—")}${s.not ? " · 📝 " + esc(s.not) : ""}
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  document.getElementById("ars-detail-modal") ? null : null;
+  document.getElementById("ars-detay-modal").style.display = "flex";
+};
+
+window.arsDetayKapat = function () {
+  document.getElementById("ars-detay-modal").style.display = "none";
+};
 
 window.arsGeriGetir = async function (id) {
   const s = siparisler.find(x => x.id === id);
