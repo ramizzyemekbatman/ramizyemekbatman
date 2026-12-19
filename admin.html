@@ -334,6 +334,11 @@
     <input id="kp-baslik" placeholder="Kampanya başlığı (ör: Ramiz Menü)" required />
     <textarea id="kp-aciklama" placeholder="Açıklama (opsiyonel)" rows="2"></textarea>
     <input id="kp-fiyat" type="number" placeholder="Kampanya toplam fiyatı (₺)" required />
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 8px;">
+      <button type="button" onclick="kpTumunuSec(true)" style="background:#2a5040;color:#c6f0d8;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">☑ Tüm menüyü seç</button>
+      <button type="button" onclick="kpTumunuSec(false)" style="background:#222;color:#fff;border:1px solid #444;padding:9px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">Temizle</button>
+      <span id="kp-secim-sayi" style="font-size:12px;color:#c9a227;font-weight:700;"></span>
+    </div>
     <div class="urun-secim" id="kp-urun-secim"></div>
     <label style="display:flex;align-items:center;gap:9px;font-size:13px;color:#f0dfae;cursor:pointer;margin:2px 0;">
       <input type="checkbox" id="kp-personel" style="width:16px;height:16px;accent-color:#c9a227;" />
@@ -2489,6 +2494,15 @@ function urunleriMenuSirala(liste) {
     uAd(a).localeCompare(uAd(b), "tr"));
 }
 
+window.kpTumunuSec = function (sec) {
+  if (sec) {
+    seciliKampanyaUrunleri = urunler.filter(u => u.aktif !== false).map(u => u.id);
+  } else {
+    seciliKampanyaUrunleri = [];
+  }
+  kampanyaUrunSecimCiz();
+};
+
 function kampanyaUrunSecimCiz() {
   const sec = document.getElementById("kp-urun-secim");
   if (!sec) return;
@@ -2522,11 +2536,16 @@ function kampanyaUrunSecimCiz() {
         </label>`).join("")}
     `).join("");
 
+  const sayiEl = document.getElementById("kp-secim-sayi");
+  if (sayiEl) sayiEl.textContent = seciliKampanyaUrunleri.length + " ürün seçili";
+
   sec.querySelectorAll("[data-kp-urun]").forEach(cb => {
     cb.onchange = () => {
       const id = cb.dataset.kpUrun;
       if (seciliKampanyaUrunleri.includes(id)) seciliKampanyaUrunleri = seciliKampanyaUrunleri.filter(x => x !== id);
       else seciliKampanyaUrunleri.push(id);
+      const sayiEl = document.getElementById("kp-secim-sayi");
+      if (sayiEl) sayiEl.textContent = seciliKampanyaUrunleri.length + " ürün seçili";
       afisGuncelle();
     };
   });
