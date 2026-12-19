@@ -4,6 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Satış Raporu — RAMİZ KÖFTE</title>
+<link rel="manifest" href="manifest-rapor.json">
+<meta name="theme-color" content="#0b0b0b">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
@@ -64,6 +66,7 @@
     <h1>SATIŞ RAPORU <span>RAMİZ KÖFTE</span></h1>
     <div class="sag">
       <span style="font-size:11px;color:#666;" id="guncelleme"></span>
+      <button id="kurulumBtn" onclick="raporYukle()" style="display:none;background:#222;color:#f5f5f5;border:1px solid #444;padding:8px 12px;border-radius:9px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;">📲 Yükle</button>
       <a href="admin.html" style="color:#c9a227;text-decoration:none;font-size:13px;font-weight:700;white-space:nowrap;">← Panele Dön</a>
       <button id="cikisBtn">Çıkış</button>
     </div>
