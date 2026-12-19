@@ -337,6 +337,8 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 8px;">
       <button type="button" onclick="kpTumunuSec(true)" style="background:#2a5040;color:#c6f0d8;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">☑ Tüm menüyü seç</button>
       <button type="button" onclick="kpTumunuSec(false)" style="background:#222;color:#fff;border:1px solid #444;padding:9px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">Temizle</button>
+      <input id="kp-urun-ara" placeholder="Ürün ara (çorba…)" oninput="kampanyaUrunSecimCiz()"
+        style="flex:1 1 160px;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:8px 10px;border-radius:8px;font-family:inherit;font-size:12.5px;" />
       <span id="kp-secim-sayi" style="font-size:12px;color:#c9a227;font-weight:700;"></span>
     </div>
     <div class="urun-secim" id="kp-urun-secim"></div>
@@ -2068,6 +2070,7 @@ function dinleyicileriBaslat() {
     kategoriler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     kategoriSelectDoldur();
     kategoriTablosuCiz();
+    kampanyaUrunSecimCiz();
   });
   onSnapshot(collection(db, "kampanyalar"), (snap) => {
     kampanyalar = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -2507,17 +2510,19 @@ function kampanyaUrunSecimCiz() {
   const sec = document.getElementById("kp-urun-secim");
   if (!sec) return;
 
+  const ara = (document.getElementById("kp-urun-ara")?.value || "").trim().toLowerCase();
+  const filtreli = urunler.filter(u => u.aktif !== false && (!ara || uAd(u).toLowerCase().includes(ara)));
+
   const katlar = kategoriListesi();
   const gruplar = katlar
     .map(k => ({
       ad: k.ad,
-      urunler: urunleriMenuSirala(urunler.filter(u =>
-        (u.category || u.kategoriId) === k.kod && u.aktif !== false))
+      urunler: urunleriMenuSirala(filtreli.filter(u => (u.category || u.kategoriId) === k.kod))
     }))
     .filter(g => g.urunler.length);
 
-  const digerleri = urunleriMenuSirala(urunler.filter(u =>
-    u.aktif !== false && !katlar.some(k => k.kod === (u.category || u.kategoriId))));
+  const digerleri = urunleriMenuSirala(filtreli.filter(u =>
+    !katlar.some(k => k.kod === (u.category || u.kategoriId))));
   if (digerleri.length) gruplar.push({ ad: "Diğer", urunler: digerleri });
 
   if (!gruplar.length) {
