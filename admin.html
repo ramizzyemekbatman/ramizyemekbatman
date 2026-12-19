@@ -263,6 +263,7 @@
     <button onclick="ofisKilitle()" style="color:#f66;">🔒 Kilitle</button>
   </div>
   <button id="oto-fis-btn" onclick="otoFisToggle()" title="Yeni siparişlerde fişi otomatik yazdır">🖨️ Oto Fiş: KAPALI</button>
+  <button id="oto-fis-test" onclick="otoFisTest()" title="Son siparişin fişini hemen yazdır">🧪 Test Fiş</button>
   <button id="notif-btn" onclick="bildirimPanelAc()" style="position:relative;">    🔔 Bildirimler
     <span id="notif-badge" style="display:none;position:absolute;top:-7px;right:-7px;background:#a8322d;color:#fff;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:none;align-items:center;justify-content:center;padding:0 5px;">0</span>
   </button>
@@ -1415,6 +1416,14 @@ function otoFisButonGuncelle() {
   b.style.background = otoFis ? "#2a5040" : "#161616";
   b.style.color = otoFis ? "#c6f0d8" : "#ccc";
 }
+window.otoFisTest = function () {
+  if (!siparisler.length) { alert("Henüz sipariş yok."); return; }
+  const son = siparisler.slice().sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))[0];
+  fisYazdir(son.id, true);
+  const b = document.getElementById("oto-fis-btn");
+  if (b) b.title = "Son test: " + new Date().toLocaleTimeString("tr-TR");
+};
+
 window.otoFisToggle = function () {
   otoFis = !otoFis;
   try { localStorage.setItem("ramiz_oto_fis", otoFis ? "1" : "0"); } catch (e) {}
@@ -1925,8 +1934,17 @@ function dinleyicileriBaslat() {
 
     if (otoFis && otoFisIzinli && yeniSiparisler.length) {
       yeniSiparisler.forEach((s, i) => {
-        setTimeout(() => { try { fisYazdir(s.id, true); } catch (e) {} }, 900 + i * 1500);
+        setTimeout(() => {
+          try {
+            fisYazdir(s.id, true);
+            console.log("Oto fiş yazdırıldı:", s.id, new Date().toLocaleTimeString("tr-TR"));
+            const b = document.getElementById("oto-fis-btn");
+            if (b) b.title = "Son fiş: " + new Date().toLocaleTimeString("tr-TR");
+          } catch (e) { console.warn("Oto fiş hatası:", e); }
+        }, 900 + i * 1500);
       });
+    } else if (yeniSiparisler.length) {
+      console.log("Yeni sipariş var ama oto fiş kapalı:", otoFis, "| izinli:", otoFisIzinli);
     }
     otoFisIzinli = true;
 
