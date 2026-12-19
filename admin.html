@@ -721,6 +721,8 @@
     Takvimden gün seç, incele; istediğini <b>↩ Geri Getir</b> ile tekrar aktif siparişlere al.
   </p>
 
+  <div id="ars-toplam-kart" style="display:flex;gap:12px;flex-wrap:wrap;margin:0 0 14px;"></div>
+
   <div style="background:#ffffff;border-radius:14px;padding:14px;max-width:420px;margin:0 0 16px;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
       <button onclick="arsAyDegistir(-1)" style="background:#f0ece4;color:#14110d;border:1px solid #ddd6c8;border-radius:8px;padding:6px 14px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:800;">‹</button>
@@ -4809,6 +4811,17 @@ function arsListeCiz() {
   const toplam = liste.reduce((t, s) => t + (Number(s.toplam != null ? s.toplam : s.total) || 0), 0);
   const ozet = document.getElementById("ars-ozet");
   if (ozet) ozet.textContent = liste.length + " sipariş · " + toplam.toLocaleString("tr-TR") + " ₺";
+
+  /* Kümülatif tamamlanan toplam */
+  const tamamlananlar = siparisler.filter(x => (x.durum || "beklemede") === "tamamlandi");
+  const genelToplam = tamamlananlar.reduce((t, x) => t + (Number(x.toplam != null ? x.toplam : x.total) || 0), 0);
+  const kart = document.getElementById("ars-toplam-kart");
+  if (kart) {
+    kart.innerHTML = `
+      <div class="ozet-kutu"><span>SEÇİLİ GÜN</span><b>${toplam.toLocaleString("tr-TR")} ₺</b></div>
+      <div class="ozet-kutu"><span>TAMAMLANAN (BUGÜNE KADAR)</span><b style="color:#9fe0b8;">${genelToplam.toLocaleString("tr-TR")} ₺</b></div>
+      <div class="ozet-kutu"><span>TOPLAM SİPARİŞ</span><b>${tamamlananlar.length}</b></div>`;
+  }
 
   if (!liste.length) {
     tbody.innerHTML = `<tr><td colspan="6" style="color:#888;">Bu günde tamamlanan sipariş yok.</td></tr>`;
