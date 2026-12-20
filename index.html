@@ -371,7 +371,8 @@ function kampanyaCiz() {
       <div class="kampanya-metin">
         <div class="kampanya-etiket">${k.etiket || "Kampanya"}</div>
         <h3>${k.baslik || "Kampanya"}</h3>
-        <p>${k.aciklama || adlar || ""}</p>
+        ${k.aciklama ? `<p>${k.aciklama}</p>` : ""}
+        ${adlar ? `<div style="font-size:11.5px;color:#b8a877;line-height:1.5;margin:4px 0 8px;text-align:left;"><b style="color:#c9a227;">İçindekiler:</b> ${adlar}</div>` : ""}
         <span class="kampanya-fiyat">${k.fiyat || 0}<small>₺</small></span>
         <button class="kampanya-sepet" data-kamp="${k.id}">Sepete Ekle</button>
       </div>
@@ -452,7 +453,8 @@ function posterGoster(k) {
       <div class="poster-alt">
         <div class="poster-etiket">${k.etiket || "Günün Kampanyası"}</div>
         <h2 class="poster-baslik">${k.baslik || "Kampanya"}</h2>
-        <p class="poster-aciklama">${k.aciklama || urunAdlari || ""}</p>
+        <p class="poster-aciklama">${k.aciklama || ""}</p>
+        <div class="poster-urunler" style="font-size:10.5px;color:#d9c9a0;line-height:1.55;margin:0 auto 10px;max-width:300px;">${urunAdlari}</div>
         <div class="poster-fiyat-satir">
           <em></em>
           <div class="poster-fiyat">${k.fiyat || 0}<small>₺</small></div>
