@@ -2084,7 +2084,8 @@ function dinleyicileriBaslat() {
   onSnapshot(collection(db, "users"), (snap) => {
     const hepsi = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     personeller = hepsi
-      .filter(u => u.tip === "musteri" || u.tip === "personel" || (!u.tip && u.kod))
+      .filter(u => u.tip === "musteri" || u.tip === "personel" ||
+        (u.tip == null && u.kod && !String(u.id).startsWith("_")))
       .sort((a, b) => String(a.ad || a.isim || a.name || "").localeCompare(String(b.ad || b.isim || b.name || ""), "tr"));
     hrPersonelCiz();
     personelCiz();
@@ -3696,6 +3697,8 @@ window.personelSil = async function (id) {
     try { await deleteDoc(doc(db, "puanlar", p.kod)); } catch (e) {}
   }
 
+  const silinenIdler = new Set(hedefler.map(h => h.id));
+  personeller = personeller.filter(x => !silinenIdler.has(x.id));
   await siralamaGuncelle();
   personelCiz();
 
