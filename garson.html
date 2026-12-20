@@ -554,8 +554,9 @@ function ciz() {
       const ad = esc(u.ad || u.name || "");
       const adet = Number(u.adet) || 1;
       const fiyat = (Number(u.fiyat) || 0) * adet;
+      const altlar = (u.kampanyaUrunleri || u.urunler || []).map(x => x.ad || x.name).filter(Boolean);
       return `<div class="urun" style="${iptal ? "opacity:.55;" : ""}">
-        <span style="${iptal ? "text-decoration:line-through;color:#e66;" : ""}">${ad}${adet > 1 ? " × " + adet : ""}${iptal ? " (İPTAL)" : ""}</span>
+        <span style="${iptal ? "text-decoration:line-through;color:#e66;" : ""}">${ad}${adet > 1 ? " × " + adet : ""}${iptal ? " (İPTAL)" : ""}${altlar.length ? `<div style="font-size:10.5px;color:#999;line-height:1.4;">${altlar.map(a => "  – " + a).join("<br>")}</div>` : ""}</span>
         <b style="${iptal ? "text-decoration:line-through;color:#e66;" : ""}">${fiyat.toLocaleString("tr-TR")} ₺</b>
       </div>`;
     }).join("");
