@@ -3653,7 +3653,18 @@ window.personelKullan = async function (id) {
   if (!confirm(`${p.ad} adlı personelin ${puan} puanı sıfırlansın mı?`)) return;
   try {
     await updateDoc(doc(db, "users", id), { kayitlar: [], sonKullanim: Date.now() });
-    await puanAynala({ ...p, kayitlar: [] });
+    p.kayitlar = [];
+    if (p.kod) {
+      await setDoc(doc(db, "puanlar", p.kod), {
+        ad: p.ad || "",
+        yer: p.yer || p.bolum || "",
+        puan: 0,
+        gecmis: [],
+        guncelleme: Date.now()
+      });
+    }
+    await siralamaGuncelle();
+    personelCiz();
     alert("Puan kullanıldı ve sıfırlandı.");
   } catch (err) {
     alert("İşlem yapılamadı: " + err.message);
