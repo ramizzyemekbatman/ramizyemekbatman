@@ -2038,6 +2038,7 @@ window.sekmeAc = function(s) {
     if (btn) btn.classList.toggle("aktif", x === s);
   });
   if (s === "takvim") takvimCiz();
+  if (s === "personel") personelCiz();
   if (s === "siparis") siparisKilitGuncelle();
   if (s === "gecmis") gcCiz();
   if (s === "tema") { temaYukle(); vapidYukle(); }
@@ -2083,9 +2084,10 @@ function dinleyicileriBaslat() {
   onSnapshot(collection(db, "users"), (snap) => {
     const hepsi = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     personeller = hepsi
-      .filter(u => u.tip === "musteri" || u.tip === "personel")
-      .sort((a, b) => String(a.ad || "").localeCompare(String(b.ad || ""), "tr"));
+      .filter(u => u.tip === "musteri" || u.tip === "personel" || (!u.tip && u.kod))
+      .sort((a, b) => String(a.ad || a.isim || a.name || "").localeCompare(String(b.ad || b.isim || b.name || ""), "tr"));
     hrPersonelCiz();
+    personelCiz();
     garsonlar = hepsi
       .filter(u => u.tip === "garson")
       .sort((a, b) => String(a.ad || "").localeCompare(String(b.ad || ""), "tr"));
@@ -3079,7 +3081,8 @@ function siparisTablosuCiz() {
   tbody.innerHTML = kaynak.map(s => {
     const urunAdlari = (s.urunler || s.items || []).map(u => {
       const altlar = (u.kampanyaUrunleri || u.urunler || []).map(x => x.ad || x.name).filter(Boolean);
-      return `• ${esc(u.ad || u.name)} x${u.adet || u.qty || 1}` +
+      const iptalMi = u.durum === "iptal" || u.durum === "vazgecti";
+      return `<span style="${iptalMi ? "text-decoration:line-through;color:#e66;opacity:.75;" : ""}">• ${esc(u.ad || u.name)} x${u.adet || u.qty || 1}${iptalMi ? " (İPTAL)" : ""}</span>` +
         (altlar.length ? `<div style="font-size:11px;color:#999;margin-left:12px;line-height:1.4;">${altlar.map(a => "– " + esc(a)).join("<br>")}</div>` : "");
     }).join("<br>");
     const tarih = s.createdAt ? new Date(s.createdAt).toLocaleString('tr-TR') : (s.tarih ? new Date(s.tarih).toLocaleString('tr-TR') : '-');
@@ -3564,7 +3567,7 @@ function personelCiz() {
     return String(p.ad || "").toLowerCase().includes(ara) || yer.includes(ara);
   });
   if (!liste.length) {
-    tbody.innerHTML = `<tr><td colspan="4" style="color:#888;">${personeller.length ? "Aramanıza uygun kayıt yok." : "Henüz müşteri yok. Yukarıdan ekleyin."}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="color:#888;">${personeller.length ? "Aramanıza uygun kayıt yok." : "Henüz müşteri yok. Yukarıdan ekleyin."}</td></tr>`;
     return;
   }
   tbody.innerHTML = liste.map(p => {
@@ -3573,7 +3576,7 @@ function personelCiz() {
     const ilgili = siparisler.filter(s => s.puanKayit && s.puanKayit.musteriId === p.id);
     const ilgiliTutar = ilgili.reduce((t, s) => t + (Number(s.puanKayit.tutar) || 0), 0);
     return `<tr>
-      <td>${p.ad}</td>
+      <td>${esc(p.ad || p.isim || p.name || "(isimsiz)")}</td>
       <td>${p.yer || p.bolum || "-"}</td>
       <td>${p.kod
         ? `<code style="background:#0f0f0f;border:1px solid #333;border-radius:6px;padding:4px 8px;color:#c9a227;font-size:13px;letter-spacing:1px;">${p.kod}</code>`
@@ -3613,6 +3616,8 @@ document.getElementById("personel-form").onsubmit = async (e) => {
       kayitlar: [],
       createdAt: Date.now()
     });
+    await puanAynala({ ad, yer, kod, kayitlar: [] });
+    personelCiz();
     document.getElementById("p-ad").value = "";
     document.getElementById("p-yer").value = "";
     alert(`Müşteri eklendi.\nKod: ${kod}\n(Müşteri bu kodla puanını görebilir.)`);
