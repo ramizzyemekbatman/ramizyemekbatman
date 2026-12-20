@@ -3674,14 +3674,33 @@ window.personelKullan = async function (id) {
 window.personelSil = async function (id) {
   const p = personeller.find(x => x.id === id);
   if (!p) return;
-  if (!await sifreSor(`${p.ad} adlı personeli silme`)) return;
-  if (!confirm(`${p.ad} tamamen silinsin mi?`)) return;
-  try {
-    if (p.kod) { try { await deleteDoc(doc(db, "puanlar", p.kod)); } catch (e) {} }
-    await deleteDoc(doc(db, "users", id));
-  } catch (err) {
-    alert("Silinemedi: " + err.message);
+  if (!await sifreSor(`${p.ad || "Müşteri"} adlı müşteriyi silme`)) return;
+
+  /* aynı koda sahip tüm kopya kayıtları bul */
+  const hedefler = personeller.filter(x => x.id === id || (p.kod && x.kod && x.kod === p.kod));
+  if (!confirm(`${p.ad || "Müşteri"} ve puanları tamamen silinsin mi?`)) return;
+
+  let hata = null;
+  for (const h of hedefler) {
+    if (h.kod) {
+      try { await deleteDoc(doc(db, "puanlar", h.kod)); } catch (e) { hata = e; }
+    }
+    if (h.id !== id) {
+      /* kopya puan kayıtları da varsa sil */
+    }
+    try { await deleteDoc(doc(db, "users", h.id)); } catch (e) { hata = e; }
   }
+
+  /* puanlı müşteri kaydı kod altında kalmışsa yine de sil */
+  if (p.kod) {
+    try { await deleteDoc(doc(db, "puanlar", p.kod)); } catch (e) {}
+  }
+
+  await siralamaGuncelle();
+  personelCiz();
+
+  if (hata) alert("Bazı kayıtlar silinemedi: " + hata.message);
+  else alert("Müşteri ve puanları silindi.");
 };
 
 /* ===== SİPARİŞ ALIMI AÇ / KAPA ===== */
