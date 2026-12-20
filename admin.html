@@ -3077,7 +3077,11 @@ function siparisTablosuCiz() {
     : aktifler;
 
   tbody.innerHTML = kaynak.map(s => {
-    const urunAdlari = (s.urunler || s.items || []).map(u => `• ${esc(u.ad || u.name)} x${u.adet || u.qty || 1}`).join("<br>");
+    const urunAdlari = (s.urunler || s.items || []).map(u => {
+      const altlar = (u.kampanyaUrunleri || u.urunler || []).map(x => x.ad || x.name).filter(Boolean);
+      return `• ${esc(u.ad || u.name)} x${u.adet || u.qty || 1}` +
+        (altlar.length ? `<div style="font-size:11px;color:#999;margin-left:12px;line-height:1.4;">${altlar.map(a => "– " + esc(a)).join("<br>")}</div>` : "");
+    }).join("<br>");
     const tarih = s.createdAt ? new Date(s.createdAt).toLocaleString('tr-TR') : (s.tarih ? new Date(s.tarih).toLocaleString('tr-TR') : '-');
     const durum = s.durum || "beklemede";
     const onayBekliyor = durum === "onay_bekliyor";
@@ -3715,7 +3719,8 @@ window.fisYazdir = function (id, sessiz) {
     const ad = u.ad || u.name || "";
     const adet = Number(u.adet || u.qty) || 1;
     const birim = Number(u.fiyat != null ? u.fiyat : u.price) || 0;
-    return { ad, adet, birim, toplam: birim * adet };
+    const alt = (u.kampanyaUrunleri || u.urunler || []).map(x => x.ad || x.name).filter(Boolean);
+    return { ad, adet, birim, toplam: birim * adet, alt };
   });
 
   const toplam = Number(s.toplam != null ? s.toplam : s.total) || 0;
@@ -3726,7 +3731,7 @@ window.fisYazdir = function (id, sessiz) {
     <div class="sat">
       <div class="ad">${esc(u.ad)}</div>
       <div class="hesap"><span>${u.adet} x ${para(u.birim)}</span><span>${para(u.toplam)}</span></div>
-    </div>`).join("");
+    </div>${(u.alt && u.alt.length) ? `<div style="font-size:10px;padding-left:8px;margin-top:-1px;line-height:1.45;">${u.alt.map(a => "• " + esc(a)).join("<br>")}</div>` : ""}`).join("");
 
   const bolumHtml = bolumler.length
     ? `<div class="cizgi"></div>
