@@ -1469,7 +1469,11 @@ window.alarmCalUzun = function (saniye) {
     ses.play().catch(() => {});
     const bitis = Date.now() + (Number(saniye) || 12) * 1000;
     alarmTimer = setInterval(() => {
-      if (Date.now() > bitis) { clearInterval(alarmTimer); alarmTimer = null; return; }
+      if (Date.now() > bitis) {
+        clearInterval(alarmTimer); alarmTimer = null;
+        try { ses.pause(); ses.currentTime = 0; } catch (e) {}
+        return;
+      }
       ses.currentTime = 0;
       ses.play().catch(() => {});
     }, 1300);
@@ -2122,12 +2126,14 @@ function dinleyicileriBaslat() {
     const yeniSiparisler = [];
     siparisler.forEach(s => {
       if (!bilinenSiparisler.has(s.id)) {
-        if (s.durum === "beklemede") { yeni = true; yeniSiparisler.push(s); }
+        const taze = s.createdAt && (Date.now() - Number(s.createdAt)) < 30000;
+        if (s.durum === "beklemede" && taze) { yeni = true; yeniSiparisler.push(s); }
       }
       bilinenSiparisler.add(s.id);
     });
 
     const ilkSnapshot = !otoFisIzinli;
+    if (ilkSnapshot) { try { alarmDurdur(); } catch (e) {} }
 
     if (otoFis && otoFisIzinli && yeniSiparisler.length) {
       yeniSiparisler.forEach((s, i) => {
@@ -6148,7 +6154,10 @@ function cagriSesi() {
   if (cagrilar.length > sonCagriSayi) {
     try {
       const ses = document.getElementById("bildirim-ses");
-      if (ses) { ses.volume = 1; ses.currentTime = 0; ses.play().catch(() => {}); }
+      if (ses) {
+        ses.volume = 1; ses.currentTime = 0; ses.play().catch(() => {});
+        setTimeout(function () { try { ses.pause(); ses.currentTime = 0; } catch (e) {} }, 1200);
+      }
     } catch (e) {}
   }
   sonCagriSayi = cagrilar.length;
