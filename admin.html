@@ -1457,6 +1457,7 @@ let yuklenenUrunFoto = "";
 let yuklenenKampanyaGorsel = "";
 let fisBekleyen = new Map();
 let alarmTimer = null;
+let alarmSiparisIdleri = new Set();
 
 window.alarmCalUzun = function (saniye) {
   try {
@@ -1479,7 +1480,7 @@ window.alarmDurdur = function () {
   try {
     if (alarmTimer) { clearInterval(alarmTimer); alarmTimer = null; }
     const ses = document.getElementById("bildirim-ses");
-    if (ses) { try { ses.pause(); ses.currentTime = 0; } catch (e) {} }
+    if (ses) { try { ses.pause(); ses.currentTime = 0; ses.loop = false; } catch (e) {} }
   } catch (e) {}
 };
 
@@ -2107,6 +2108,13 @@ function dinleyicileriBaslat() {
   onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc")), (snap) => {
     siparisler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     aktifSiparisleriBirlestir();
+
+    /* Alarm sadece ilgili sipariş hâlâ BEKLEMEDE iken çalar */
+    if (alarmSiparisIdleri.size) {
+      const halaBekleyen = siparisler.some(x => alarmSiparisIdleri.has(x.id) && (x.durum || "beklemede") === "beklemede");
+      if (!halaBekleyen) { alarmDurdur(); alarmSiparisIdleri.clear(); }
+    }
+
     siparisTablosuCiz();
     bildirimleriCiz();
     takvimCiz();
@@ -2138,6 +2146,7 @@ function dinleyicileriBaslat() {
     otoFisIzinli = true;
 
     if (yeni && !ilkSnapshot) {
+      alarmSiparisIdleri = new Set(yeniSiparisler.map(s => s.id));
       alarmCalUzun(12);   /* sadece GERÇEKTEN yeni siparişte 12 sn uyarı */
       setTimeout(function () {
         yeniSiparisler.forEach(function (s) { fisBekleyenEkle(s.id); });
@@ -6127,7 +6136,7 @@ function cagriBaslat() {
     const simdi = hepsiCagri.filter(c => (c.durum || "bekliyor") === "bekliyor");
     const oncekiIdler = new Set(cagrilar.map(c => c.id));
     cagrilar = simdi.sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
-    const gercektenYeni = cagrilar.some(c => !oncekiIdler.has(c.id));
+    const gercektenYeni = cagrilar.some(c => !oncekiIdler.has(c.id) && (Date.now() - (Number(c.createdAt) || 0)) < 20000);
     const ilkCagriYukleme = oncekiIdler.size === 0 && sonCagriSayi === 0;
     cagriBannerCiz();
     if (gercektenYeni && !ilkCagriYukleme) cagriSesi();
