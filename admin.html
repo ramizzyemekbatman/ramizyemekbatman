@@ -2119,6 +2119,8 @@ function dinleyicileriBaslat() {
       bilinenSiparisler.add(s.id);
     });
 
+    const ilkSnapshot = !otoFisIzinli;
+
     if (otoFis && otoFisIzinli && yeniSiparisler.length) {
       yeniSiparisler.forEach((s, i) => {
         setTimeout(() => {
@@ -2135,8 +2137,8 @@ function dinleyicileriBaslat() {
     }
     otoFisIzinli = true;
 
-    if (yeni) {
-      alarmCalUzun(12);   /* 12 saniye aralıksız uyarı sesi */
+    if (yeni && !ilkSnapshot) {
+      alarmCalUzun(12);   /* sadece GERÇEKTEN yeni siparişte 12 sn uyarı */
       setTimeout(function () {
         yeniSiparisler.forEach(function (s) { fisBekleyenEkle(s.id); });
       }, 12000);          /* ses bittikten sonra fiş seçeneği çıkar */
@@ -6121,11 +6123,14 @@ function cagriBaslat() {
   cagriDinleyiciBasladi = true;
 
   onSnapshot(collection(db, "cagrilar"), (snap) => {
-    cagrilar = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-      .filter(c => (c.durum || "bekliyor") === "bekliyor")
-      .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
+    const hepsiCagri = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const simdi = hepsiCagri.filter(c => (c.durum || "bekliyor") === "bekliyor");
+    const oncekiIdler = new Set(cagrilar.map(c => c.id));
+    cagrilar = simdi.sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
+    const gercektenYeni = cagrilar.some(c => !oncekiIdler.has(c.id));
+    const ilkCagriYukleme = oncekiIdler.size === 0 && sonCagriSayi === 0;
     cagriBannerCiz();
-    if (cagrilar.length) cagriSesi();
+    if (gercektenYeni && !ilkCagriYukleme) cagriSesi();
   }, (e) => console.warn("Çağrılar okunamadı:", e.message));
 }
 
