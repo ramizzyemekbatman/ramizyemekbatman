@@ -1475,6 +1475,14 @@ window.alarmCalUzun = function (saniye) {
   } catch (e) {}
 };
 
+window.alarmDurdur = function () {
+  try {
+    if (alarmTimer) { clearInterval(alarmTimer); alarmTimer = null; }
+    const ses = document.getElementById("bildirim-ses");
+    if (ses) { try { ses.pause(); ses.currentTime = 0; } catch (e) {} }
+  } catch (e) {}
+};
+
 window.fisBekleyenEkle = function (id) {
   const sn = siparisler.find(x => x.id === id);
   if (!sn) return;
@@ -3318,6 +3326,7 @@ window.siparisDurum = async function(id, durum) {
     if (!ok) return;
   }
   await updateOrder(id, { durum });
+  alarmDurdur();
   if (durum === "hazirlaniyor") fisBekleyenEkle(id);   /* hazırlanıyor → fiş yazdır seçeneği */
 };
 
@@ -3372,6 +3381,7 @@ window.tamamlaOdeme = async function (tip) {
   const id = tamamlaId;
   try {
     await updateOrder(id, { durum: "tamamlandi", odeme: tip });
+    alarmDurdur();
     document.getElementById("tm-modal").style.display = "none";
     tamamlaId = null;
   } catch (e) {
@@ -7888,17 +7898,7 @@ window.bildirimPanelKapat = function () {
   document.getElementById("notif-panel").style.display = "none";
 };
 
-/* Bekleyen sipariş varken 60 saniyede bir hatırlatma sesi */
-setInterval(function () {
-  const panel = document.getElementById("admin-icerik");
-  if (!panel || panel.style.display === "none") return;
-  const bekleyen = siparisler.filter(s => (s.durum || "beklemede") === "beklemede");
-  if (!bekleyen.length) return;
-  if (Date.now() - sonHatirlatma < 60000) return;
-  sonHatirlatma = Date.now();
-  const ses = document.getElementById("bildirim-ses");
-  if (ses) { ses.volume = 1; ses.currentTime = 0; ses.play().catch(() => {}); }
-}, 15000);
+/* Hatırlatma sesi kaldırıldı — sadece yeni siparişte çalar */
 
 </script>
 
