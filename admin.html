@@ -8462,6 +8462,8 @@ window.phCiz = function () {
     const kalan = hedef - aldigi;
     const kalanRenk = kalan < 0 ? "#b04a3a" : "#2f6b45";
     const giris = hrTarihISO(g.tarih) || (g.tarih || "");
+    const tumKayitlar = hrAvanslar.filter(a => g.ids.includes(a.personelId))
+      .sort((a, b) => String(b.tarih).localeCompare(String(a.tarih)));
 
     return `<div style="background:#fffdf7;border:1px solid #e6dcc6;border-radius:14px;padding:14px 16px;margin-bottom:12px;color:#1e1a12;">
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
@@ -8488,6 +8490,19 @@ window.phCiz = function () {
           </div>`;
         }).join("")}
       </div>` : `<div style="margin-top:8px;font-size:11.5px;color:#9a8f78;">Bu ay için avans kaydı yok.</div>`}
+      ${tumKayitlar.length ? `<details style="margin-top:10px;">
+        <summary style="cursor:pointer;font-size:11.5px;font-weight:800;color:#6b6353;letter-spacing:.04em;">TÜM ÖDEMELER (${tumKayitlar.length})</summary>
+        <div style="margin-top:8px;border-top:1px dashed #d5cbb6;padding-top:8px;">
+          ${tumKayitlar.map(a => {
+            const d = String(a.tarih || "").slice(8, 10) + "." + String(a.tarih || "").slice(5, 7) + "." + String(a.tarih || "").slice(0, 4);
+            return `<div style="display:flex;gap:10px;font-size:12px;color:#1e1a12;padding:2px 0;">
+              <span style="color:#8a7f68;min-width:78px;">${d}</span>
+              <b style="color:${Number(a.tutar) < 0 ? "#2f6b45" : "#b04a3a"};min-width:80px;">${(Number(a.tutar) || 0).toLocaleString("tr-TR")} ₺</b>
+              <span style="color:#6b6353;font-style:italic;">${esc(a.not || "")}</span>
+            </div>`;
+          }).join("")}
+        </div>
+      </details>` : ""}
     </div>`;
   }).join("");
 };
