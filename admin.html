@@ -97,6 +97,10 @@
   .karo .alt{font-size:10.5px;color:#8a8a8a}
   .karo.vurgu{background:linear-gradient(160deg,#2b2410,#171204);border-color:#4a3f18}
   .karo.kilitli .ic{filter:grayscale(.4)}
+#sd-modal.salt button:not(#sd-adisyon):not(.sd-kapat),
+#sd-modal.salt input[type=checkbox],
+#sd-modal.salt #sd-ekle-alan,
+#sd-modal.salt #sd-toplu-bar { display: none !important; }
 </style>
 </head>
 <body>
@@ -1366,7 +1370,7 @@
         <div id="sd-baslik" style="font-size:19px;font-weight:800;color:#fff;">Masa</div>
         <div id="sd-alt" style="font-size:11.5px;color:#888;margin-top:3px;"></div>
       </div>
-      <button onclick="sdKapat()" style="background:none;border:none;color:#888;font-size:24px;cursor:pointer;line-height:1;">×</button>
+      <button onclick="sdKapat()" class="sd-kapat" style="background:none;border:none;color:#888;font-size:24px;cursor:pointer;line-height:1;">×</button>
     </div>
 
     <div style="display:flex;gap:6px;padding:10px 20px;border-bottom:1px solid #222;flex-wrap:wrap;align-items:center;">
@@ -1403,7 +1407,7 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button onclick="sdMasaTasi()" style="background:#222;color:#ddd;border:1px solid #444;padding:13px 16px;border-radius:10px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px;">🪑 Masa Değiştir</button>
           <button onclick="sdOnayla()" style="background:#2a5040;color:#c6f0d8;border:none;padding:13px 18px;border-radius:10px;font-weight:900;cursor:pointer;font-family:inherit;font-size:13px;">✔ Siparişi Onayla</button>
-          <button onclick="sdAdisyon()" style="background:var(--altin);color:#000;border:none;padding:13px 18px;border-radius:10px;font-weight:900;cursor:pointer;font-family:inherit;font-size:13px;">🧾 Adisyon</button>
+          <button id="sd-adisyon" onclick="sdAdisyon()" style="background:var(--altin);color:#000;border:none;padding:13px 18px;border-radius:10px;font-weight:900;cursor:pointer;font-family:inherit;font-size:13px;">🧾 Adisyon</button>
         </div>
       </div>
     </div>
@@ -4279,7 +4283,7 @@ function sdAktifTutar(liste) {
     .reduce((t, u) => t + (Number(u.fiyat) || 0) * (Number(u.adet) || 1), 0);
 }
 
-window.sdAc = function (id) {
+window.sdAc = function (id, salt) {
   sdId = id;
   sdSecili = new Set();
   sdBekleyen = [];
@@ -4297,7 +4301,9 @@ window.sdAc = function (id) {
   const menuBtn = document.getElementById("sd-menu-btn");
   if (menuBtn) menuBtn.textContent = "Aç ▾";
   sdCiz();
-  document.getElementById("sd-modal").style.display = "flex";
+  const m = document.getElementById("sd-modal");
+  m.classList.toggle("salt", !!salt);
+  m.style.display = "flex";
 };
 
 function sdCiz() {
@@ -4996,8 +5002,8 @@ function arsListeCiz() {
         : (ODEME_ADI[s.odeme] || "—")}</td>
       <td style="font-size:12px;color:#999;">${esc((s.personel && s.personel.ad) || "—")}</td>
       <td style="white-space:nowrap;">
-        <button onclick="sdAc('${s.id}')">📋 Detay</button>
-        <button onclick="arsDuzenle('${s.id}')">✏️ Düzenle</button>
+        <button onclick="arsDetayAc('${s.id}')">📋 Detay</button>
+        ${arsGizliMod ? `<button onclick="arsDuzenle('${s.id}')">✏️ Düzenle</button>` : ""}
         ${arsGizliMod ? `<button onclick="arsSil('${s.id}')" style="background:#3a1a1a;color:#ff8a80;">🗑 Sil</button>
         <button onclick="arsGeriGetir('${s.id}')">↩ Geri Getir</button>` : ""}
       </td>
@@ -5008,6 +5014,10 @@ function arsListeCiz() {
 
 /* ===== ARŞİV: düzenle / sil / gün detayı ===== */
 let arsDuzenlenen = null;
+
+window.arsDetayAc = function (id) {
+  sdAc(id, !arsGizliMod);   /* normal ofiste salt okunur, gizli bolgede tam yetki */
+};
 
 window.arsDuzenle = async function (id) {
   const s = siparisler.find(x => x.id === id);
