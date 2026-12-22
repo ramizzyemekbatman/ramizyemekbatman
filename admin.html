@@ -559,7 +559,23 @@
     </div>
   </div>
 
+  <div style="background:#fffdf7;border:1px solid #e6dcc6;border-radius:14px;padding:14px 16px;margin-bottom:16px;">
+    <div style="font-size:12px;font-weight:800;color:#6b6353;margin-bottom:10px;">HARCAMALAR TAKVİMİ <span style="font-weight:600;color:#9a8f78;">(Harcama bölümündeki gider kayıtları)</span></div>
+    <div id="ph-harcama-takvim"></div>
+  </div>
+
   <div id="ph-liste"></div>
+</div>
+
+<!-- HARCAMA GUN DETAY -->
+<div id="ph-harcama-modal" style="display:none;position:fixed;inset:0;z-index:99992;background:rgba(30,26,18,.55);overflow:auto;padding:16px;align-items:flex-start;justify-content:center;">
+  <div style="background:#f4efe3;color:#1e1a12;border:1px solid #e6dcc6;border-radius:18px;padding:20px;width:100%;max-width:460px;margin:6vh auto;font-family:'Segoe UI',sans-serif;">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+      <div id="ph-hm-baslik" style="flex:1;font-size:16px;font-weight:900;color:#1e1a12;"></div>
+      <button onclick="phHarcamaKapat()" style="background:#e7dfcd;color:#1e1a12;border:1px solid #d5cbb6;padding:8px 12px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;">Kapat</button>
+    </div>
+    <div id="ph-hm-liste"></div>
+  </div>
 </div>
 
 <!-- AVANS (sadece gizli bolgede) -->
@@ -8475,6 +8491,55 @@ window.phCiz = function () {
       </div>` : `<div style="margin-top:8px;font-size:11.5px;color:#9a8f78;">Bu ay için avans kaydı yok.</div>`}
     </div>`;
   }).join("");
+  phHarcamaCiz();
+};
+
+window.phHarcamaTkVez = true;
+
+function phHarcamaCiz() {
+  const kutu = document.getElementById("ph-harcama-takvim");
+  if (!kutu) return;
+
+  const y = phAyTarih.getFullYear(), m = phAyTarih.getMonth();
+  const ay = phAyKod();
+  const kayitlar = hrSatirlar.filter(x => (x.tip || "gider") !== "gelir" && String(x.tarih || "").slice(0, 7) === ay);
+
+  const gunler = ["PZT","SAL","ÇAR","PER","CUM","CMT","PAZ"];
+  const ilk = new Date(y, m, 1);
+  const onceki = (ilk.getDay() + 6) % 7;
+  const gunSayisi = new Date(y, m + 1, 0).getDate();
+  const bugunStr = new Date().toISOString().slice(0, 10);
+
+  let html = gunler.map(g => `<div style="text-align:center;font-size:10px;font-weight:800;color:#8a7f68;padding:3px 0;">${g}</div>`).join("");
+  for (let i = 0; i < onceki; i++) html += `<div></div>`;
+  for (let g = 1; g <= gunSayisi; g++) {
+    const str = y + "-" + String(m + 1).padStart(2, "0") + "-" + String(g).padStart(2, "0");
+    const gunKayitlar = kayitlar.filter(x => x.tarih === str);
+    const toplam = gunKayitlar.reduce((t, x) => t + (Number(x.tutar) || 0), 0);
+    html += `<button onclick="phHarcamaGunAc('${str}')" style="min-height:54px;background:${gunKayitlar.length ? "#fbece6" : "#fffdf7"};border:1px solid ${gunKayitlar.length ? "#e2b9b0" : "#efe7d6"};border-radius:8px;padding:4px;text-align:left;cursor:pointer;font-family:inherit;color:#1e1a12;">
+      <span style="font-size:11px;font-weight:800;color:${str === bugunStr ? "#2f6b45" : "#8a7f68"};">${g}</span>
+      ${toplam > 0 ? `<div style="font-size:9.5px;color:#b04a3a;font-weight:700;margin-top:2px;">${toplam.toLocaleString("tr-TR")}₺</div>` : ""}
+    </button>`;
+  }
+  kutu.innerHTML = `<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;">${html}</div>`;
+}
+
+window.phHarcamaGunAc = function (tarih) {
+  const kayitlar = hrSatirlar.filter(x => (x.tip || "gider") !== "gelir" && x.tarih === tarih);
+  const [y, m, g] = tarih.split("-");
+  document.getElementById("ph-hm-baslik").textContent = Number(g) + "." + m + "." + y + " Harcamaları";
+  const toplam = kayitlar.reduce((t, x) => t + (Number(x.tutar) || 0), 0);
+  document.getElementById("ph-hm-liste").innerHTML = kayitlar.length
+    ? kayitlar.map(x => `<div style="display:flex;gap:8px;padding:8px 0;border-bottom:1px dashed #efe7d6;font-size:12.5px;">
+        <span style="flex:1;"><b>${esc(x.kategori || "—")}</b>${x.yer ? " · " + esc(x.yer) : ""}${x.not ? `<div style="color:#6b6353;font-style:italic;font-size:11.5px;">${esc(x.not)}</div>` : ""}</span>
+        <b style="color:#b04a3a;">${(Number(x.tutar) || 0).toLocaleString("tr-TR")} ₺</b>
+      </div>`).join("") + `<div style="display:flex;justify-content:space-between;padding-top:10px;font-weight:900;color:#1e1a12;"><span>Toplam</span><span style="color:#b04a3a;">${toplam.toLocaleString("tr-TR")} ₺</span></div>`
+    : `<div style="color:#8a7f68;font-size:12.5px;">Bu gün harcama yok.</div>`;
+  document.getElementById("ph-harcama-modal").style.display = "flex";
+};
+
+window.phHarcamaKapat = function () {
+  document.getElementById("ph-harcama-modal").style.display = "none";
 };
 
 /* ===== BİLDİRİMLER ===== */
