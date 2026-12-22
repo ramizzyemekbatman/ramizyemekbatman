@@ -150,6 +150,39 @@
 #hrt-detay .nt { color:#6b6353;font-style:italic; }
 .nav-grup { display:none; flex-basis:100%; gap:10px; flex-wrap:wrap; align-items:center; padding-top:8px; border-top:1px dashed #3a3220; }
 .nav-grup.acik { display:flex; }
+
+.nav-grup {
+  display: none; flex-basis: 100%; flex-wrap: wrap; gap: 12px; align-items: center;
+  padding: 14px; margin-top: 2px; background: #141414; border: 1px dashed #4a3f18; border-radius: 14px;
+}
+.nav-grup.acik { display: flex; animation: grupIn .28s cubic-bezier(.2,.8,.2,1); }
+.nav-grup button {
+  min-width: 150px; background: linear-gradient(160deg,#242016,#14110c) !important;
+  border: 1px solid #3a3320 !important; color: #f5f0e2 !important;
+  border-radius: 14px !important; padding: 14px 18px !important;
+  font-size: 14px !important; font-weight: 800 !important;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  cursor: pointer; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background .18s ease;
+}
+.nav-grup button::before { content: "📁"; font-size: 16px; }
+.nav-grup button:hover { transform: translateY(-4px) scale(1.02); box-shadow: 0 10px 20px rgba(0,0,0,.5); border-color: #c9a227 !important; }
+.nav-grup button:active { transform: translateY(-1px) scale(.99); }
+.nav-grup button.grup-kapat { min-width: 120px; border-style: dashed !important; }
+.nav-grup button.grup-kapat::before { content: "✕"; }
+@keyframes grupIn { from { opacity: 0; transform: translateY(-12px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes sekmeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes barIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+#navigasyon-bar {
+  display: none; align-items: center; gap: 10px; background: #141414; border: 1px solid #2f2a1b;
+  border-radius: 12px; padding: 9px 12px; margin-bottom: 14px;
+  animation: barIn .22s ease; position: sticky; top: 8px; z-index: 60;
+}
+#navigasyon-bar button {
+  background: #222; color: #eee; border: 1px solid #444; padding: 8px 12px; border-radius: 9px;
+  cursor: pointer; font-family: inherit; font-size: 12.5px; font-weight: 800;
+}
+#navigasyon-bar button:hover { border-color: #c9a227; color: #f0dfae; }
+#navigasyon-ad { flex: 1; font-size: 13px; font-weight: 800; color: #c9a227; letter-spacing: .04em; }
 </style>
 </head>
 <body>
@@ -284,6 +317,11 @@
 
 <!-- ADMIN İÇERİK -->
 <div id="admin-icerik">
+  <div id="navigasyon-bar">
+    <button id="nav-geri" onclick="navigasyonGeri()" style="display:none;">← Geri</button>
+    <span id="navigasyon-ad"></span>
+    <button onclick="sekmeKapat()">✕ Kapat</button>
+  </div>
 
 <nav class="admin-nav">
   <button id="sekme-ana" onclick="sekmeAc('ana')" title="Ana ekran">🏠</button>
@@ -301,6 +339,7 @@
       <button id="sekme-harcama" onclick="sekmeAc('harcama')">📊 Harcama</button>
       <button id="sekme-pharcama" onclick="sekmeAc('pharcama')">👷 Personel Harcama</button>
       <button id="sekme-odemeler" onclick="sekmeAc('odemeler')">🧾 Ödemeler</button>
+      <button class="grup-kapat" onclick="grupKapat()">Kapat</button>
     </div>
 
     <div class="nav-grup" id="grp-urun">
@@ -309,6 +348,7 @@
       <button id="sekme-menu" onclick="sekmeAc('menu')">Menü</button>
       <button id="sekme-kategori" onclick="sekmeAc('kategori')">Kategoriler</button>
       <button id="sekme-kampanya" onclick="sekmeAc('kampanya')">Kampanyalar</button>
+      <button class="grup-kapat" onclick="grupKapat()">Kapat</button>
     </div>
 
     <div class="nav-grup" id="grp-rapor">
@@ -316,11 +356,13 @@
       <button id="sekme-arsiv" onclick="arsNormalAc()">📦 Tamamlananlar</button>
       <button id="sekme-gecmis" onclick="sekmeAc('gecmis')">📜 İşlem Geçmişi</button>
       <button id="sekme-tema" onclick="sekmeAc('tema')">🎨 Tema</button>
+      <button class="grup-kapat" onclick="grupKapat()">Kapat</button>
     </div>
 
     <div class="nav-grup" id="grp-kisi">
       <button id="sekme-personel" onclick="sekmeAc('personel')">👥 Müşteri Puan</button>
       <button id="sekme-garson" onclick="sekmeAc('garson')">👨‍🍳 Personel</button>
+      <button class="grup-kapat" onclick="grupKapat()">Kapat</button>
     </div>
 
     <div class="nav-grup" id="grp-diger">
@@ -333,6 +375,7 @@
       <button id="siparis-acma-btn" onclick="siparisAlimToggle()" style="color:#9fe0b8;">🟢 Sipariş Alımı AÇIK</button>
       <a href="index.html" style="color:#c9a227;text-decoration:none;font-size:14px;white-space:nowrap;">← Siteye Dön</a>
       <button onclick="ofisKilitle()" style="color:#f66;">🔒 Kilitle</button>
+      <button class="grup-kapat" onclick="grupKapat()">Kapat</button>
     </div>
   </div>
   <button id="oto-fis-btn" onclick="otoFisToggle()" title="Yeni siparişlerde fişi otomatik yazdır">🖨️ Oto Fiş: KAPALI</button>
@@ -2239,7 +2282,14 @@ window.navGrupAc = function (id) {
 window.sekmeAc = function(s) {
   ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok","urunstok","urunrapor","kasa","geri","indirim","harcama","odemeler","takip","avans","pharcama","algotur"].forEach(x => {
     const bolum = document.getElementById("sec-" + x);
-    if (bolum) bolum.style.display = x === s ? "block" : "none";
+    if (bolum) {
+      bolum.style.display = x === s ? "block" : "none";
+      if (x === s && bolum.style.display === "block") {
+        bolum.style.animation = "none";
+        void bolum.offsetWidth;
+        bolum.style.animation = "sekmeIn .25s ease";
+      }
+    }
     const btn = document.getElementById("sekme-" + x);
     if (btn) btn.classList.toggle("aktif", x === s);
   });
@@ -2262,6 +2312,7 @@ window.sekmeAc = function(s) {
   if (s === "indirim") indirimCiz();
   if (s === "harcama") { harcamaBaslat(); harcamaTab("personel"); harcamaCiz(); }
   if (s === "geri") { geriBaslat(); geriCiz(); }
+  if (typeof navBarGuncelle === "function") navBarGuncelle(s);
 };
 
 // ===== GERÇEK ZAMANLI DİNLEYİCİLER =====
@@ -8719,6 +8770,60 @@ window.agGeriCagir = async function (id) {
     agCiz();
   } catch (e) { alert("Geri çağrılamadı: " + e.message); }
 };
+
+const GRUP_SEKMELER = {
+  "grp-harcama": { ad: "Harcama", sekmeler: { harcama: "Harcama", pharcama: "Personel Harcama", odemeler: "Ödemeler" } },
+  "grp-urun": { ad: "Ürünler", sekmeler: { takip: "Ürün Takip", urunrapor: "Ürün Raporu", menu: "Menü", kategori: "Kategoriler", kampanya: "Kampanyalar" } },
+  "grp-rapor": { ad: "Rapor & Tema", sekmeler: { ciro: "Ciro", arsiv: "Tamamlananlar", gecmis: "İşlem Geçmişi", tema: "Tema" } },
+  "grp-kisi": { ad: "Kişiler", sekmeler: { personel: "Müşteri Puan", garson: "Personel" } },
+  "grp-diger": { ad: "Diğer", sekmeler: { masa: "Masalar", algotur: "Al Götür", takvim: "Takvim", indirim: "İndirim", geri: "Geri Bildirim" } }
+};
+const GIZLI_ADLAR = { arsiv: "Tamamlananlar", gecmis: "İşlem Geçmişi", ikram: "İkramlar", avans: "Avans" };
+
+window.navBarGuncelle = function (s) {
+  const bar = document.getElementById("navigasyon-bar");
+  if (!bar) return;
+  let grupId = "", grupAd = "", etiket = "";
+  for (const [gid, g] of Object.entries(GRUP_SEKMELER)) {
+    if (g.sekmeler[s]) { grupId = gid; grupAd = g.ad; etiket = g.sekmeler[s]; break; }
+  }
+  const gizliMi = arsGizliMod && !!GIZLI_ADLAR[s];
+  if (!grupId && !gizliMi) { bar.style.display = "none"; bar.dataset.grup = ""; return; }
+
+  bar.style.display = "flex";
+  bar.dataset.grup = grupId || "";
+  const geri = document.getElementById("nav-geri");
+  if (geri) geri.style.display = grupId ? "inline-flex" : "none";
+  document.getElementById("navigasyon-ad").textContent =
+    (grupId ? grupAd + " / " : "Gizli / ") + (etiket || GIZLI_ADLAR[s] || s);
+};
+
+window.grupKapat = function () {
+  document.querySelectorAll(".nav-grup").forEach(g => g.classList.remove("acik"));
+};
+
+window.navigasyonGeri = function () {
+  const bar = document.getElementById("navigasyon-bar");
+  const gid = bar ? bar.dataset.grup : "";
+  if (!gid) return;
+  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok","urunstok","urunrapor","kasa","geri","indirim","harcama","odemeler","takip","avans","pharcama","algotur"]
+    .forEach(x => { const b = document.getElementById("sec-" + x); if (b) b.style.display = "none"; });
+  bar.style.display = "none";
+  document.querySelectorAll(".nav-grup").forEach(g => g.classList.remove("acik"));
+  const hedef = document.getElementById(gid);
+  if (hedef) { hedef.classList.add("acik"); hedef.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+};
+
+window.sekmeKapat = function () {
+  if (arsGizliMod) { gizliCik(); return; }
+  sekmeAc("siparis");
+};
+
+/* Klasörden seçim yapınca paneli kapat */
+document.addEventListener("click", function (e) {
+  const btn = e.target.closest ? e.target.closest(".nav-grup button") : null;
+  if (btn && !btn.classList.contains("grup-kapat")) grupKapat();
+}, true);
 
 /* ===== BİLDİRİMLER ===== */
 
