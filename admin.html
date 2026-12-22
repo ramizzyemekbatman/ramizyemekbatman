@@ -8386,6 +8386,22 @@ function phGruplar() {
   return Array.from(map.values()).sort((a, b) => a.ad.localeCompare(b.ad, "tr"));
 }
 
+window.phPersonelSil = async function (key) {
+  const g = phGruplar().find(x => x.key === key);
+  if (!g) return;
+  if (!await sifreSor(g.ad + " adlı personeli silme")) return;
+  if (!confirm(g.ad + " ve tüm avans kayıtları silinsin mi?")) return;
+
+  try {
+    hrPersonel = hrPersonel.filter(p => !g.ids.includes(p.id));
+    hrAvanslar = hrAvanslar.filter(a => !g.ids.includes(a.personelId));
+    hrHedefler = hrHedefler.filter(h => !g.ids.includes(h.personelId));
+    await hrKaydet();
+    await setDoc(doc(db, "users", "_harcama"), { hedefler: hrHedefler, guncelleme: Date.now() }, { merge: true });
+    phCiz();
+  } catch (e) { alert("Silinemedi: " + e.message); }
+};
+
 window.phGirisDegistir = async function (key, deger) {
   const g = phGruplar().find(x => x.key === key);
   if (!g) return;
@@ -8445,6 +8461,7 @@ window.phCiz = function () {
         <span style="margin-left:auto;font-weight:800;color:#b04a3a;font-size:13px;">Aldığı: ${aldigi.toLocaleString("tr-TR")} ₺</span>
         <span style="font-weight:800;color:${kalanRenk};font-size:13px;">Kalan: ${kalan.toLocaleString("tr-TR")} ₺</span>
         <button onclick="hrTakvimAc('${gk}')" style="background:#2f6b45;color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">📅 Takvim</button>
+        <button onclick="phPersonelSil('${gk}')" style="background:#f3dcd5;color:#9c3b2a;border:1px solid #e2b9b0;padding:8px 12px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">🗑 Sil</button>
       </div>
       ${ayKayitlar.length ? `<div style="margin-top:10px;border-top:1px solid #efe7d6;padding-top:8px;">
         ${ayKayitlar.map(a => {
