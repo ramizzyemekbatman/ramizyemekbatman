@@ -8350,6 +8350,116 @@ window.hrTakvimSil = async function () {
   } catch (e) { alert("Silinemedi: " + e.message); }
 };
 
+/* ===== PERSONEL HARCAMA BOLUMU ===== */
+let phAyTarih = new Date();
+let hrHedefler = [];
+
+function phAyKod(d) {
+  const x = d || phAyTarih;
+  return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0");
+}
+
+window.phAy = function (f) {
+  phAyTarih = new Date(phAyTarih.getFullYear(), phAyTarih.getMonth() + f, 1);
+  phCiz();
+};
+window.phBugun = function () {
+  phAyTarih = new Date();
+  phCiz();
+};
+
+function phAdKey(ad) {
+  return String(ad || "").toLocaleLowerCase("tr-TR").trim().replace(/\s+/g, " ");
+}
+
+function phGruplar() {
+  const map = new Map();
+  hrPersonel.forEach(p => {
+    const key = phAdKey(p.ad) || ("__" + p.id);
+    if (!map.has(key)) map.set(key, { key, ad: String(p.ad || "").trim(), gorev: p.gorev || "", ids: [], tarih: "", maas: 0 });
+    const g = map.get(key);
+    g.ids.push(p.id);
+    if (!g.gorev && p.gorev) g.gorev = p.gorev;
+    if (!g.tarih && p.tarih) g.tarih = p.tarih;
+    if (!g.maas && Number(p.maas)) g.maas = Number(p.maas);
+  });
+  return Array.from(map.values()).sort((a, b) => a.ad.localeCompare(b.ad, "tr"));
+}
+
+window.phGirisDegistir = async function (key, deger) {
+  const g = phGruplar().find(x => x.key === key);
+  if (!g) return;
+  hrPersonel.forEach(p => { if (g.ids.includes(p.id)) p.tarih = deger; });
+  try { await hrKaydet(); } catch (e) { alert("Kaydedilemedi: " + e.message); }
+};
+
+window.phHedefKaydet = async function (key, deger) {
+  const g = phGruplar().find(x => x.key === key);
+  if (!g) return;
+  const ay = phAyKod();
+  const v = Number(deger) || 0;
+  hrHedefler = hrHedefler.filter(h => !(h.ay === ay && g.ids.includes(h.personelId)));
+  if (v > 0) hrHedefler.push({ personelId: g.ids[0], ay, tutar: v });
+  try {
+    await setDoc(doc(db, "users", "_harcama"), { hedefler: hrHedefler, guncelleme: Date.now() }, { merge: true });
+    phCiz();
+  } catch (e) { alert("Kaydedilemedi: " + e.message); }
+};
+
+window.phCiz = function () {
+  const kutu = document.getElementById("ph-liste");
+  if (!kutu) return;
+
+  const ayEl = document.getElementById("ph-ay");
+  if (ayEl) ayEl.textContent = AY_ADLARI[phAyTarih.getMonth()] + " " + phAyTarih.getFullYear();
+
+  const ay = phAyKod();
+  const gruplar = phGruplar();
+  if (!gruplar.length) {
+    kutu.innerHTML = `<div style="padding:16px;color:#6b6353;">Personel yok. Yukarıdan personel ekleyin.</div>`;
+    return;
+  }
+
+  kutu.innerHTML = gruplar.map(g => {
+    const gk = String(g.key).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    const hedefKayit = hrHedefler.find(h => h.ay === ay && g.ids.includes(h.personelId));
+    const hedef = hedefKayit ? (Number(hedefKayit.tutar) || 0) : 0;
+    const hedefDeger = hedefKayit ? hedef : "";
+    const ayKayitlar = hrAvanslar.filter(a => g.ids.includes(a.personelId) && String(a.tarih || "").slice(0, 7) === ay)
+      .sort((a, b) => String(a.tarih).localeCompare(String(b.tarih)));
+    const aldigi = ayKayitlar.reduce((t, a) => t + (Number(a.tutar) || 0), 0);
+    const kalan = hedef - aldigi;
+    const kalanRenk = kalan < 0 ? "#b04a3a" : "#2f6b45";
+    const giris = hrTarihISO(g.tarih) || (g.tarih || "");
+
+    return `<div style="background:#fffdf7;border:1px solid #e6dcc6;border-radius:14px;padding:14px 16px;margin-bottom:12px;color:#1e1a12;">
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+        <b style="font-size:15px;color:#1e1a12;min-width:120px;">${esc(g.ad)}</b>
+        <span style="font-size:12px;color:#8a7f68;">${esc(g.gorev || "—")}</span>
+        <label style="font-size:11.5px;color:#6b6353;display:flex;align-items:center;gap:6px;">İşe Giriş:
+          <input type="date" value="${giris}" onchange="phGirisDegistir('${gk}', this.value)" style="background:#fff;color:#1e1a12;border:1px solid #d5cbb6;padding:7px 9px;border-radius:8px;font-family:inherit;font-size:12.5px;" />
+        </label>
+        <label style="font-size:11.5px;color:#6b6353;display:flex;align-items:center;gap:6px;">Gereken:
+          <input type="number" min="0" step="0.01" value="${hedefDeger}" placeholder="0" onchange="phHedefKaydet('${gk}', this.value)" style="width:110px;background:#fff;color:#1e1a12;border:1px solid #d5cbb6;padding:7px 9px;border-radius:8px;font-family:inherit;font-size:12.5px;" /> ₺
+        </label>
+        <span style="margin-left:auto;font-weight:800;color:#b04a3a;font-size:13px;">Aldığı: ${aldigi.toLocaleString("tr-TR")} ₺</span>
+        <span style="font-weight:800;color:${kalanRenk};font-size:13px;">Kalan: ${kalan.toLocaleString("tr-TR")} ₺</span>
+        <button onclick="hrTakvimAc('${gk}')" style="background:#2f6b45;color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">📅 Takvim</button>
+      </div>
+      ${ayKayitlar.length ? `<div style="margin-top:10px;border-top:1px solid #efe7d6;padding-top:8px;">
+        ${ayKayitlar.map(a => {
+          const d = String(a.tarih || "").slice(8, 10) + "." + String(a.tarih || "").slice(5, 7);
+          return `<div style="display:flex;gap:10px;font-size:12px;color:#1e1a12;padding:2px 0;">
+            <span style="color:#8a7f68;min-width:48px;">${d}</span>
+            <b style="color:#b04a3a;min-width:80px;">${(Number(a.tutar) || 0).toLocaleString("tr-TR")} ₺</b>
+            <span style="color:#6b6353;font-style:italic;">${esc(a.not || "")}</span>
+          </div>`;
+        }).join("")}
+      </div>` : `<div style="margin-top:8px;font-size:11.5px;color:#9a8f78;">Bu ay için avans kaydı yok.</div>`}
+    </div>`;
+  }).join("");
+};
+
 /* ===== BİLDİRİMLER ===== */
 
 
