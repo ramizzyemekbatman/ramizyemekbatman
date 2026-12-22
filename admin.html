@@ -148,6 +148,8 @@
 #hrt-detay .gun { color:#8a7f68;min-width:46px; }
 #hrt-detay .tut { color:#b04a3a;font-weight:800;min-width:80px; }
 #hrt-detay .nt { color:#6b6353;font-style:italic; }
+.nav-grup { display:none; flex-basis:100%; gap:10px; flex-wrap:wrap; align-items:center; padding-top:8px; border-top:1px dashed #3a3220; }
+.nav-grup.acik { display:flex; }
 </style>
 </head>
 <body>
@@ -289,28 +291,49 @@
   <button id="ofis-btn" onclick="ofisAc()" style="display:none;background:linear-gradient(165deg,#2b2410,#141005);border:1.5px solid #4a3f18;color:#f7efd8;font-weight:900;">🏢 Ofis</button>
 
   <div id="ofis-nav" style="display:none;gap:10px;flex-wrap:wrap;align-items:center;">
-    <button id="sekme-ciro" onclick="sekmeAc('ciro')">💰 Ciro</button>
-    <button id="sekme-arsiv" onclick="arsNormalAc()">📦 Tamamlananlar</button>
-    <button id="sekme-urunrapor" onclick="sekmeAc('urunrapor')">📈 Ürün Raporu</button>
-    <button id="sekme-indirim" onclick="sekmeAc('indirim')">🏷️ İndirim</button>
-    <button id="sekme-harcama" onclick="sekmeAc('harcama')">📊 Harcama</button>
-    <button id="sekme-pharcama" onclick="sekmeAc('pharcama')">👷 Personel Harcama</button>
-    <button id="sekme-odemeler" onclick="sekmeAc('odemeler')">🧾 Ödemeler</button>
-    <button id="sekme-takip" onclick="sekmeAc('takip')">📋 Ürün Takip</button>
-    <button id="sekme-geri" onclick="sekmeAc('geri')">⭐ Geri Bildirim</button>
-    <button onclick="yedekAl()" style="color:#9fe0b8;">💾 Yedek Al</button>
-    <button id="sekme-menu" onclick="sekmeAc('menu')">Menü</button>
-    <button id="sekme-kategori" onclick="sekmeAc('kategori')">Kategoriler</button>
-    <button id="sekme-kampanya" onclick="sekmeAc('kampanya')">Kampanyalar</button>
-    <button id="sekme-masa" onclick="sekmeAc('masa')">Masalar</button>
-    <button id="sekme-takvim" onclick="sekmeAc('takvim')">📅 Takvim</button>
-    <button id="sekme-personel" onclick="sekmeAc('personel')">👥 Müşteri Puan</button>
-    <button id="sekme-garson" onclick="sekmeAc('garson')">👨‍🍳 Personel</button>
-    <button id="sekme-gecmis" onclick="sekmeAc('gecmis')">📜 İşlem Geçmişi</button>
-    <button id="sekme-tema" onclick="sekmeAc('tema')">🎨 Tema</button>
-    <button id="siparis-acma-btn" onclick="siparisAlimToggle()" style="color:#9fe0b8;">🟢 Sipariş Alımı AÇIK</button>
-    <a href="index.html" style="color:#c9a227;text-decoration:none;font-size:14px;white-space:nowrap;">← Siteye Dön</a>
-    <button onclick="ofisKilitle()" style="color:#f66;">🔒 Kilitle</button>
+    <button onclick="navGrupAc('grp-harcama')" style="background:linear-gradient(165deg,#2b2410,#141005);border:1.5px solid #4a3f18;color:#f7efd8;font-weight:800;">💸 Harcama ▾</button>
+    <button onclick="navGrupAc('grp-urun')" style="background:linear-gradient(165deg,#2b2410,#141005);border:1.5px solid #4a3f18;color:#f7efd8;font-weight:800;">📦 Ürünler ▾</button>
+    <button onclick="navGrupAc('grp-rapor')" style="background:linear-gradient(165deg,#2b2410,#141005);border:1.5px solid #4a3f18;color:#f7efd8;font-weight:800;">📈 Rapor & Tema ▾</button>
+    <button onclick="navGrupAc('grp-kisi')" style="background:linear-gradient(165deg,#2b2410,#141005);border:1.5px solid #4a3f18;color:#f7efd8;font-weight:800;">👥 Kişiler ▾</button>
+    <button onclick="navGrupAc('grp-diger')" style="background:linear-gradient(165deg,#2b2410,#141005);border:1.5px solid #4a3f18;color:#f7efd8;font-weight:800;">⚙️ Diğer ▾</button>
+
+    <div class="nav-grup" id="grp-harcama">
+      <button id="sekme-harcama" onclick="sekmeAc('harcama')">📊 Harcama</button>
+      <button id="sekme-pharcama" onclick="sekmeAc('pharcama')">👷 Personel Harcama</button>
+      <button id="sekme-odemeler" onclick="sekmeAc('odemeler')">🧾 Ödemeler</button>
+    </div>
+
+    <div class="nav-grup" id="grp-urun">
+      <button id="sekme-takip" onclick="sekmeAc('takip')">📋 Ürün Takip</button>
+      <button id="sekme-urunrapor" onclick="sekmeAc('urunrapor')">📈 Ürün Raporu</button>
+      <button id="sekme-menu" onclick="sekmeAc('menu')">Menü</button>
+      <button id="sekme-kategori" onclick="sekmeAc('kategori')">Kategoriler</button>
+      <button id="sekme-kampanya" onclick="sekmeAc('kampanya')">Kampanyalar</button>
+    </div>
+
+    <div class="nav-grup" id="grp-rapor">
+      <button id="sekme-ciro" onclick="sekmeAc('ciro')">💰 Ciro</button>
+      <button id="sekme-arsiv" onclick="arsNormalAc()">📦 Tamamlananlar</button>
+      <button id="sekme-gecmis" onclick="sekmeAc('gecmis')">📜 İşlem Geçmişi</button>
+      <button id="sekme-tema" onclick="sekmeAc('tema')">🎨 Tema</button>
+    </div>
+
+    <div class="nav-grup" id="grp-kisi">
+      <button id="sekme-personel" onclick="sekmeAc('personel')">👥 Müşteri Puan</button>
+      <button id="sekme-garson" onclick="sekmeAc('garson')">👨‍🍳 Personel</button>
+    </div>
+
+    <div class="nav-grup" id="grp-diger">
+      <button id="sekme-masa" onclick="sekmeAc('masa')">Masalar</button>
+      <button id="sekme-algotur" onclick="sekmeAc('algotur')">🛍️ Al Götür</button>
+      <button id="sekme-takvim" onclick="sekmeAc('takvim')">📅 Takvim</button>
+      <button id="sekme-indirim" onclick="sekmeAc('indirim')">🏷️ İndirim</button>
+      <button id="sekme-geri" onclick="sekmeAc('geri')">⭐ Geri Bildirim</button>
+      <button onclick="yedekAl()" style="color:#9fe0b8;">💾 Yedek Al</button>
+      <button id="siparis-acma-btn" onclick="siparisAlimToggle()" style="color:#9fe0b8;">🟢 Sipariş Alımı AÇIK</button>
+      <a href="index.html" style="color:#c9a227;text-decoration:none;font-size:14px;white-space:nowrap;">← Siteye Dön</a>
+      <button onclick="ofisKilitle()" style="color:#f66;">🔒 Kilitle</button>
+    </div>
   </div>
   <button id="oto-fis-btn" onclick="otoFisToggle()" title="Yeni siparişlerde fişi otomatik yazdır">🖨️ Oto Fiş: KAPALI</button>
   <button id="oto-fis-test" onclick="otoFisTest()" title="Son siparişin fişini hemen yazdır">🧪 Test Fiş</button>
@@ -424,6 +447,25 @@
     <thead><tr><th>Başlık</th><th>Ürünler</th><th>Fiyat</th><th>Durum</th><th>İşlem</th></tr></thead>
     <tbody id="kampanya-tablo-body"></tbody>
   </table>
+</div>
+
+<!-- AL GOTUR -->
+<div id="sec-algotur" style="display:none;">
+  <h2>🛍️ Al Götür</h2>
+  <p style="font-size:13px;color:#888;margin:0 0 14px;">Restoranda yemeyen müşteriler için 3 al götür masası. Ürünleri ekleyip ödemeyi buradan alabilirsin.</p>
+  <div id="ag-liste" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;"></div>
+</div>
+
+<!-- AL GOTUR URUN SEC -->
+<div id="ag-urun-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:2950;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;">
+  <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:16px;width:100%;max-width:480px;margin:5vh auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+      <b id="ag-urun-baslik" style="color:#f0dfae;font-size:16px;">Ürün Ekle</b>
+      <button onclick="agUrunKapat()" style="background:#222;color:#fff;border:1px solid #444;padding:8px 12px;border-radius:8px;cursor:pointer;font-family:inherit;">Kapat</button>
+    </div>
+    <input id="ag-urun-ara" oninput="agUrunCiz()" placeholder="Ürün ara..." style="width:100%;margin-bottom:10px;" />
+    <div id="ag-urun-liste" style="max-height:50vh;overflow:auto;"></div>
+  </div>
 </div>
 
 <!-- MASA YÖNETİMİ -->
@@ -1811,6 +1853,7 @@ setInterval(function () {
   if (ae && ["INPUT", "SELECT", "TEXTAREA"].includes(ae.tagName)) return;  /* yazarken/seçerken kesme */
   try { siparisOzetCiz(); } catch (e) {}
   try { siparisTablosuCiz(); } catch (e) {}
+    try { if (typeof agCiz === "function") agCiz(); } catch (e) {}
   try { spCiz(); } catch (e) {}
   try { bildirimleriCiz(); } catch (e) {}
 }, 2000);
@@ -2185,8 +2228,16 @@ window.raporAc = async function () {
   location.href = "rapor.html";   // uygulama içinde açılır (tarayıcıya atmaz)
 };
 
+window.navGrupAc = function (id) {
+  const hedef = document.getElementById(id);
+  if (!hedef) return;
+  const acikti = hedef.classList.contains("acik");
+  document.querySelectorAll(".nav-grup").forEach(g => g.classList.remove("acik"));
+  if (!acikti) hedef.classList.add("acik");
+};
+
 window.sekmeAc = function(s) {
-  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok","urunstok","urunrapor","kasa","geri","indirim","harcama","odemeler","takip","avans","pharcama"].forEach(x => {
+  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok","urunstok","urunrapor","kasa","geri","indirim","harcama","odemeler","takip","avans","pharcama","algotur"].forEach(x => {
     const bolum = document.getElementById("sec-" + x);
     if (bolum) bolum.style.display = x === s ? "block" : "none";
     const btn = document.getElementById("sekme-" + x);
@@ -2204,6 +2255,7 @@ window.sekmeAc = function(s) {
   if (s === "urunstok") { usBaslat(); usCiz(); }
   if (s === "odemeler") { odBaslat(); odCiz(); odKalemCiz(); }
   if (s === "pharcama") { harcamaBaslat(); phCiz(); }
+  if (s === "algotur") agCiz();
   if (s === "takip") { tkBaslat(); tkKayitlariCiz(); }
   if (s === "urunrapor") urunRaporCiz();
   if (s === "kasa") { kasaBaslat(); kasaCiz(); }
@@ -8542,6 +8594,132 @@ async function phEskiAktarimYap() {
   }
 }
 
+/* ===== AL GOTUR ===== */
+let agSeciliSlot = null;
+let agListe = [];
+
+function agSlotAktif(slot) {
+  return siparisler.find(s => ((s.masa && s.masa.salon) === "Al Götür" || s.alGötür) &&
+    Number((s.masa && s.masa.no) || s.masaNo) === Number(slot) &&
+    !["tamamlandi", "reddedildi"].includes(s.durum || "beklemede"));
+}
+function agSlotSon(slot) {
+  return siparisler.filter(s => ((s.masa && s.masa.salon) === "Al Götür" || s.alGötür) &&
+    Number((s.masa && s.masa.no) || s.masaNo) === Number(slot) && s.durum === "tamamlandi")
+    .sort((a, b) => (Number(b.updatedAt || b.createdAt) || 0) - (Number(a.updatedAt || a.createdAt) || 0))[0];
+}
+
+window.agCiz = function () {
+  const kutu = document.getElementById("ag-liste");
+  if (!kutu) return;
+
+  let html = "";
+  for (let slot = 1; slot <= 3; slot++) {
+    const aktif = agSlotAktif(slot);
+    const son = agSlotSon(slot);
+    const urunlerHtml = aktif ? (aktif.urunler || aktif.items || []).map(u => {
+      const iptal = u.durum === "iptal" || u.durum === "vazgecti";
+      const ad = u.ad || u.name || "Ürün";
+      const adet = u.adet || u.qty || 1;
+      const fiyat = Number(u.fiyat || u.price || 0);
+      return `<div style="${iptal ? "text-decoration:line-through;color:#888;" : ""}display:flex;justify-content:space-between;gap:8px;padding:2px 0;">
+        <span>${esc(ad)} x${adet}</span><b>${(fiyat * adet).toLocaleString("tr-TR")} ₺</b>
+      </div>`;
+    }).join("") : "";
+
+    const toplam = aktif ? (Number(aktif.toplam != null ? aktif.toplam : aktif.total) || 0) : 0;
+
+    html += `<div style="background:var(--kart);border:1px solid #2a2a2a;border-radius:14px;padding:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <b style="font-size:16px;color:#f0dfae;">🛍️ Al Götür ${slot}</b>
+        <span style="font-size:11.5px;color:${aktif ? "#fc6" : "#777"};">${aktif ? (aktif.durum === "hazirlaniyor" ? "HAZIRLANIYOR" : "AÇIK") : "BOŞ"}</span>
+      </div>
+      ${aktif ? `<div style="font-size:12.5px;color:#ccc;">${urunlerHtml || '<span style="color:#777;">Ürün yok</span>'}</div>
+        <div style="font-size:15px;font-weight:900;color:#c9a227;margin-top:8px;">Toplam: ${toplam.toLocaleString("tr-TR")} ₺</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
+          <button onclick="agUrunAc(${slot})" style="background:#2a5040;color:#c6f0d8;border:none;padding:8px 11px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">➕ Ürün Ekle</button>
+          <button onclick="sdAc('${aktif.id}')" style="background:#222;color:#ddd;border:1px solid #444;padding:8px 11px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">📋 Detay</button>
+          <button onclick="tamamlaSor('${aktif.id}')" style="background:#c9a227;color:#000;border:none;padding:8px 11px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">💳 Ödeme Al</button>
+          <button onclick="siparisSil('${aktif.id}')" style="background:#3a1a1a;color:#ff8a80;border:none;padding:8px 11px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">🗑 İptal</button>
+        </div>` : `<div style="font-size:12.5px;color:#777;margin-bottom:10px;">Aktif sipariş yok.</div>
+        <button onclick="agUrunAc(${slot})" style="background:#2a5040;color:#c6f0d8;border:none;padding:8px 11px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">➕ Ürün Ekle</button>`}
+      ${son ? `<div style="margin-top:10px;"><button onclick="agGeriCagir('${son.id}')" style="background:#222;color:#ddd;border:1px solid #444;padding:7px 10px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:11.5px;">↩ Son siparişi geri çağır (düzenle)</button></div>` : ""}
+    </div>`;
+  }
+  kutu.innerHTML = html;
+};
+
+window.agUrunAc = function (slot) {
+  agSeciliSlot = slot;
+  document.getElementById("ag-urun-baslik").textContent = "Al Götür " + slot + " — Ürün Ekle";
+  document.getElementById("ag-urun-ara").value = "";
+  agListe = urunler.filter(u => u.aktif !== false)
+    .slice().sort((a, b) => String(a.ad || "").localeCompare(String(b.ad || ""), "tr"));
+  agUrunCiz();
+  document.getElementById("ag-urun-modal").style.display = "flex";
+};
+
+window.agUrunKapat = function () {
+  document.getElementById("ag-urun-modal").style.display = "none";
+  agSeciliSlot = null;
+};
+
+window.agUrunCiz = function () {
+  const kutu = document.getElementById("ag-urun-liste");
+  if (!kutu) return;
+  const ara = (document.getElementById("ag-urun-ara")?.value || "").toLocaleLowerCase("tr-TR").trim();
+  const liste = ara ? agListe.filter(u => String(u.ad || "").toLocaleLowerCase("tr-TR").includes(ara)) : agListe;
+  if (!liste.length) { kutu.innerHTML = `<div style="color:#888;padding:12px;">Ürün bulunamadı.</div>`; return; }
+  kutu.innerHTML = liste.map(u => {
+    const idx = agListe.indexOf(u);
+    return `<button onclick="agUrunEkle(${idx})" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0f0f0f;color:#eee;border:1px solid #262626;border-radius:9px;padding:10px 12px;margin-bottom:6px;cursor:pointer;font-family:inherit;font-size:13px;text-align:left;">
+      <span>${esc(u.ad || u.name || "Ürün")}</span>
+      <b style="color:#c9a227;">${(Number(u.fiyat || u.price) || 0).toLocaleString("tr-TR")} ₺</b>
+    </button>`;
+  }).join("");
+};
+
+window.agUrunEkle = async function (idx) {
+  const u = agListe[idx];
+  if (!u || !agSeciliSlot) return;
+  const slot = agSeciliSlot;
+  const item = { id: u.id || ("ag_" + Date.now()), ad: u.ad || u.name, fiyat: Number(u.fiyat || u.price) || 0, adet: 1, durum: "aktif" };
+  const mevcut = agSlotAktif(slot);
+
+  try {
+    if (mevcut) {
+      const urunlerYeni = [...(mevcut.urunler || mevcut.items || []), item];
+      const toplam = urunlerYeni.filter(x => x.durum !== "iptal" && x.durum !== "vazgecti")
+        .reduce((t, x) => t + (Number(x.fiyat || x.price) || 0) * (Number(x.adet || x.qty) || 1), 0);
+      await updateOrder(mevcut.id, { urunler: urunlerYeni, toplam });
+    } else {
+      const yeniId = await addOrder({
+        masa: { no: slot, salon: "Al Götür" },
+        alGötür: true,
+        urunler: [item],
+        toplam: item.fiyat,
+        durum: "beklemede",
+        odeme: "",
+        kaynak: "algötür",
+        not: "",
+        konumDurum: "icerde",
+        konumMesafe: null
+      });
+      if (!yeniId) throw new Error("Kayıt yazılamadı (yetki veya bağlantı sorunu)");
+    }
+    agCiz();
+  } catch (e) { alert("Ürün eklenemedi: " + e.message); }
+};
+
+window.agGeriCagir = async function (id) {
+  if (!confirm("Bu al götür siparişi geri çağırılsın mı? (düzenleyebilirsin)")) return;
+  try {
+    await updateOrder(id, { durum: "beklemede" });
+    sdAc(id);
+    agCiz();
+  } catch (e) { alert("Geri çağrılamadı: " + e.message); }
+};
+
 /* ===== BİLDİRİMLER ===== */
 
 
@@ -8574,13 +8752,17 @@ function bildirimleriCiz() {
     const renk = tip === "beklemede" ? (dk >= 10 ? "#ff6b6b" : "#fc6")
       : tip === "onay" ? "#ff8a65" : "#6ac";
     const etiket = tip === "beklemede" ? "BEKLİYOR" : tip === "onay" ? "ONAY BEKLİYOR" : "HAZIRLANIYOR";
-    return `<div style="padding:11px 16px;border-bottom:1px solid #1e1e1e;font-size:13px;">
+    return `<div onclick="notifDetay('${s.id}')" style="padding:11px 16px;border-bottom:1px solid #1e1e1e;font-size:13px;cursor:pointer;">
       <div style="display:flex;justify-content:space-between;gap:8px;">
         <b>Masa ${(s.masa && s.masa.no) || s.masaNo || "?"}</b>
         <span style="color:${renk};font-weight:600;">${etiket} · ${dk} dk</span>
       </div>
       <div style="color:#999;font-size:12px;margin-top:3px;">${urunler}</div>
       ${s.not ? `<div style="color:#fc6;font-size:11.5px;margin-top:3px;">📝 ${esc(s.not)}</div>` : ""}
+      <div style="display:flex;gap:6px;margin-top:8px;">
+        <button onclick="event.stopPropagation();notifDetay('${s.id}')" style="background:#222;color:#ddd;border:1px solid #444;padding:5px 9px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11px;">📋 Detay</button>
+        <button onclick="event.stopPropagation();notifSil('${s.id}')" style="background:#3a1a1a;color:#ff8a80;border:none;padding:5px 9px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11px;">🗑 Sil</button>
+      </div>
     </div>`;
   }
 
@@ -8589,6 +8771,16 @@ function bildirimleriCiz() {
     bekleyen.map(s => satir(s, "beklemede")).join("") +
     hazirlanan.map(s => satir(s, "hazirlaniyor")).join("");
 }
+
+window.notifDetay = function (id) {
+  const p = document.getElementById("notif-panel");
+  if (p) p.style.display = "none";
+  if (typeof sdAc === "function") sdAc(id);
+};
+
+window.notifSil = function (id) {
+  if (typeof siparisSil === "function") siparisSil(id);
+};
 
 window.bildirimPanelAc = function () {
   const p = document.getElementById("notif-panel");
