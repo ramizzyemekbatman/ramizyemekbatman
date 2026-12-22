@@ -7997,6 +7997,7 @@ window.tkKayitSil = async function (id) {
 /* ===== AVANS / MAAŞ (gizli bolge) ===== */
 let avansAy = new Date();
 let avansKayitlar = [];
+let avansHedefler = {};
 let avansDinledi = false;
 let avansSeciliTarih = null;
 const AVANS_AY = ["OCAK","ŞUBAT","MART","NİSAN","MAYIS","HAZİRAN","TEMMUZ","AĞUSTOS","EYLÜL","EKİM","KASIM","ARALIK"];
@@ -8015,6 +8016,7 @@ function avansBaslat() {
   onSnapshot(doc(db, "ayarlar", "avanslar"), (snap) => {
     const d = snap.exists() ? (snap.data() || {}) : {};
     avansKayitlar = Array.isArray(d.kayitlar) ? d.kayitlar : [];
+    avansHedefler = (d.hedefler && typeof d.hedefler === "object") ? d.hedefler : {};
     avansCiz();
   }, (e) => console.warn("Avans okunamadı:", e.message));
 }
@@ -8048,9 +8050,20 @@ function avansCiz() {
   const toplam = aylik.reduce((t, k) => t + (Number(k.tutar) || 0), 0);
   const genel = avansKayitlar.reduce((t, k) => t + (Number(k.tutar) || 0), 0);
 
-  top.innerHTML = `<div class="av-kart"><span>Bu ay alınan</span><b>${toplam.toLocaleString("tr-TR")} ₺</b></div>
+  const hedef = Number(avansHedefler[ayKod]) || 0;
+  const kalan = hedef - toplam;
+  const kalanRenk = kalan < 0 ? "#b04a3a" : "#2f6b45";
+
+  top.innerHTML = `<div class="av-kart"><span>Alınması gereken</span><b style="color:#1e1a12;">${hedef.toLocaleString("tr-TR")} ₺</b></div>
+    <div class="av-kart"><span>Bu ay alınan</span><b>${toplam.toLocaleString("tr-TR")} ₺</b></div>
+    <div class="av-kart"><span>Kalan</span><b style="color:${kalanRenk};">${kalan.toLocaleString("tr-TR")} ₺</b></div>
     <div class="av-kart"><span>Kayıt</span><b>${aylik.length}</b></div>
-    <div class="av-kart"><span>Toplam (tüm aylar)</span><b>${genel.toLocaleString("tr-TR")} ₺</b></div>`;
+    <div class="av-kart" style="flex:1 1 180px;">
+      <span>Bu ayın alınması gereken tutarı</span>
+      <input type="number" step="0.01" min="0" value="${hedef || ""}" placeholder="Ör: 30000"
+        onchange="avansHedefKaydet(this.value)"
+        style="width:100%;margin-top:6px;background:#fff;color:#1e1a12;border:1px solid #d5cbb6;border-radius:9px;padding:9px;font-family:inherit;font-size:13px;" />
+    </div>`;
 
   const gunler = ["PZT","SAL","ÇAR","PER","CUM","CMT","PAZ"];
   const ilk = new Date(y, m, 1);
@@ -8072,6 +8085,18 @@ function avansCiz() {
 
   tk.innerHTML = html;
 }
+
+window.avansHedefKaydet = async function (deger) {
+  const ayKod = avansAyKodu();
+  const v = Number(deger) || 0;
+  if (v > 0) avansHedefler[ayKod] = v;
+  else delete avansHedefler[ayKod];
+
+  try {
+    await setDoc(doc(db, "ayarlar", "avanslar"), { hedefler: avansHedefler, guncelleme: Date.now() }, { merge: true });
+    avansCiz();
+  } catch (e) { alert("Kaydedilemedi: " + e.message); }
+};
 
 window.avansGunAc = function (tarih) {
   avansSeciliTarih = tarih;
