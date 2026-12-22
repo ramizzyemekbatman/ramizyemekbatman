@@ -548,17 +548,6 @@
     <button onclick="phBugun()" style="background:#2f6b45;color:#fff;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">Bu Ay</button>
   </div>
 
-  <div style="background:#fffdf7;border:1px solid #e6dcc6;border-radius:14px;padding:14px 16px;margin-bottom:16px;">
-    <div style="font-size:12px;font-weight:800;color:#6b6353;margin-bottom:10px;">PERSONEL EKLE</div>
-    <div class="form-kutu" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:10px;align-items:center;background:transparent;" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:10px;align-items:center;">
-      <input id="pr-ad" placeholder="Personel adı" style="flex:2 1 160px;" />
-      <input id="pr-gorev" placeholder="Görevi (Garson, Aşçı…)" style="flex:1 1 140px;" />
-      <input id="pr-tarih" type="date" title="İşe başlama / kayıt tarihi" style="flex:0 0 150px;" />
-      <input id="pr-maas" type="number" step="0.01" placeholder="Maaş (₺)" style="flex:1 1 120px;" />
-      <button type="button" onclick="personelEkle()" style="flex:0 0 auto;">+ Ekle</button>
-    </div>
-  </div>
-
   <div id="ph-liste"></div>
 </div>
 
@@ -1157,8 +1146,31 @@
   <h2>Harcama Yönetimi</h2>
 
   <div style="display:flex;gap:8px;margin-bottom:16px;">
+    <button id="hr-tab-personel" onclick="harcamaTab('personel')" style="background:#c9a227;color:#000;border:none;padding:11px 20px;border-radius:9px;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;">👤 Personel</button>
     <button id="hr-tab-harcama" onclick="harcamaTab('harcama')" style="background:#222;color:#fff;border:1px solid #444;padding:11px 20px;border-radius:9px;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;">💸 Harcama</button>
     <button onclick="harcamaCsv()" style="margin-left:auto;background:#2a5040;color:#c6f0d8;border:none;padding:11px 16px;border-radius:9px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;">📥 Excel'e Aktar (.xls)</button>
+  </div>
+
+  <!-- PERSONEL -->
+  <div id="hr-personel-alan">
+    <div class="form-kutu" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:10px;align-items:center;">
+      <input id="pr-ad" placeholder="Personel adı" style="flex:2 1 160px;" />
+      <input id="pr-gorev" placeholder="Görevi (Garson, Aşçı…)" style="flex:1 1 140px;" />
+      <input id="pr-tarih" type="date" title="İşe başlama / kayıt tarihi" style="flex:0 0 150px;" />
+      <input id="pr-maas" type="number" step="0.01" placeholder="Maaş (₺)" style="flex:1 1 120px;" />
+      <button type="button" onclick="personelEkle()" style="flex:0 0 auto;">+ Ekle</button>
+    </div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+      <input id="pr-ara" placeholder="Personel ara…" oninput="hrPersonelCiz()"
+        style="flex:1 1 220px;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;font-size:13px;" />
+      <span id="pr-ozet" style="color:#c9a227;font-size:13px;font-weight:700;"></span>
+    </div>
+
+    <table>
+      <thead><tr><th>#</th><th>Ad Soyad</th><th>Görev</th><th>Tarih</th><th>Maaş</th><th>İşlem</th></tr></thead>
+      <tbody id="pr-tablo"></tbody>
+    </table>
   </div>
 
   <!-- HARCAMA (AYLIK EXCEL SAYFASI) -->
@@ -2196,7 +2208,7 @@ window.sekmeAc = function(s) {
   if (s === "urunrapor") urunRaporCiz();
   if (s === "kasa") { kasaBaslat(); kasaCiz(); }
   if (s === "indirim") indirimCiz();
-  if (s === "harcama") { harcamaBaslat(); harcamaTab("harcama"); harcamaCiz(); }
+  if (s === "harcama") { harcamaBaslat(); harcamaTab("personel"); harcamaCiz(); }
   if (s === "geri") { geriBaslat(); geriCiz(); }
 };
 
@@ -6646,7 +6658,7 @@ let hrSatirlar = [];
 let hrAvanslar = [];
 let hrEskiAktarim = false;
 let hrDinleyiciBasladi = false;
-let hrAktifTab = "harcama";
+let hrAktifTab = "personel";
 
 function harcamaBaslat() {
   if (hrDinleyiciBasladi) return;
