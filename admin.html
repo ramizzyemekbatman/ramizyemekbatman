@@ -239,13 +239,9 @@
 
   <div id="ofis-nav" style="display:none;gap:10px;flex-wrap:wrap;align-items:center;">
     <button id="sekme-ciro" onclick="sekmeAc('ciro')">💰 Ciro</button>
-    <button id="sekme-arsiv" onclick="sekmeAc('arsiv')">📦 Tamamlananlar</button>
     <button id="sekme-ikram" onclick="sekmeAc('ikram')">🎁 İkramlar</button>
-    <button id="sekme-stok" onclick="sekmeAc('stok')">📦 Stok</button>
-    <button id="sekme-urunstok" onclick="sekmeAc('urunstok')">🧺 Ürün Stok</button>
     <button id="sekme-urunrapor" onclick="sekmeAc('urunrapor')">📈 Ürün Raporu</button>
     <button id="sekme-indirim" onclick="sekmeAc('indirim')">🏷️ İndirim</button>
-    <button id="sekme-kasa" onclick="sekmeAc('kasa')">💵 Kasa</button>
     <button id="sekme-harcama" onclick="sekmeAc('harcama')">📊 Harcama</button>
     <button id="sekme-odemeler" onclick="sekmeAc('odemeler')">🧾 Ödemeler</button>
     <button id="sekme-takip" onclick="sekmeAc('takip')">📋 Ürün Takip</button>
@@ -1429,6 +1425,7 @@
 </div>
 
 <audio id="bildirim-ses" src="bildirim.mp3" preload="auto"></audio>
+<button id="gizli-nokta" onclick="gizliBolumAc()" title="" aria-label="" style="position:fixed;right:8px;bottom:6px;width:9px;height:9px;border-radius:50%;background:#3a3a3a;border:none;opacity:.45;z-index:99989;cursor:default;padding:0;"></button>
 <div id="fis-bekleyen-bar" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:99994;background:#151208;border-top:1px solid #4a3f18;padding:10px 14px;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;font-family:inherit;"></div>
 
 <script type="module">
@@ -3335,6 +3332,12 @@ window.bolKaydet = async function () {
   } catch (e) {
     alert("Bölünemedi: " + e.message);
   }
+};
+
+window.gizliBolumAc = async function () {
+  const ok = await sifreSor("Gizli bölüm");
+  if (!ok) return;
+  sekmeAc("arsiv");
 };
 
 window.siparisDurum = async function(id, durum) {
