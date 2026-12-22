@@ -101,6 +101,28 @@
 #sd-modal.salt input[type=checkbox],
 #sd-modal.salt #sd-ekle-alan,
 #sd-modal.salt #sd-toplu-bar { display: none !important; }
+
+/* ===== AVANS (kisisel tema) ===== */
+#sec-avans { background:#f4efe3; color:#1e1a12; border-radius:18px; padding:22px; font-family:Georgia,'Segoe UI',serif; }
+#sec-avans h2 { color:#1e1a12; margin:0 0 4px; font-size:22px; letter-spacing:.02em; }
+#sec-avans .av-not { font-size:12.5px; color:#6b6353; margin:0 0 18px; }
+#sec-avans .av-ust { display:flex; align-items:center; gap:10px; justify-content:space-between; flex-wrap:wrap; margin-bottom:14px; }
+#sec-avans .av-ust button { background:#e7dfcd; color:#1e1a12; border:1px solid #d5cbb6; border-radius:10px; padding:9px 14px; font-weight:800; cursor:pointer; font-family:inherit; }
+#sec-avans .av-ay { flex:1; text-align:center; font-size:19px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; }
+#sec-avans .av-toplam { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+#sec-avans .av-kart { background:#fffdf7; border:1px solid #e6dcc6; border-radius:12px; padding:12px 16px; min-width:130px; }
+#sec-avans .av-kart span { display:block; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:#8a7f68; font-family:'Segoe UI',sans-serif; }
+#sec-avans .av-kart b { font-size:19px; color:#2f6b45; font-family:'Segoe UI',sans-serif; }
+#sec-avans .av-takvim { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; background:#fffdf7; border:1px solid #e6dcc6; border-radius:14px; padding:10px; }
+#sec-avans .av-gunad { text-align:center; font-size:11px; font-weight:800; color:#8a7f68; padding:4px 0; font-family:'Segoe UI',sans-serif; }
+#sec-avans .av-hucre { min-height:70px; border-radius:10px; border:1px solid #efe7d6; background:#fffdf7; padding:6px; cursor:pointer; position:relative; text-align:left; font-family:'Segoe UI',sans-serif; }
+#sec-avans .av-hucre:hover { border-color:#b8a877; background:#fbf6e8; }
+#sec-avans .av-hucre.bos { border:none; background:transparent; cursor:default; }
+#sec-avans .av-hucre.bugun { border-color:#2f6b45; box-shadow:inset 0 0 0 1px #2f6b45; }
+#sec-avans .av-no { font-size:13px; font-weight:800; color:#1e1a12; }
+#sec-avans .av-tutar { font-size:12px; font-weight:800; color:#2f6b45; margin-top:6px; }
+#sec-avans .av-notc { font-size:10px; color:#8a7f68; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
 </style>
 </head>
 <body>
@@ -270,6 +292,7 @@
     <button onclick="sekmeAc('arsiv')">📦 Tamamlananlar</button>
     <button onclick="sekmeAc('gecmis')">📜 İşlem Geçmişi</button>
     <button onclick="sekmeAc('ikram')">🎁 İkramlar</button>
+    <button onclick="avansAc()">💰 Avans</button>
     <button onclick="gizliCik()" style="color:#f66;">🔒 Gizli Moddan Çık</button>
   </div>
   <button id="notif-btn" onclick="bildirimPanelAc()" style="position:relative;">    🔔 Bildirimler
@@ -482,6 +505,41 @@
     <button id="gizli-nokta" onclick="gizliBolumAc()" title="" aria-label=""
       style="width:7px;height:7px;border-radius:50%;background:#232323;border:none;opacity:.55;cursor:default;padding:0;display:inline-block;"></button>
   </div>
+  </div>
+</div>
+
+
+<!-- AVANS (sadece gizli bolgede) -->
+<div id="sec-avans" style="display:none;">
+  <h2>Avans / Maaş Takibi</h2>
+  <p class="av-not">Ay içinde aldığınız avansları güne tıklayarak yazın. Tutar ve not ekleyebilirsiniz. Bu bölüm yalnızca yöneticiye aittir.</p>
+
+  <div class="av-ust">
+    <button onclick="avansAyDegistir(-1)">‹</button>
+    <div class="av-ay" id="avans-ay"></div>
+    <button onclick="avansAyDegistir(1)">›</button>
+    <button onclick="avansBugun()">Bu Ay</button>
+  </div>
+
+  <div class="av-toplam" id="avans-toplam"></div>
+
+  <div class="av-takvim" id="avans-takvim"></div>
+</div>
+
+<!-- AVANS MODAL -->
+<div id="avans-modal" style="display:none;position:fixed;inset:0;z-index:99993;background:rgba(20,17,10,.7);align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fffdf7;color:#1e1a12;border-radius:18px;padding:20px;width:100%;max-width:380px;font-family:'Segoe UI',sans-serif;">
+    <h3 style="margin:0 0 4px;font-size:17px;" id="avans-m-baslik">Avans</h3>
+    <div style="font-size:12px;color:#8a7f68;margin-bottom:14px;" id="avans-m-tarih"></div>
+    <label style="display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8a7f68;margin-bottom:5px;">Tutar (₺)</label>
+    <input id="avans-m-tutar" type="number" step="0.01" min="0" style="width:100%;background:#fff;color:#1e1a12;border:1px solid #d5cbb6;border-radius:9px;padding:11px;font-family:inherit;font-size:15px;margin-bottom:12px;" />
+    <label style="display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8a7f68;margin-bottom:5px;">Not</label>
+    <input id="avans-m-not" placeholder="Ör: maaş avansı" style="width:100%;background:#fff;color:#1e1a12;border:1px solid #d5cbb6;border-radius:9px;padding:11px;font-family:inherit;font-size:14px;margin-bottom:16px;" />
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button onclick="avansModalKapat()" style="flex:1;background:#e7dfcd;color:#1e1a12;border:1px solid #d5cbb6;padding:11px;border-radius:9px;cursor:pointer;font-family:inherit;font-weight:700;">İptal</button>
+      <button onclick="avansKaydet()" style="flex:1;background:#2f6b45;color:#fff;border:none;padding:11px;border-radius:9px;cursor:pointer;font-family:inherit;font-weight:800;">Kaydet</button>
+    </div>
+    <button id="avans-m-sil" onclick="avansSil()" style="display:none;width:100%;margin-top:8px;background:transparent;color:#b04a3a;border:1px solid #e2b9b0;padding:10px;border-radius:9px;cursor:pointer;font-family:inherit;font-weight:700;font-size:12.5px;">Bu kaydı sil</button>
   </div>
 </div>
 
@@ -2055,7 +2113,7 @@ window.raporAc = async function () {
 };
 
 window.sekmeAc = function(s) {
-  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok","urunstok","urunrapor","kasa","geri","indirim","harcama","odemeler","takip"].forEach(x => {
+  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok","urunstok","urunrapor","kasa","geri","indirim","harcama","odemeler","takip","avans"].forEach(x => {
     const bolum = document.getElementById("sec-" + x);
     if (bolum) bolum.style.display = x === s ? "block" : "none";
     const btn = document.getElementById("sekme-" + x);
@@ -7932,6 +7990,135 @@ window.tkKayitSil = async function (id) {
     if (ayarlar.length !== tkKayitlarAyar.length) {
       await setDoc(doc(db, "ayarlar", "takipKayitlari"), { kayitlar: ayarlar, guncelleme: Date.now() }, { merge: true });
     }
+  } catch (e) { alert("Silinemedi: " + e.message); }
+};
+
+
+/* ===== AVANS / MAAŞ (gizli bolge) ===== */
+let avansAy = new Date();
+let avansKayitlar = [];
+let avansDinledi = false;
+let avansSeciliTarih = null;
+const AVANS_AY = ["OCAK","ŞUBAT","MART","NİSAN","MAYIS","HAZİRAN","TEMMUZ","AĞUSTOS","EYLÜL","EKİM","KASIM","ARALIK"];
+
+function avansAyKodu(d) {
+  const x = d || avansAy;
+  return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0");
+}
+function avansTarihStr(d) {
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function avansBaslat() {
+  if (avansDinledi) return;
+  avansDinledi = true;
+  onSnapshot(doc(db, "ayarlar", "avanslar"), (snap) => {
+    const d = snap.exists() ? (snap.data() || {}) : {};
+    avansKayitlar = Array.isArray(d.kayitlar) ? d.kayitlar : [];
+    avansCiz();
+  }, (e) => console.warn("Avans okunamadı:", e.message));
+}
+
+window.avansAc = function () {
+  avansBaslat();
+  sekmeAc("avans");
+  avansCiz();
+};
+
+window.avansAyDegistir = function (f) {
+  avansAy = new Date(avansAy.getFullYear(), avansAy.getMonth() + f, 1);
+  avansCiz();
+};
+window.avansBugun = function () {
+  avansAy = new Date();
+  avansCiz();
+};
+
+function avansCiz() {
+  const ayEl = document.getElementById("avans-ay");
+  const tk = document.getElementById("avans-takvim");
+  const top = document.getElementById("avans-toplam");
+  if (!ayEl || !tk) return;
+
+  const y = avansAy.getFullYear(), m = avansAy.getMonth();
+  ayEl.textContent = AVANS_AY[m] + " " + y;
+
+  const ayKod = avansAyKodu();
+  const aylik = avansKayitlar.filter(k => String(k.tarih || "").slice(0, 7) === ayKod);
+  const toplam = aylik.reduce((t, k) => t + (Number(k.tutar) || 0), 0);
+  const genel = avansKayitlar.reduce((t, k) => t + (Number(k.tutar) || 0), 0);
+
+  top.innerHTML = `<div class="av-kart"><span>Bu ay alınan</span><b>${toplam.toLocaleString("tr-TR")} ₺</b></div>
+    <div class="av-kart"><span>Kayıt</span><b>${aylik.length}</b></div>
+    <div class="av-kart"><span>Toplam (tüm aylar)</span><b>${genel.toLocaleString("tr-TR")} ₺</b></div>`;
+
+  const gunler = ["PZT","SAL","ÇAR","PER","CUM","CMT","PAZ"];
+  const ilk = new Date(y, m, 1);
+  const oncekiGunSayisi = (ilk.getDay() + 6) % 7; /* Pazartesi=0 */
+  const ayGunSayisi = new Date(y, m + 1, 0).getDate();
+  const bugunStr = avansTarihStr(new Date());
+
+  let html = gunler.map(g => `<div class="av-gunad">${g}</div>`).join("");
+  for (let i = 0; i < oncekiGunSayisi; i++) html += `<div class="av-hucre bos"></div>`;
+
+  for (let g = 1; g <= ayGunSayisi; g++) {
+    const str = y + "-" + String(m + 1).padStart(2, "0") + "-" + String(g).padStart(2, "0");
+    const kayit = avansKayitlar.find(k => k.tarih === str);
+    html += `<div class="av-hucre${str === bugunStr ? " bugun" : ""}" onclick="avansGunAc('${str}')">
+      <div class="av-no">${g}</div>
+      ${kayit ? `<div class="av-tutar">${(Number(kayit.tutar) || 0).toLocaleString("tr-TR")} ₺</div>${kayit.not ? `<div class="av-notc">${esc(kayit.not)}</div>` : ""}` : ""}
+    </div>`;
+  }
+
+  tk.innerHTML = html;
+}
+
+window.avansGunAc = function (tarih) {
+  avansSeciliTarih = tarih;
+  const kayit = avansKayitlar.find(k => k.tarih === tarih);
+  const [y, m, g] = tarih.split("-");
+  document.getElementById("avans-m-baslik").textContent = kayit ? "Avans Düzenle" : "Avans Ekle";
+  document.getElementById("avans-m-tarih").textContent = Number(g) + " " + AVANS_AY[Number(m) - 1] + " " + y;
+  document.getElementById("avans-m-tutar").value = kayit ? (Number(kayit.tutar) || 0) : "";
+  document.getElementById("avans-m-not").value = kayit ? (kayit.not || "") : "";
+  document.getElementById("avans-m-sil").style.display = kayit ? "block" : "none";
+  document.getElementById("avans-modal").style.display = "flex";
+};
+
+window.avansModalKapat = function () {
+  document.getElementById("avans-modal").style.display = "none";
+  avansSeciliTarih = null;
+};
+
+window.avansKaydet = async function () {
+  if (!avansSeciliTarih) return;
+  const tutar = Number(document.getElementById("avans-m-tutar").value) || 0;
+  const not = (document.getElementById("avans-m-not").value || "").trim();
+  if (tutar <= 0) { alert("Tutar girin."); return; }
+
+  const mevcut = avansKayitlar.find(k => k.tarih === avansSeciliTarih);
+  if (mevcut) {
+    mevcut.tutar = tutar;
+    mevcut.not = not;
+  } else {
+    avansKayitlar.push({ id: "av_" + Date.now(), tarih: avansSeciliTarih, tutar, not });
+  }
+
+  try {
+    await setDoc(doc(db, "ayarlar", "avanslar"), { kayitlar: avansKayitlar, guncelleme: Date.now() }, { merge: true });
+    avansModalKapat();
+    avansCiz();
+  } catch (e) { alert("Kaydedilemedi: " + e.message); }
+};
+
+window.avansSil = async function () {
+  if (!avansSeciliTarih) return;
+  if (!confirm("Bu avans kaydı silinsin mi?")) return;
+  avansKayitlar = avansKayitlar.filter(k => k.tarih !== avansSeciliTarih);
+  try {
+    await setDoc(doc(db, "ayarlar", "avanslar"), { kayitlar: avansKayitlar, guncelleme: Date.now() }, { merge: true });
+    avansModalKapat();
+    avansCiz();
   } catch (e) { alert("Silinemedi: " + e.message); }
 };
 
