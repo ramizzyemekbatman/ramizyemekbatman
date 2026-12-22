@@ -8491,17 +8491,6 @@ window.phCiz = function () {
           </div>`;
         }).join("")}
       </div>` : `<div style="margin-top:8px;font-size:11.5px;color:#9a8f78;">Bu ay için avans kaydı yok.</div>`}
-      ${eskiKayitlar.length ? `<div style="margin-top:10px;border-top:1px dashed #d5cbb6;padding-top:8px;">
-        <div style="font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#8a7f68;margin-bottom:4px;">ESKİ PERSONEL KAYITLARI (Harcama → Personel)</div>
-        ${eskiKayitlar.map(p => {
-          const d = String(p.tarih || "").slice(8, 10) + "." + String(p.tarih || "").slice(5, 7) + "." + String(p.tarih || "").slice(0, 4);
-          return `<div style="display:flex;gap:10px;font-size:12px;color:#1e1a12;padding:2px 0;">
-            <span style="color:#8a7f68;min-width:78px;">${d}</span>
-            <b style="color:#8a7f68;min-width:80px;">${(Number(p.maas) || 0).toLocaleString("tr-TR")} ₺</b>
-            <span style="color:#6b6353;">${esc(p.gorev || "")}</span>
-          </div>`;
-        }).join("")}
-      </div>` : ""}
       ${tumKayitlar.length ? `<details style="margin-top:10px;">
         <summary style="cursor:pointer;font-size:11.5px;font-weight:800;color:#6b6353;letter-spacing:.04em;">TÜM ÖDEMELER (${tumKayitlar.length})</summary>
         <div style="margin-top:8px;border-top:1px dashed #d5cbb6;padding-top:8px;">
