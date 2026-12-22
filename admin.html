@@ -200,6 +200,11 @@
 }
 .grup-bas::before { content: "📁"; font-size: 16px; }
 .grup-bas:hover { transform: translateY(-4px) scale(1.02); border-color: #c9a227 !important; box-shadow: 0 10px 20px rgba(0,0,0,.5); }
+
+#menu-cizgi-btn:hover { border-color: #c9a227 !important; }
+#menu-cizgi-panel { animation: cizgiIn .26s cubic-bezier(.2,.8,.2,1); }
+@keyframes cizgiIn { from { opacity: 0; transform: translateX(-16px) scale(.98); } to { opacity: 1; transform: translateX(0) scale(1); } }
+#menu-cizgi-panel .nav-grup { margin-top: 10px; }
 </style>
 </head>
 <body>
@@ -341,16 +346,20 @@
   </div>
 
 <nav class="admin-nav">
+  <button id="menu-cizgi-btn" onclick="menuCizgiAc()" title="Menü" style="display:none;background:#1c1a14;border:1px solid #4a3f18;color:#f0dfae;width:46px;height:40px;border-radius:9px;font-size:20px;cursor:pointer;line-height:1;align-items:center;justify-content:center;">☰</button>
   <button id="sekme-ana" onclick="sekmeAc('ana')" title="Ana ekran">🏠</button>
   <button id="sekme-siparis" class="aktif" onclick="sekmeAc('siparis')">Siparişler</button>
   <button id="ofis-btn" onclick="ofisAc()" style="display:none;background:linear-gradient(165deg,#2b2410,#141005);border:1.5px solid #4a3f18;color:#f7efd8;font-weight:900;">🏢 Ofis</button>
 
   <div id="ofis-nav" style="display:none;gap:10px;flex-wrap:wrap;align-items:center;">
+  <div id="menu-cizgi-panel" style="display:none;position:fixed;left:10px;top:96px;z-index:9990;background:#101010;border:1px solid #3a3220;border-radius:16px;padding:16px;box-shadow:0 18px 40px rgba(0,0,0,.65);max-width:min(94vw,760px);max-height:82vh;overflow:auto;">
     <button class="grup-bas" onclick="navGrupAc('grp-harcama')">💸 Harcama ▾</button>
     <button class="grup-bas" onclick="navGrupAc('grp-urun')">📦 Ürünler ▾</button>
     <button class="grup-bas" onclick="navGrupAc('grp-rapor')">📈 Rapor & Tema ▾</button>
     <button class="grup-bas" onclick="navGrupAc('grp-kisi')">👥 Kişiler ▾</button>
     <button class="grup-bas" onclick="navGrupAc('grp-diger')">⚙️ Diğer ▾</button>
+    <button class="grup-bas" onclick="navGrupAc('grp-fis')">🖨️ Fiş İşlemleri ▾</button>
+    <button class="grup-bas" onclick="navGrupAc('grp-fis')">🖨️ Fiş İşlemleri ▾</button>
 
     <div class="nav-grup" id="grp-harcama">
       <button id="sekme-harcama" onclick="sekmeAc('harcama')">📊 Harcama</button>
@@ -384,7 +393,6 @@
 
     <div class="nav-grup" id="grp-diger">
       <button id="sekme-masa" onclick="sekmeAc('masa')">Masalar</button>
-      <button id="sekme-algotur" onclick="sekmeAc('algotur')">🛍️ Al Götür</button>
       <button id="sekme-takvim" onclick="sekmeAc('takvim')">📅 Takvim</button>
       <button id="sekme-indirim" onclick="sekmeAc('indirim')">🏷️ İndirim</button>
       <button id="sekme-geri" onclick="sekmeAc('geri')">⭐ Geri Bildirim</button>
@@ -396,9 +404,15 @@
     </div>
 
 
+
+    <div class="nav-grup" id="grp-fis">
+      <button id="oto-fis-btn" onclick="otoFisToggle()" title="Yeni siparişlerde fişi otomatik yazdır">🖨️ Oto Fiş: KAPALI</button>
+      <button id="oto-fis-test" onclick="otoFisTest()" title="Son siparişin fişini hemen yazdır">🧪 Test Fiş</button>
+      <button class="grup-kapat" onclick="grupKapat()">Kapat</button>
+    </div>
+
   </div>
-  <button id="oto-fis-btn" onclick="otoFisToggle()" title="Yeni siparişlerde fişi otomatik yazdır">🖨️ Oto Fiş: KAPALI</button>
-  <button id="oto-fis-test" onclick="otoFisTest()" title="Son siparişin fişini hemen yazdır">🧪 Test Fiş</button>
+  </div>
   <div id="gizli-nav" style="display:none;gap:10px;flex-wrap:wrap;align-items:center;margin-left:8px;padding-left:8px;border-left:1px solid #4a3f18;">
     <button onclick="sekmeAc('arsiv')">📦 Tamamlananlar</button>
     <button onclick="sekmeAc('gecmis')">📜 İşlem Geçmişi</button>
@@ -769,6 +783,10 @@
   <div style="margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
     <button onclick="msAc()" style="background:var(--altin);color:#000;border:none;padding:11px 18px;border-radius:9px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px;">
       ➕ Masaya Sipariş Ekle
+    </button>
+
+    <button onclick="sekmeAc('algotur')" style="background:#2a5040;color:#c6f0d8;border:none;padding:11px 18px;border-radius:9px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px;">
+      🛍️ Al Götür
     </button>
 
     <button id="yenile-btn" onclick="verileriYenile()" title="Verileri yenile"
@@ -2209,7 +2227,10 @@ function ofisNavGuncelle() {
   if (nav) nav.style.display = acik ? "flex" : "none";
   if (btn) btn.style.display = (ofisHakki && !acik) ? "inline-block" : "none";
   if (grid) grid.style.display = acik ? "inline-flex" : "none";
+  const cizgi = document.getElementById("menu-cizgi-btn");
+  if (cizgi) cizgi.style.display = acik ? "inline-flex" : "none";
   if (!acik && typeof menuGridKapat === "function") menuGridKapat();
+  if (!acik && typeof menuCizgiKapat === "function") menuCizgiKapat();
 }
 
 window.ofisAc = async function () {
@@ -8834,6 +8855,20 @@ window.menuGridKapat = function () {
   if (p) p.style.display = "none";
 };
 
+window.menuCizgiAc = function () {
+  const p = document.getElementById("menu-cizgi-panel");
+  if (!p) return;
+  const acik = p.style.display !== "none" && p.style.display !== "";
+  if (acik) { p.style.display = "none"; return; }
+  document.querySelectorAll(".nav-grup").forEach(g => g.classList.remove("acik"));
+  p.style.display = "block";
+};
+
+window.menuCizgiKapat = function () {
+  const p = document.getElementById("menu-cizgi-panel");
+  if (p) p.style.display = "none";
+};
+
 window.grupKapat = function () {
   document.querySelectorAll(".nav-grup").forEach(g => g.classList.remove("acik"));
 };
@@ -8862,6 +8897,7 @@ document.addEventListener("click", function (e) {
   if (btn && !btn.classList.contains("grup-kapat")) {
     grupKapat();
     if (typeof menuGridKapat === "function") menuGridKapat();
+    if (typeof menuCizgiKapat === "function") menuCizgiKapat();
   }
 }, true);
 
