@@ -269,6 +269,7 @@
     <button id="sekme-urunrapor" onclick="sekmeAc('urunrapor')">📈 Ürün Raporu</button>
     <button id="sekme-indirim" onclick="sekmeAc('indirim')">🏷️ İndirim</button>
     <button id="sekme-harcama" onclick="sekmeAc('harcama')">📊 Harcama</button>
+    <button id="sekme-pharcama" onclick="sekmeAc('pharcama')">👷 Personel Harcama</button>
     <button id="sekme-odemeler" onclick="sekmeAc('odemeler')">🧾 Ödemeler</button>
     <button id="sekme-takip" onclick="sekmeAc('takip')">📋 Ürün Takip</button>
     <button id="sekme-geri" onclick="sekmeAc('geri')">⭐ Geri Bildirim</button>
@@ -508,6 +509,25 @@
   </div>
 </div>
 
+
+
+<!-- PERSONEL HARCAMA (ayri bolum) -->
+<div id="sec-pharcama" style="display:none;">
+  <h2>Personel Harcama</h2>
+  <p style="font-size:13px;color:#888;margin:0 0 14px;">
+    Personelin işe giriş tarihini, o ay alması gereken tutarı ve avanslarını görün. Takvime tıklayıp gün gün alınanları yazın.
+  </p>
+
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#0f0f0f;border:1px solid #2a2a2a;border-radius:12px;padding:12px 14px;margin-bottom:12px;">
+    <button onclick="phAy(-1)" style="background:#222;color:#fff;border:1px solid #444;padding:8px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:800;">‹</button>
+    <div id="ph-ay" style="flex:1;text-align:center;font-size:16px;font-weight:900;color:#f0dfae;letter-spacing:.08em;text-transform:uppercase;"></div>
+    <button onclick="phAy(1)" style="background:#222;color:#fff;border:1px solid #444;padding:8px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:800;">›</button>
+    <button onclick="phBugun()" style="background:#c9a227;color:#000;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">Bu Ay</button>
+    <button onclick="sekmeAc('harcama')" style="background:#222;color:#fff;border:1px solid #444;padding:9px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">Personel Ekle</button>
+  </div>
+
+  <div id="ph-liste"></div>
+</div>
 
 <!-- AVANS (sadece gizli bolgede) -->
 <div id="sec-avans" style="display:none;">
@@ -1123,7 +1143,7 @@
     </div>
 
     <table>
-      <thead><tr><th>#</th><th>Ad Soyad</th><th>Görev</th><th>İşe Giriş</th><th>Maaş</th><th>Avans</th><th>İşlem</th></tr></thead>
+      <thead><tr><th>#</th><th>Ad Soyad</th><th>Görev</th><th>Tarih</th><th>Maaş</th><th>İşlem</th></tr></thead>
       <tbody id="pr-tablo"></tbody>
     </table>
   </div>
@@ -2141,7 +2161,7 @@ window.raporAc = async function () {
 };
 
 window.sekmeAc = function(s) {
-  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok","urunstok","urunrapor","kasa","geri","indirim","harcama","odemeler","takip","avans"].forEach(x => {
+  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok","urunstok","urunrapor","kasa","geri","indirim","harcama","odemeler","takip","avans","pharcama"].forEach(x => {
     const bolum = document.getElementById("sec-" + x);
     if (bolum) bolum.style.display = x === s ? "block" : "none";
     const btn = document.getElementById("sekme-" + x);
@@ -2158,6 +2178,7 @@ window.sekmeAc = function(s) {
   if (s === "stok") { stokBaslat(); stokCiz(); }
   if (s === "urunstok") { usBaslat(); usCiz(); }
   if (s === "odemeler") { odBaslat(); odCiz(); odKalemCiz(); }
+  if (s === "pharcama") { harcamaBaslat(); phCiz(); }
   if (s === "takip") { tkBaslat(); tkKayitlariCiz(); }
   if (s === "urunrapor") urunRaporCiz();
   if (s === "kasa") { kasaBaslat(); kasaCiz(); }
@@ -6621,7 +6642,9 @@ function harcamaBaslat() {
     hrPersonel = Array.isArray(d.personel) ? d.personel : [];
     hrSatirlar = Array.isArray(d.satirlar) ? d.satirlar : [];
     hrAvanslar = Array.isArray(d.avanslar) ? d.avanslar : [];
+    hrHedefler = Array.isArray(d.hedefler) ? d.hedefler : [];
     hrPersonelCiz();
+    if (typeof phCiz === "function") phCiz();
     harcamaCiz();
   }, (e) => console.warn("Harcama okunamadı:", e.message));
 }
@@ -6680,25 +6703,18 @@ function hrPersonelCiz() {
   if (ozet) ozet.textContent = liste.length + " personel · Maaş toplamı " + toplam.toLocaleString("tr-TR") + " ₺";
 
   if (!liste.length) {
-    tbody.innerHTML = `<tr><td colspan="7" style="color:#888;">Personel yok. Yukarıdan ekleyin.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="color:#888;">Personel yok. Yukarıdan ekleyin.</td></tr>`;
     return;
   }
 
-  tbody.innerHTML = liste.map((p, i) => {
-    const avansToplam = hrAvanslar.filter(a => a.personelId === p.id).reduce((t, a) => t + (Number(a.tutar) || 0), 0);
-    return `<tr>
+  tbody.innerHTML = liste.map((p, i) => `<tr>
     <td style="color:#666;">${i + 1}</td>
-    <td><b><a href="javascript:void(0)" onclick="hrTakvimAc('${p.id}')" style="color:#f0dfae;text-decoration:none;border-bottom:1px dashed #4a3f18;">${esc(p.ad)}</a></b></td>
+    <td><b>${esc(p.ad)}</b></td>
     <td>${esc(p.gorev || "—")}</td>
     <td style="white-space:nowrap;">${hrTarihISO(p.tarih) ? hrTarihISO(p.tarih).slice(8, 10) + "." + hrTarihISO(p.tarih).slice(5, 7) + "." + hrTarihISO(p.tarih).slice(0, 4) : "—"}</td>
     <td style="color:#c9a227;font-weight:700;">${(Number(p.maas) || 0).toLocaleString("tr-TR")} ₺</td>
-    <td style="color:#9fe0b8;font-weight:700;">${avansToplam.toLocaleString("tr-TR")} ₺</td>
-    <td style="display:flex;gap:6px;flex-wrap:wrap;">
-      <button onclick="hrTakvimAc('${p.id}')" style="background:#2a5040;color:#c6f0d8;border:none;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11.5px;">📅 Takvim</button>
-      <button onclick="hrPersonelSil('${p.id}')" style="background:#3a1a1a;color:#ff8a80;border:none;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11.5px;">🗑 Sil</button>
-    </td>
-  </tr>`;
-  }).join("");
+    <td><button onclick="hrPersonelSil('${p.id}')" style="background:#3a1a1a;color:#ff8a80;border:none;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11.5px;">🗑 Sil</button></td>
+  </tr>`).join("");
 }
 
 /* --- AYLIK HARCAMA SAYFASI --- */
@@ -8297,6 +8313,98 @@ window.hrTakvimSil = async function () {
     hrtCiz();
     hrPersonelCiz();
   } catch (e) { alert("Silinemedi: " + e.message); }
+};
+
+
+/* ===== PERSONEL HARCAMA BOLUMU ===== */
+let phAyTarih = new Date();
+let hrHedefler = [];
+
+function phAyKod(d) {
+  const x = d || phAyTarih;
+  return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0");
+}
+
+window.phAy = function (f) {
+  phAyTarih = new Date(phAyTarih.getFullYear(), phAyTarih.getMonth() + f, 1);
+  phCiz();
+};
+window.phBugun = function () {
+  phAyTarih = new Date();
+  phCiz();
+};
+
+window.phGirisDegistir = async function (id, deger) {
+  const p = hrPersonel.find(x => x.id === id);
+  if (!p) return;
+  p.tarih = deger;
+  try { await hrKaydet(); } catch (e) { alert("Kaydedilemedi: " + e.message); }
+};
+
+window.phHedefKaydet = async function (id, deger) {
+  const ay = phAyKod();
+  const v = Number(deger) || 0;
+  hrHedefler = hrHedefler.filter(h => !(h.personelId === id && h.ay === ay));
+  if (v > 0) hrHedefler.push({ personelId: id, ay, tutar: v });
+
+  try {
+    await setDoc(doc(db, "users", "_harcama"), { hedefler: hrHedefler, guncelleme: Date.now() }, { merge: true });
+    phCiz();
+  } catch (e) { alert("Kaydedilemedi: " + e.message); }
+};
+
+window.phCiz = function () {
+  const kutu = document.getElementById("ph-liste");
+  if (!kutu) return;
+
+  const ayEl = document.getElementById("ph-ay");
+  if (ayEl) ayEl.textContent = AY_ADLARI[phAyTarih.getMonth()] + " " + phAyTarih.getFullYear();
+
+  const ay = phAyKod();
+  if (!hrPersonel.length) {
+    kutu.innerHTML = `<div style="padding:16px;color:#888;">Personel yok. "Personel Ekle" ile ekleyin.</div>`;
+    return;
+  }
+
+  const sirali = hrPersonel.slice().sort((a, b) => String(a.ad || "").localeCompare(String(b.ad || ""), "tr"));
+
+  kutu.innerHTML = sirali.map(p => {
+    const hedefKayit = hrHedefler.find(h => h.personelId === p.id && h.ay === ay);
+    const hedef = hedefKayit ? Number(hedefKayit.tutar) || 0 : (Number(p.maas) || 0);
+    const ayKayitlar = hrAvanslar.filter(a => a.personelId === p.id && String(a.tarih || "").slice(0, 7) === ay)
+      .sort((a, b) => String(a.tarih).localeCompare(String(b.tarih)));
+    const aldigi = ayKayitlar.reduce((t, a) => t + (Number(a.tutar) || 0), 0);
+    const kalan = hedef - aldigi;
+    const giris = hrTarihISO(p.tarih) || (p.tarih || "");
+
+    return `<div style="background:var(--kart);border-radius:14px;padding:14px 16px;margin-bottom:12px;">
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+        <b style="font-size:15px;color:#f0dfae;min-width:120px;">${esc(p.ad)}</b>
+        <span style="font-size:12px;color:#999;">${esc(p.gorev || "—")}</span>
+        <label style="font-size:11.5px;color:#999;display:flex;align-items:center;gap:6px;">İşe Giriş:
+          <input type="date" value="${giris}" onchange="phGirisDegistir('${p.id}', this.value)"
+            style="background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:7px 9px;border-radius:8px;font-family:inherit;font-size:12.5px;" />
+        </label>
+        <label style="font-size:11.5px;color:#999;display:flex;align-items:center;gap:6px;">Gereken:
+          <input type="number" min="0" step="0.01" value="${hedef}" onchange="phHedefKaydet('${p.id}', this.value)"
+            style="width:110px;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:7px 9px;border-radius:8px;font-family:inherit;font-size:12.5px;" /> ₺
+        </label>
+        <span style="margin-left:auto;font-weight:800;color:#ff6b6b;font-size:13px;">Aldığı: ${aldigi.toLocaleString("tr-TR")} ₺</span>
+        <span style="font-weight:800;color:${kalan < 0 ? "#ff6b6b" : "#7be495"};font-size:13px;">Kalan: ${kalan.toLocaleString("tr-TR")} ₺</span>
+        <button onclick="hrTakvimAc('${p.id}')" style="background:#2a5040;color:#c6f0d8;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">📅 Takvim</button>
+      </div>
+      ${ayKayitlar.length ? `<div style="margin-top:10px;border-top:1px solid #222;padding-top:8px;">
+        ${ayKayitlar.map(a => {
+          const d = String(a.tarih || "").slice(8, 10) + "." + String(a.tarih || "").slice(5, 7);
+          return `<div style="display:flex;gap:10px;font-size:12px;color:#ccc;padding:2px 0;">
+            <span style="color:#888;min-width:48px;">${d}</span>
+            <b style="color:#ff6b6b;min-width:80px;">${(Number(a.tutar) || 0).toLocaleString("tr-TR")} ₺</b>
+            <span style="color:#9a8a5a;font-style:italic;">${esc(a.not || "")}</span>
+          </div>`;
+        }).join("")}
+      </div>` : `<div style="margin-top:8px;font-size:11.5px;color:#777;">Bu ay için avans kaydı yok.</div>`}
+    </div>`;
+  }).join("");
 };
 
 /* ===== BİLDİRİMLER ===== */
