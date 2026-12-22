@@ -6660,6 +6660,7 @@ window.urunKategoriDegistir = async function () {
 let hrPersonel = [];
 let hrSatirlar = [];
 let hrAvanslar = [];
+let hrEskiAktarim = false;
 let hrDinleyiciBasladi = false;
 let hrAktifTab = "harcama";
 
@@ -6672,7 +6673,9 @@ function harcamaBaslat() {
     hrSatirlar = Array.isArray(d.satirlar) ? d.satirlar : [];
     hrAvanslar = Array.isArray(d.avanslar) ? d.avanslar : [];
     hrHedefler = Array.isArray(d.hedefler) ? d.hedefler : [];
+    hrEskiAktarim = !!d.eskiAktarim;
     hrPersonelCiz();
+    if (typeof phEskiAktarimYap === "function") phEskiAktarimYap();
     if (typeof phCiz === "function") phCiz();
     harcamaCiz();
   }, (e) => console.warn("Harcama okunamadı:", e.message));
