@@ -339,7 +339,8 @@
       <button id="sekme-harcama" onclick="sekmeAc('harcama')">📊 Harcama</button>
       <button id="sekme-pharcama" onclick="sekmeAc('pharcama')">👷 Personel Harcama</button>
       <button id="sekme-odemeler" onclick="sekmeAc('odemeler')">🧾 Ödemeler</button>
-      <button class="grup-kapat" onclick="grupKapat()">Kapat</button>
+      <button class="grup-kapat" onclick="navigasyonGeri()">← Geri</button>
+      <button class="grup-kapat" onclick="sekmeKapat()">✕ Sekmeyi Kapat</button>
     </div>
 
     <div class="nav-grup" id="grp-urun">
@@ -348,7 +349,8 @@
       <button id="sekme-menu" onclick="sekmeAc('menu')">Menü</button>
       <button id="sekme-kategori" onclick="sekmeAc('kategori')">Kategoriler</button>
       <button id="sekme-kampanya" onclick="sekmeAc('kampanya')">Kampanyalar</button>
-      <button class="grup-kapat" onclick="grupKapat()">Kapat</button>
+      <button class="grup-kapat" onclick="navigasyonGeri()">← Geri</button>
+      <button class="grup-kapat" onclick="sekmeKapat()">✕ Sekmeyi Kapat</button>
     </div>
 
     <div class="nav-grup" id="grp-rapor">
@@ -356,13 +358,15 @@
       <button id="sekme-arsiv" onclick="arsNormalAc()">📦 Tamamlananlar</button>
       <button id="sekme-gecmis" onclick="sekmeAc('gecmis')">📜 İşlem Geçmişi</button>
       <button id="sekme-tema" onclick="sekmeAc('tema')">🎨 Tema</button>
-      <button class="grup-kapat" onclick="grupKapat()">Kapat</button>
+      <button class="grup-kapat" onclick="navigasyonGeri()">← Geri</button>
+      <button class="grup-kapat" onclick="sekmeKapat()">✕ Sekmeyi Kapat</button>
     </div>
 
     <div class="nav-grup" id="grp-kisi">
       <button id="sekme-personel" onclick="sekmeAc('personel')">👥 Müşteri Puan</button>
       <button id="sekme-garson" onclick="sekmeAc('garson')">👨‍🍳 Personel</button>
-      <button class="grup-kapat" onclick="grupKapat()">Kapat</button>
+      <button class="grup-kapat" onclick="navigasyonGeri()">← Geri</button>
+      <button class="grup-kapat" onclick="sekmeKapat()">✕ Sekmeyi Kapat</button>
     </div>
 
     <div class="nav-grup" id="grp-diger">
@@ -375,7 +379,8 @@
       <button id="siparis-acma-btn" onclick="siparisAlimToggle()" style="color:#9fe0b8;">🟢 Sipariş Alımı AÇIK</button>
       <a href="index.html" style="color:#c9a227;text-decoration:none;font-size:14px;white-space:nowrap;">← Siteye Dön</a>
       <button onclick="ofisKilitle()" style="color:#f66;">🔒 Kilitle</button>
-      <button class="grup-kapat" onclick="grupKapat()">Kapat</button>
+      <button class="grup-kapat" onclick="navigasyonGeri()">← Geri</button>
+      <button class="grup-kapat" onclick="sekmeKapat()">✕ Sekmeyi Kapat</button>
     </div>
   </div>
   <button id="oto-fis-btn" onclick="otoFisToggle()" title="Yeni siparişlerde fişi otomatik yazdır">🖨️ Oto Fiş: KAPALI</button>
@@ -8790,7 +8795,7 @@ window.navBarGuncelle = function (s) {
   const gizliMi = arsGizliMod && !!GIZLI_ADLAR[s];
   if (!grupId && !gizliMi) { bar.style.display = "none"; bar.dataset.grup = ""; return; }
 
-  bar.style.display = "flex";
+  bar.style.display = "none";   /* bar artik sekmelerde gorunmez; geri/kapat klasor panelinde */
   bar.dataset.grup = grupId || "";
   const geri = document.getElementById("nav-geri");
   if (geri) geri.style.display = grupId ? "inline-flex" : "none";
