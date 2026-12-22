@@ -8545,6 +8545,40 @@ window.phHarcamaKapat = function () {
   document.getElementById("ph-harcama-modal").style.display = "none";
 };
 
+async function phEskiAktarimYap() {
+  if (hrEskiAktarim) return;
+  if (!Array.isArray(hrPersonel) || !hrPersonel.length) return;
+  if (typeof hrKaydet !== "function") return;
+
+  const eklenecek = [];
+  hrPersonel.forEach(p => {
+    const tutar = Number(p.maas) || 0;
+    if (!tutar || !p.tarih) return;
+    const id = "eski_" + p.id;
+    if (hrAvanslar.some(a => a.id === id)) return;
+    eklenecek.push({
+      id,
+      personelId: p.id,
+      tarih: p.tarih,
+      tutar,
+      not: (p.gorev ? p.gorev + " · " : "") + "eski personel harcaması",
+      eski: true
+    });
+  });
+
+  try {
+    if (eklenecek.length) {
+      hrAvanslar = hrAvanslar.concat(eklenecek);
+      await hrKaydet();
+    }
+    await setDoc(doc(db, "users", "_harcama"), { eskiAktarim: true, guncelleme: Date.now() }, { merge: true });
+    hrEskiAktarim = true;
+    if (typeof phCiz === "function") phCiz();
+  } catch (e) {
+    console.warn("Eski personel harcamaları aktarılamadı:", e.message);
+  }
+}
+
 /* ===== BİLDİRİMLER ===== */
 
 
