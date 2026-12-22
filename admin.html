@@ -239,7 +239,6 @@
 
   <div id="ofis-nav" style="display:none;gap:10px;flex-wrap:wrap;align-items:center;">
     <button id="sekme-ciro" onclick="sekmeAc('ciro')">💰 Ciro</button>
-    <button id="sekme-ikram" onclick="sekmeAc('ikram')">🎁 İkramlar</button>
     <button id="sekme-arsiv" onclick="arsNormalAc()">📦 Tamamlananlar</button>
     <button id="sekme-urunrapor" onclick="sekmeAc('urunrapor')">📈 Ürün Raporu</button>
     <button id="sekme-indirim" onclick="sekmeAc('indirim')">🏷️ İndirim</button>
@@ -263,6 +262,12 @@
   </div>
   <button id="oto-fis-btn" onclick="otoFisToggle()" title="Yeni siparişlerde fişi otomatik yazdır">🖨️ Oto Fiş: KAPALI</button>
   <button id="oto-fis-test" onclick="otoFisTest()" title="Son siparişin fişini hemen yazdır">🧪 Test Fiş</button>
+  <div id="gizli-nav" style="display:none;gap:10px;flex-wrap:wrap;align-items:center;margin-left:8px;padding-left:8px;border-left:1px solid #4a3f18;">
+    <button onclick="sekmeAc('arsiv')">📦 Tamamlananlar</button>
+    <button onclick="sekmeAc('gecmis')">📜 İşlem Geçmişi</button>
+    <button onclick="sekmeAc('ikram')">🎁 İkramlar</button>
+    <button onclick="gizliCik()" style="color:#f66;">🔒 Gizli Moddan Çık</button>
+  </div>
   <button id="notif-btn" onclick="bildirimPanelAc()" style="position:relative;">    🔔 Bildirimler
     <span id="notif-badge" style="display:none;position:absolute;top:-7px;right:-7px;background:#a8322d;color:#fff;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:none;align-items:center;justify-content:center;padding:0 5px;">0</span>
   </button>
@@ -667,10 +672,11 @@
     <button type="button" onclick="gcAralik('7')">Son 7 gün</button>
     <button type="button" onclick="gcAralik('30')">Son 30 gün</button>
     <button type="button" onclick="gcAralik('tum')">Tümü</button>
+    <button type="button" onclick="gcCiz()" style="background:var(--altin);color:#000;border:none;font-weight:800;">🔍 Sonuç Göster</button>
     <span id="gc-ozet" style="margin-left:auto;color:#c9a227;font-size:13px;font-weight:600;"></span>
   </div>
 
-  <div style="margin-bottom:12px;">
+  <div id="gc-sil-alan" style="display:none;margin-bottom:12px;">
     <button onclick="gcSecileniSil()" style="background:#3a1a1a;color:#ff8a80;border:none;padding:10px 16px;border-radius:9px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:700;">
       🗑 Seçilenleri Sil (şifreli)
     </button>
@@ -2054,7 +2060,7 @@ window.sekmeAc = function(s) {
   if (s === "takvim") takvimCiz();
   if (s === "personel") personelCiz();
   if (s === "siparis") siparisKilitGuncelle();
-  if (s === "gecmis") gcCiz();
+  if (s === "gecmis") { gcCiz(); }
   if (s === "tema") { temaYukle(); vapidYukle(); }
   if (s === "ciro") { ciroGosterAy = new Date(ciroTarih); ciroOzetCiz(); grafikMod(grafikTip); }
   if (s === "arsiv") { arsGosterAy = new Date(arsTarih); arsCiz(); }
@@ -3345,10 +3351,22 @@ window.arsNormalAc = function () {
   sekmeAc("arsiv");
 };
 
+window.gizliCik = function () {
+  arsGizliMod = false;
+  const g = document.getElementById("gizli-nav");
+  if (g) g.style.display = "none";
+  ofisNavGuncelle();
+  sekmeAc("siparis");
+};
+
 window.gizliBolumAc = async function () {
   const ok = await sifreSor("Gizli bölüm");
   if (!ok) return;
   arsGizliMod = true;
+  const g = document.getElementById("gizli-nav");
+  if (g) g.style.display = "flex";
+  const o = document.getElementById("ofis-nav");
+  if (o) o.style.display = "none";
   sekmeAc("arsiv");
 };
 
@@ -4736,6 +4754,8 @@ function tarihStrAdmin(d) {
 }
 
 function gcCiz() {
+  const gcsil = document.getElementById("gc-sil-alan");
+  if (gcsil) gcsil.style.display = arsGizliMod ? "block" : "none";
   const basEl = document.getElementById("gc-bas");
   const bitEl = document.getElementById("gc-bit");
   if (!basEl || !bitEl) return;
@@ -5289,8 +5309,8 @@ window.ikramDetay = function (kim) {
         <div style="display:flex;align-items:center;gap:8px;white-space:nowrap;">
           <b style="color:#c9a227;">${k.tutar.toLocaleString("tr-TR")} ₺</b>
           <button onclick="ikramTekYazdir('${k.orderId}', ${k.tarih})" title="Bu ikramı tek başına yazdır" style="background:#222;color:#ddd;border:1px solid #444;padding:6px 9px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11.5px;">🖨️</button>
-          <button onclick="ikramGeriCevir('${k.orderId}', ${k.tarih})" style="background:#2b2410;color:#f0dfae;border:none;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11.5px;">↩ Geri Çevir</button>
-          <button onclick="ikramSil('${k.orderId}', ${k.tarih})" style="background:#3a1a1a;color:#ff8a80;border:none;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11.5px;">🗑 Sil</button>
+          ${arsGizliMod ? `<button onclick="ikramGeriCevir('${k.orderId}', ${k.tarih})" style="background:#2b2410;color:#f0dfae;border:none;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11.5px;">↩ Geri Çevir</button>
+          <button onclick="ikramSil('${k.orderId}', ${k.tarih})" style="background:#3a1a1a;color:#ff8a80;border:none;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11.5px;">🗑 Sil</button>` : ""}
         </div>
       </div>`).join("")
     : `<div style="color:#888;padding:10px 0;">Kayıt yok.</div>`;
