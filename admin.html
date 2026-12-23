@@ -214,6 +214,19 @@
 #menu-cizgi-panel .nav-grup button.grup-kapat { background: #efe8d9 !important; }
 @keyframes logoIn { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: scale(1); } }
 @keyframes logoYazi { from { opacity: 0; letter-spacing: .7em; } to { opacity: .85; letter-spacing: .38em; } }
+
+/* ADMIN RESPONSIVE - kucuk ekranda tasmayi engelle */
+html, body { max-width: 100%; }
+@media (max-width: 900px) {
+  body { padding: 12px; overflow-x: hidden; }
+  #admin-icerik { max-width: 100%; overflow-x: hidden; }
+  #admin-icerik table { display: block; width: 100% !important; max-width: 100%; overflow-x: auto; }
+  #admin-icerik input, #admin-icerik select, #admin-icerik textarea { max-width: 100%; box-sizing: border-box; }
+  #admin-icerik .form-kutu { flex-wrap: wrap; }
+  #admin-icerik img { max-width: 100%; height: auto; }
+  #menu-cizgi-panel { left: 8px !important; right: 8px; max-width: calc(100vw - 16px) !important; top: 84px !important; }
+  #gizli-nav { margin-left: 0 !important; padding-left: 0 !important; border-left: none !important; }
+}
 </style>
 </head>
 <body>
@@ -1540,6 +1553,8 @@
   <h3 style="font-size:14px;color:#c9a227;margin:22px 0 10px;">📅 Günlük Kayıtlar</h3>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
     <input type="date" id="tk-tarih" onchange="tkKayitlariCiz()" style="max-width:200px;" />
+    <button type="button" onclick="tkTarihBugun()" style="background:#222;color:#fff;border:1px solid #444;padding:9px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:800;">Bugün</button>
+    <button type="button" onclick="tkTarihSon()" style="background:#2a5040;color:#c6f0d8;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:800;">Son Kayıt</button>
     <select id="tk-kat-filtre" onchange="tkKayitlariCiz()" style="max-width:200px;">
       <option value="">Tüm kategoriler</option>
     </select>
@@ -7944,6 +7959,8 @@ let tkBasladi = false;
 let tkKayitlarCagri = [];
 let tkKayitlarAyar = [];
 
+let tkIlkDoldurma = true;
+
 function tkKayitlariBirlestir() {
   const m = new Map();
   [...tkKayitlarCagri, ...tkKayitlarAyar].forEach(k => {
@@ -7951,6 +7968,20 @@ function tkKayitlariBirlestir() {
     if (!m.has(id)) m.set(id, { ...k, id });
   });
   tkKayitlar = [...m.values()];
+
+  /* Ilk yuklemede bugun kayit yoksa en son kayitli gune otomatik gec */
+  if (tkIlkDoldurma && tkKayitlar.length) {
+    tkIlkDoldurma = false;
+    const tarihEl = document.getElementById("tk-tarih");
+    const bugun = bugunAnahtari();
+    if (tarihEl && (!tarihEl.value || tarihEl.value === bugun)) {
+      const bugunVar = tkKayitlar.some(k => k.tarihISO === bugun);
+      if (!bugunVar) {
+        const son = tkKayitlar.map(k => k.tarihISO).filter(Boolean).sort().pop();
+        if (son) tarihEl.value = son;
+      }
+    }
+  }
   tkKayitlariCiz();
 }
 
@@ -8199,6 +8230,20 @@ function tkKatFiltreDoldur() {
 
   if (mevcut && [...katlar].includes(mevcut)) sel.value = mevcut;
 }
+
+window.tkTarihBugun = function () {
+  const el = document.getElementById("tk-tarih");
+  if (el) el.value = bugunAnahtari();
+  tkIlkDoldurma = false;
+  tkKayitlariCiz();
+};
+window.tkTarihSon = function () {
+  const son = tkKayitlar.map(k => k.tarihISO).filter(Boolean).sort().pop();
+  const el = document.getElementById("tk-tarih");
+  if (el && son) el.value = son;
+  tkIlkDoldurma = false;
+  tkKayitlariCiz();
+};
 
 window.tkKayitlariCiz = function () {
   const kutu = document.getElementById("tk-kayitlar");
