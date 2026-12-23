@@ -1968,6 +1968,7 @@ setInterval(function () {
   try { siparisOzetCiz(); } catch (e) {}
   try { siparisTablosuCiz(); } catch (e) {}
     try { if (typeof agCiz === "function") agCiz(); } catch (e) {}
+    try { const arsBolum = document.getElementById("sec-arsiv"); if (arsBolum && arsBolum.style.display === "block") arsCiz(); } catch (e) {}
   try { spCiz(); } catch (e) {}
   try { bildirimleriCiz(); } catch (e) {}
 }, 2000);
@@ -5420,6 +5421,7 @@ window.arsSil = async function (id) {
   try {
     await updateOrder(id, { silindi: true });
     await deleteDoc(doc(db, "orders", id));
+    try { arsCiz(); } catch (e) {}
     alert("Sipariş silindi.");
   } catch (e) { alert("Silinemedi: " + e.message); }
 };
@@ -5435,6 +5437,7 @@ window.arsGunSil = async function () {
   for (const s of liste) {
     try { await deleteDoc(doc(db, "orders", s.id)); basarili++; } catch (e) {}
   }
+  try { arsCiz(); } catch (e) {}
   alert(basarili + " sipariş silindi.");
 };
 
