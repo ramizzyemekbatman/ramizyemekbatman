@@ -1,6 +1,6 @@
 /* Ramiz Köfte — Yönetici uygulaması service worker
    Sadece yönetici dosyaları; müşteri sayfalarına karışmaz. */
-const CACHE = "ramiz-admin-v4";
+const CACHE = "ramiz-admin-v5";
 const VARLIKLAR = [
   "./admin.html",
   "./rapor.html",
@@ -8,7 +8,8 @@ const VARLIKLAR = [
   "./icon-192.png",
   "./icon-512.png",
   "./firebase-config.js",
-  "./tema.js"
+  "./tema.js",
+  "./logo-beyaz.png"
 ];
 
 self.addEventListener("install", (e) => {
