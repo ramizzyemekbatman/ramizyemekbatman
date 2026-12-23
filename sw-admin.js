@@ -1,6 +1,6 @@
 /* Ramiz Köfte — Yönetici uygulaması service worker
    Sadece yönetici dosyaları; müşteri sayfalarına karışmaz. */
-const CACHE = "ramiz-admin-v7";
+const CACHE = "ramiz-admin-v8";
 const VARLIKLAR = [
   "./admin.html",
   "./rapor.html",
