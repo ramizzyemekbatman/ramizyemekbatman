@@ -445,6 +445,7 @@ html, body { max-width: 100%; }
     <button onclick="sekmeAc('gecmis')">📜 İşlem Geçmişi</button>
     <button onclick="sekmeAc('ikram')">🎁 İkramlar</button>
     <button onclick="avansAc()">💰 Avans</button>
+    <button onclick="cezaAc()">⚖️ Cezalar & Ödüller</button>
     <button onclick="gizliCik()" style="color:#f66;">🔒 Gizli Moddan Çık</button>
   </div>
   <button id="notif-btn" onclick="bildirimPanelAc()" style="position:relative;">    🔔 Bildirimler
@@ -758,6 +759,38 @@ html, body { max-width: 100%; }
         <button type="button" id="hrt-sil-btn" onclick="hrTakvimSil()" style="display:none;background:#b04a3a;color:#fff;border:none;padding:10px 12px;border-radius:8px;cursor:pointer;font-family:inherit;font-weight:700;">Sil</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- CEZALAR VE ODULLER -->
+<div id="sec-ceza" style="display:none;">
+  <h2>⚖️ Cezalar ve Ödüller</h2>
+  <p style="font-size:13px;color:#888;margin:0 0 14px;">Personelin ceza ve ödüllerini tarih, not ve tutarla kaydedin. Kişi başına toplam burada tek satırda görünür.</p>
+
+  <div class="form-kutu" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px;">
+    <select id="ceza-kisi" style="flex:1 1 180px;"></select>
+    <input id="ceza-tarih" type="date" style="flex:0 0 150px;" />
+    <select id="ceza-tur" style="flex:0 0 130px;">
+      <option value="ceza">CEZA</option>
+      <option value="odul">ÖDÜL</option>
+    </select>
+    <input id="ceza-tutar" type="number" step="0.01" placeholder="Tutar (₺)" style="flex:0 0 130px;" />
+    <input id="ceza-not" placeholder="Not" style="flex:1 1 180px;" />
+    <button type="button" onclick="cezaKaydet()">+ Kaydet</button>
+  </div>
+
+  <div id="ceza-ozet" style="font-size:13px;color:#c9a227;font-weight:700;margin-bottom:10px;"></div>
+  <div id="ceza-liste"></div>
+</div>
+
+<!-- CEZA DETAY MODAL -->
+<div id="ceza-detay-modal" style="display:none;position:fixed;inset:0;z-index:99992;background:rgba(0,0,0,.88);overflow:auto;padding:16px;align-items:flex-start;justify-content:center;">
+  <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:18px;width:100%;max-width:520px;margin:5vh auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+      <b id="ceza-detay-ad" style="font-size:16px;color:#f0dfae;"></b>
+      <button onclick="cezaDetayKapat()" style="background:#222;color:#fff;border:1px solid #444;padding:8px 12px;border-radius:8px;cursor:pointer;font-family:inherit;">Kapat</button>
+    </div>
+    <div id="ceza-detay-liste"></div>
   </div>
 </div>
 
@@ -2375,7 +2408,7 @@ window.navGrupAc = function (id) {
 };
 
 window.sekmeAc = function(s) {
-  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok","urunstok","urunrapor","kasa","geri","indirim","harcama","odemeler","takip","avans","pharcama","algotur"].forEach(x => {
+  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok","urunstok","urunrapor","kasa","geri","indirim","harcama","odemeler","takip","avans","pharcama","algotur","ceza"].forEach(x => {
     const bolum = document.getElementById("sec-" + x);
     if (bolum) {
       bolum.style.display = x === s ? "block" : "none";
@@ -2401,6 +2434,7 @@ window.sekmeAc = function(s) {
   if (s === "odemeler") { odBaslat(); odCiz(); odKalemCiz(); }
   if (s === "pharcama") { harcamaBaslat(); phCiz(); }
   if (s === "algotur") agCiz();
+  if (s === "ceza") { cezaBaslat(); cezaCiz(); }
   if (s === "takip") { tkBaslat(); tkKayitlariCiz(); }
   if (s === "urunrapor") urunRaporCiz();
   if (s === "kasa") { kasaBaslat(); kasaCiz(); }
@@ -8961,7 +8995,7 @@ window.navigasyonGeri = function () {
   const bar = document.getElementById("navigasyon-bar");
   const gid = bar ? bar.dataset.grup : "";
   if (!gid) return;
-  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok","urunstok","urunrapor","kasa","geri","indirim","harcama","odemeler","takip","avans","pharcama","algotur"]
+  ["ana","menu","kategori","kampanya","masa","siparis","takvim","personel","garson","gecmis","tema","ciro","arsiv","ikram","stok","urunstok","urunrapor","kasa","geri","indirim","harcama","odemeler","takip","avans","pharcama","algotur","ceza"]
     .forEach(x => { const b = document.getElementById("sec-" + x); if (b) b.style.display = "none"; });
   bar.style.display = "none";
   document.querySelectorAll(".nav-grup").forEach(g => g.classList.remove("acik"));
@@ -8984,6 +9018,150 @@ document.addEventListener("click", function (e) {
     if (typeof menuCizgiKapat === "function") menuCizgiKapat();
   }
 }, true);
+
+/* ===== CEZALAR VE ODULLER (gizli bolge) ===== */
+let cezaKayitlar = [];
+let cezaDinledi = false;
+let cezaDetayKey = null;
+
+function cezaAdKey(ad) {
+  return String(ad || "").toLocaleLowerCase("tr-TR").trim().replace(/\s+/g, " ");
+}
+
+function cezaBaslat() {
+  if (cezaDinledi) return;
+  cezaDinledi = true;
+  if (typeof harcamaBaslat === "function") harcamaBaslat();
+  onSnapshot(doc(db, "ayarlar", "cezalar"), (snap) => {
+    const d = snap.exists() ? (snap.data() || {}) : {};
+    cezaKayitlar = Array.isArray(d.kayitlar) ? d.kayitlar : [];
+    cezaCiz();
+  }, (e) => console.warn("Cezalar okunamadı:", e.message));
+}
+
+window.cezaAc = function () {
+  cezaBaslat();
+  sekmeAc("ceza");
+  cezaCiz();
+};
+
+function cezaKisiler() {
+  const isimler = new Map();
+  (typeof hrPersonel !== "undefined" && Array.isArray(hrPersonel) ? hrPersonel : []).forEach(p => {
+    const ad = String(p.ad || "").trim();
+    if (!ad) return;
+    const key = cezaAdKey(ad);
+    if (!isimler.has(key)) isimler.set(key, ad);
+  });
+  cezaKayitlar.forEach(k => {
+    const ad = String(k.ad || "").trim();
+    if (!ad) return;
+    const key = cezaAdKey(ad);
+    if (!isimler.has(key)) isimler.set(key, ad);
+  });
+  return [...isimler.entries()].map(([key, ad]) => ({ key, ad })).sort((a, b) => a.ad.localeCompare(b.ad, "tr"));
+}
+
+window.cezaCiz = function () {
+  const kisiSel = document.getElementById("ceza-kisi");
+  if (kisiSel) {
+    const secili = kisiSel.value;
+    const kisiler = cezaKisiler();
+    kisiSel.innerHTML = kisiler.length
+      ? kisiler.map(k => `<option value="${k.key}">${esc(k.ad)}</option>`).join("")
+      : `<option value="">Personel yok</option>`;
+    if (secili && kisiler.some(k => k.key === secili)) kisiSel.value = secili;
+  }
+
+  const kutu = document.getElementById("ceza-liste");
+  const ozet = document.getElementById("ceza-ozet");
+  if (!kutu) return;
+
+  const kisiler = cezaKisiler();
+  const rows = kisiler.map(k => {
+    const kayitlar = cezaKayitlar.filter(x => cezaAdKey(x.ad) === k.key);
+    const ceza = kayitlar.filter(x => (x.tur || "ceza") !== "odul").reduce((t, x) => t + (Number(x.tutar) || 0), 0);
+    const odul = kayitlar.filter(x => (x.tur || "ceza") === "odul").reduce((t, x) => t + (Number(x.tutar) || 0), 0);
+    return { ...k, kayitlar, ceza, odul, net: ceza - odul };
+  }).filter(x => x.kayitlar.length || true);
+
+  const toplamCeza = rows.reduce((t, x) => t + x.ceza, 0);
+  const toplamOdul = rows.reduce((t, x) => t + x.odul, 0);
+  if (ozet) ozet.textContent = rows.length + " personel · Toplam ceza " + toplamCeza.toLocaleString("tr-TR") + " ₺ · Toplam ödül " + toplamOdul.toLocaleString("tr-TR") + " ₺";
+
+  if (!rows.length) {
+    kutu.innerHTML = `<div style="padding:16px;color:#888;">Kayıt yok. Personel listesi boşsa önce Harcama → Personel'den personel ekleyin.</div>`;
+    return;
+  }
+
+  kutu.innerHTML = rows.map(r => `<div style="background:var(--kart);border-radius:12px;padding:12px 14px;margin-bottom:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+    <b style="color:#f0dfae;min-width:130px;">${esc(r.ad)}</b>
+    <span style="color:#ff6b6b;font-weight:800;">Ceza: ${r.ceza.toLocaleString("tr-TR")} ₺</span>
+    <span style="color:#7be495;font-weight:800;">Ödül: ${r.odul.toLocaleString("tr-TR")} ₺</span>
+    <span style="color:${r.net > 0 ? "#ff8a80" : "#7be495"};font-weight:900;">Net: ${r.net.toLocaleString("tr-TR")} ₺</span>
+    <span style="color:#888;font-size:11.5px;">(${r.kayitlar.length} kayıt)</span>
+    <button onclick="cezaDetayAc('${esc(r.key).replace(/'/g, "\\'")}')" style="margin-left:auto;background:#222;color:#ddd;border:1px solid #444;padding:7px 12px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;">📋 Detay</button>
+  </div>`).join("");
+};
+
+window.cezaDetayAc = function (key) {
+  cezaDetayKey = key;
+  const kayitlar = cezaKayitlar.filter(x => cezaAdKey(x.ad) === key).sort((a, b) => String(b.tarih || "").localeCompare(String(a.tarih || "")));
+  const ad = (cezaKisiler().find(k => k.key === key) || {}).ad || "—";
+  document.getElementById("ceza-detay-ad").textContent = "⚖️ " + ad;
+  const kutu = document.getElementById("ceza-detay-liste");
+  kutu.innerHTML = kayitlar.length ? kayitlar.map(x => {
+    const odulMu = (x.tur || "ceza") === "odul";
+    const d = String(x.tarih || "");
+    return `<div style="display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid #222;padding:8px 0;font-size:13px;">
+      <div style="color:#888;min-width:84px;">${d ? d.slice(8,10) + "." + d.slice(5,7) + "." + d.slice(0,4) : "—"}</div>
+      <div style="flex:1;">
+        <b style="color:${odulMu ? "#7be495" : "#ff8a80"};">${odulMu ? "ÖDÜL" : "CEZA"}</b>
+        <div style="color:#bbb;font-size:12px;margin-top:2px;">${esc(x.not || "—")}</div>
+      </div>
+      <b style="color:${odulMu ? "#7be495" : "#ff8a80"};">${(Number(x.tutar) || 0).toLocaleString("tr-TR")} ₺</b>
+      <button onclick="cezaKayitSil('${esc(x.id).replace(/'/g, "\\'")}')" style="background:#3a1a1a;color:#ff8a80;border:none;padding:5px 9px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11px;">🗑</button>
+    </div>`;
+  }).join("") : `<div style="color:#888;font-size:13px;">Bu kişi için kayıt yok.</div>`;
+  document.getElementById("ceza-detay-modal").style.display = "flex";
+};
+
+window.cezaDetayKapat = function () {
+  document.getElementById("ceza-detay-modal").style.display = "none";
+  cezaDetayKey = null;
+};
+
+window.cezaKaydet = async function () {
+  const kisiKey = (document.getElementById("ceza-kisi") || {}).value || "";
+  const kisi = cezaKisiler().find(k => k.key === kisiKey);
+  if (!kisi) { alert("Kişi seçin."); return; }
+  const tarih = (document.getElementById("ceza-tarih").value || "").trim();
+  if (!tarih) { alert("Tarih seçin."); return; }
+  const tur = (document.getElementById("ceza-tur").value || "ceza");
+  const tutar = Number(document.getElementById("ceza-tutar").value) || 0;
+  if (tutar <= 0) { alert("Tutar girin."); return; }
+  const not = (document.getElementById("ceza-not").value || "").trim();
+
+  cezaKayitlar.push({ id: "cz_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), ad: kisi.ad, tarih, tur, tutar, not, createdAt: Date.now() });
+  try {
+    await setDoc(doc(db, "ayarlar", "cezalar"), { kayitlar: cezaKayitlar, guncelleme: Date.now() }, { merge: true });
+    document.getElementById("ceza-tutar").value = "";
+    document.getElementById("ceza-not").value = "";
+    cezaCiz();
+    alert("Kaydedildi.");
+  } catch (e) { alert("Kaydedilemedi: " + e.message); }
+};
+
+window.cezaKayitSil = async function (id) {
+  if (!await sifreSor("Ceza kaydı silme")) return;
+  if (!confirm("Bu kayıt silinsin mi?")) return;
+  cezaKayitlar = cezaKayitlar.filter(x => x.id !== id);
+  try {
+    await setDoc(doc(db, "ayarlar", "cezalar"), { kayitlar: cezaKayitlar, guncelleme: Date.now() }, { merge: true });
+    cezaCiz();
+    if (cezaDetayKey) cezaDetayAc(cezaDetayKey);
+  } catch (e) { alert("Silinemedi: " + e.message); }
+};
 
 /* ===== BİLDİRİMLER ===== */
 
