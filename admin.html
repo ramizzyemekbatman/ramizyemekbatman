@@ -1646,6 +1646,20 @@ html, body { max-width: 100%; }
 
 </div><!-- admin-icerik -->
 
+
+<!-- URUN TASIMA MODAL -->
+<div id="sd-tasi-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:2960;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:20px;width:100%;max-width:380px;">
+    <h3 style="margin:0 0 6px;font-size:16px;color:#f5f5f5;">Ürünleri Taşı</h3>
+    <p style="margin:0 0 14px;font-size:12.5px;color:#888;">Seçili aktif ürünler başka bir masaya / al götüre taşınır.</p>
+    <select id="sd-tasi-hedef" style="width:100%;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;margin-bottom:14px;"></select>
+    <div style="display:flex;gap:10px;">
+      <button onclick="sdTasiKapat()" style="flex:1;background:transparent;color:#888;border:1px solid #333;padding:11px;border-radius:8px;cursor:pointer;font-family:inherit;">İptal</button>
+      <button onclick="sdTasiKaydet()" style="flex:1;background:var(--altin);color:#000;border:none;padding:11px;border-radius:8px;font-weight:800;cursor:pointer;font-family:inherit;">Taşı</button>
+    </div>
+  </div>
+</div>
+
 <!-- MASAYA SİPARİŞ EKLE -->
 <div id="ms-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:2900;align-items:flex-start;justify-content:center;padding:20px;overflow:auto;">
   <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:22px;width:100%;max-width:460px;margin:auto;">
@@ -1698,6 +1712,7 @@ html, body { max-width: 100%; }
       <button onclick="sdTopluIslem('ikram')" style="background:#12283a;color:#8ac6ff;border:none;padding:7px 11px;border-radius:7px;cursor:pointer;font-size:11.5px;font-family:inherit;">İkram</button>
       <button onclick="sdTopluIslem('vazgecti')" style="background:#3a3212;color:#f0dfae;border:none;padding:7px 11px;border-radius:7px;cursor:pointer;font-size:11.5px;font-family:inherit;">Vazgeçti</button>
       <button onclick="sdTopluIslem('aktif')" style="background:#222;color:#aaa;border:none;padding:7px 11px;border-radius:7px;cursor:pointer;font-size:11.5px;font-family:inherit;">↺ Geri Al</button>
+      <button onclick="sdTasiAc()" style="background:#243447;color:#9fd0ff;border:none;padding:7px 11px;border-radius:7px;cursor:pointer;font-size:11.5px;font-family:inherit;">↗ Taşı</button>
     </div>
 
     <div id="sd-liste" style="max-height:38vh;overflow:auto;padding:4px 20px;"></div>
@@ -3224,7 +3239,7 @@ function siparisOzetCiz() {
   const gunluk = siparisler.filter(s =>
     (Number(s.createdAt) || 0) >= gunBasi &&
     siparisAktifMi(s) &&
-    (s.durum || "beklemede") !== "reddedildi"
+    (s.durum || "beklemede") !== "reddedildi" && (s.durum || "beklemede") !== "ikram"
   );
   const bekleyen = siparisBekleyenler();
   const gecikmis = bekleyen.filter(s => s.createdAt && (Date.now() - Number(s.createdAt)) > GECIKME_MS);
@@ -3409,7 +3424,7 @@ function masaAcikTutar(salon, no) {
       const ss = (s.masa && s.masa.salon) || s.salon || "Salon";
       const nn = Number((s.masa && s.masa.no) || s.masaNo) || 0;
       const durum = s.durum || "beklemede";
-      return ss === salon && nn === Number(no) && durum !== "tamamlandi" && durum !== "reddedildi";
+      return ss === salon && nn === Number(no) && durum !== "tamamlandi" && durum !== "reddedildi" && durum !== "ikram";
     })
     .reduce((t, s) => t + (Number(s.toplam != null ? s.toplam : s.total) || 0), 0);
 }
@@ -3472,7 +3487,7 @@ function siparisTablosuCiz() {
   const tbody = document.getElementById("siparis-tablo-body");
   const aktifler = siparisler.filter(s =>
     (s.durum || "beklemede") !== "tamamlandi" &&
-    (s.durum || "beklemede") !== "reddedildi" &&
+    (s.durum || "beklemede") !== "reddedildi" && (s.durum || "beklemede") !== "ikram" &&
     siparisAktifMi(s)
   );
   const kaynak = spMasaFiltre
@@ -3480,7 +3495,7 @@ function siparisTablosuCiz() {
     : aktifler;
 
   tbody.innerHTML = kaynak.map(s => {
-    const urunAdlari = (s.urunler || s.items || []).map(u => {
+    const urunAdlari = (s.urunler || s.items || []).filter(u => (u.durum || "") !== "ikram").map(u => {
       const altlar = (u.kampanyaUrunleri || u.urunler || []).map(x => x.ad || x.name).filter(Boolean);
       const iptalMi = u.durum === "iptal" || u.durum === "vazgecti";
       return `<span style="${iptalMi ? "text-decoration:line-through;color:#e66;opacity:.75;" : ""}">• ${esc(u.ad || u.name)} x${u.adet || u.qty || 1}${iptalMi ? " (İPTAL)" : ""}</span>` +
@@ -4301,14 +4316,15 @@ window.msAc = function () {
     String(a.salon + a.no).localeCompare(String(b.salon + b.no), "tr"));
 
   if (liste.length) {
-    sel.innerHTML = liste.map(m =>
+    sel.innerHTML = `<option value="">Masa seçin…</option>` + liste.map(m =>
       `<option value="${m.id}">${m.salon || "Salon"} / Masa ${m.no}</option>`).join("");
   } else {
     const opts = [];
     for (let i = 1; i <= 12; i++) opts.push(`<option value="Salon|${i}">Salon / Masa ${i}</option>`);
     for (let i = 1; i <= 8; i++) opts.push(`<option value="Teras|${i}">Teras / Masa ${i}</option>`);
-    sel.innerHTML = opts.join("");
+    sel.innerHTML = `<option value="">Masa seçin…</option>` + opts.join("");
   }
+  sel.value = "";
 
   const list = urunleriMenuSirala(urunler.filter(u => u.aktif !== false));
   const gruplar = urunKategoriGruplari(list);
@@ -4329,6 +4345,8 @@ window.msAc = function () {
 window.msEkle = function (id) {
   const u = urunler.find(x => x.id === id);
   if (!u) return;
+  const masaSec = document.getElementById("ms-masa");
+  if (!masaSec || !masaSec.value) { alert("Önce masa seçin."); return; }
 
   const stokHata = stokKontrol(id, 1, msSepet);
   if (stokHata) { alert(stokHata); return; }
@@ -4347,6 +4365,18 @@ window.msAdet = function (id, fark) {
   msCiz();
 };
 
+window.msIptal = function (id) {
+  const it = msSepet.find(x => x.id === id);
+  if (!it) return;
+  const cv = prompt(it.ad + " — kaç adet iptal edilsin? (1-" + it.adet + ")", "1");
+  if (cv === null) return;
+  const n = Math.floor(Number(cv));
+  if (!n || n < 1 || n > it.adet) { alert("Geçerli adet girin (1-" + it.adet + ")."); return; }
+  it.adet -= n;
+  if (it.adet <= 0) msSepet = msSepet.filter(x => x.id !== id);
+  msCiz();
+};
+
 window.msCiz = function () {
   const kutu = document.getElementById("ms-sepet");
   if (!msSepet.length) {
@@ -4358,9 +4388,9 @@ window.msCiz = function () {
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #1e1e1e;">
       <span style="font-size:13px;">${it.ad}</span>
       <span style="display:flex;align-items:center;gap:6px;">
-        <button onclick="msAdet('${it.id}',-1)" style="background:#222;color:#fff;border:none;width:26px;height:26px;border-radius:6px;cursor:pointer;">−</button>
         <b style="min-width:18px;text-align:center;">${it.adet}</b>
-        <button onclick="msAdet('${it.id}',1)" style="background:#222;color:#fff;border:none;width:26px;height:26px;border-radius:6px;cursor:pointer;">+</button>
+        <button onclick="msAdet('${it.id}',1)" title="Adet artır" style="background:#222;color:#fff;border:none;width:26px;height:26px;border-radius:6px;cursor:pointer;">+</button>
+        <button onclick="msIptal('${it.id}')" title="Kaç adet iptal edileceğini seç" style="background:#3a1a1a;color:#ff8a80;border:none;padding:4px 8px;border-radius:7px;cursor:pointer;font-size:11px;font-family:inherit;">İptal</button>
         <b style="color:#c9a227;min-width:70px;text-align:right;">${(it.fiyat * it.adet).toLocaleString("tr-TR")} ₺</b>
       </span>
     </div>`).join("");
@@ -4375,8 +4405,8 @@ window.msKapat = function () {
 
 window.msKaydet = async function () {
   if (!msSepet.length) { alert("En az bir ürün ekleyin."); return; }
-
   const secilen = document.getElementById("ms-masa").value;
+  if (!secilen) { alert("Önce masa seçin."); return; }
   let masaObj;
   const m = masalar.find(x => x.id === secilen);
   if (m) masaObj = { salon: m.salon || "Salon", no: m.no };
@@ -4392,7 +4422,7 @@ window.msKaydet = async function () {
   const hedef = masaObj.salon + "|" + Number(masaObj.no);
   const acik = siparisler.find(x =>
     anahtar(x) === hedef &&
-    !["tamamlandi", "reddedildi"].includes(x.durum || "beklemede")
+    !["tamamlandi", "reddedildi", "ikram"].includes(x.durum || "beklemede")
   );
 
   try {
@@ -4688,6 +4718,7 @@ function sdCiz() {
 
   document.getElementById("sd-liste").innerHTML = urunlerListe.length
     ? urunlerListe.map((u, i) => {
+        if ((u.durum || "") === "ikram") return "";
         const durum = u.durum || "aktif";
         const gecerli = durum === "aktif";
         const adet = Number(u.adet) || 1;
@@ -4703,9 +4734,9 @@ function sdCiz() {
           </div>
 
           ${gecerli ? `<div style="display:flex;align-items:center;gap:5px;">
-            <button onclick="sdAdet(${i},-1)" style="background:#222;color:#fff;border:none;width:27px;height:27px;border-radius:7px;cursor:pointer;font-size:14px;">−</button>
             <b style="min-width:20px;text-align:center;font-size:13.5px;">${adet}</b>
-            <button onclick="sdAdet(${i},1)" style="background:#222;color:#fff;border:none;width:27px;height:27px;border-radius:7px;cursor:pointer;font-size:14px;">+</button>
+            <button onclick="sdAdet(${i},1)" title="Adet artır" style="background:#222;color:#fff;border:none;width:27px;height:27px;border-radius:7px;cursor:pointer;font-size:14px;">+</button>
+            <button onclick="sdUrunIptal(${i})" title="Kaç adet iptal edileceğini seç" style="background:#3a1a1a;color:#ff8a80;border:none;padding:4px 8px;border-radius:7px;cursor:pointer;font-size:11px;font-family:inherit;">İptal</button>
           </div>` : ""}
 
           <div style="min-width:78px;text-align:right;font-weight:800;color:${gecerli ? "#c9a227" : "#777"};font-size:14px;">${tutar.toLocaleString("tr-TR")} ₺</div>
@@ -4750,6 +4781,126 @@ window.sdAdet = async function (i, fark) {
     await updateOrder(sdId, { urunler: liste, toplam: sdAktifTutar(liste) });
     sdCiz();
   } catch (e) { alert("Güncellenemedi: " + e.message); }
+};
+
+window.sdUrunIptal = async function (i) {
+  const s = siparisler.find(x => x.id === sdId);
+  if (!s) return;
+  const liste = (s.urunler || s.items || []).slice();
+  const u = liste[i];
+  if (!u || (u.durum && u.durum !== "aktif")) return;
+  const adet = Number(u.adet) || 1;
+  const cv = prompt((u.ad || u.name) + " — kaç adet iptal edilsin? (1-" + adet + ")", "1");
+  if (cv === null) return;
+  const n = Math.floor(Number(cv));
+  if (!n || n < 1 || n > adet) { alert("Geçerli adet girin (1-" + adet + ")."); return; }
+  if (!confirm(n + " adet iptal edilsin mi?")) return;
+  let yeniIslem = null;
+  if (n >= adet) {
+    u.durum = "iptal";
+  } else {
+    u.adet = adet - n;
+  }
+  try {
+    const islemler = (s.islemler || []).concat([{
+      tip: "iptal", ad: u.ad || u.name, adet: n, tutar: (Number(u.fiyat) || 0) * n,
+      tarih: Date.now(), kim: (aktifGarson() || {}).ad || "Yönetici", urunler: [u.ad || u.name]
+    }]);
+    await updateOrder(sdId, { urunler: liste, toplam: sdAktifTutar(liste), islemler });
+    sdSecili.clear();
+    sdCiz();
+  } catch (e) { alert("İptal edilemedi: " + e.message); }
+};
+
+window.sdTasiAc = function () {
+  if (typeof aktifYetki === "function" && aktifYetki() < 4) { alert("Ürün taşıma sadece yönetici panelinden yapılabilir."); return; }
+  if (!sdSecili.size) { alert("Önce taşınacak ürünleri seçin."); return; }
+  const s = siparisler.find(x => x.id === sdId);
+  if (!s) return;
+  const mevcutKey = ((s.masa && s.masa.salon) || s.salon || "Salon") + "|" + Number((s.masa && s.masa.no) || s.masaNo);
+  const opts = [];
+  const liste = (masalar || []).slice().sort((a, b) => String(a.salon + a.no).localeCompare(String(b.salon + b.no), "tr"));
+  if (liste.length) {
+    liste.forEach(m => opts.push({ k: (m.salon || "Salon") + "|" + Number(m.no), ad: (m.salon || "Salon") + " / Masa " + m.no }));
+  } else {
+    for (let i = 1; i <= 12; i++) opts.push({ k: "Salon|" + i, ad: "Salon / Masa " + i });
+    for (let i = 1; i <= 8; i++) opts.push({ k: "Teras|" + i, ad: "Teras / Masa " + i });
+  }
+  for (let i = 1; i <= 3; i++) opts.push({ k: "Al Götür|" + i, ad: "Al Götür " + i });
+  const sec = document.getElementById("sd-tasi-hedef");
+  sec.innerHTML = opts.filter(o => o.k !== mevcutKey).map(o => `<option value="${esc(o.k)}">${esc(o.ad)}</option>`).join("");
+  if (!sec.options.length) { alert("Taşınacak başka masa yok."); return; }
+  document.getElementById("sd-tasi-modal").style.display = "flex";
+};
+
+window.sdTasiKapat = function () {
+  document.getElementById("sd-tasi-modal").style.display = "none";
+};
+
+window.sdTasiKaydet = async function () {
+  if (typeof aktifYetki === "function" && aktifYetki() < 4) { alert("Ürün taşıma sadece yöneticiye açıktır."); return; }
+  const s = siparisler.find(x => x.id === sdId);
+  if (!s) return;
+  const hedefDeger = (document.getElementById("sd-tasi-hedef").value || "");
+  if (!hedefDeger) { alert("Hedef masa seçin."); return; }
+  if (!await sifreSor("Ürün taşıma")) return;
+  if (!confirm("Seçili ürünler taşınsın mı?")) return;
+
+  const [hsalon, hnoStr] = hedefDeger.split("|");
+  const hno = Number(hnoStr);
+  const hedefKey = hsalon + "|" + hno;
+  const mevcutKey = ((s.masa && s.masa.salon) || s.salon || "Salon") + "|" + Number((s.masa && s.masa.no) || s.masaNo);
+  if (hedefKey === mevcutKey) { alert("Aynı masaya taşınamaz."); return; }
+
+  const liste = (s.urunler || s.items || []).slice();
+  const secili = [...sdSecili].filter(i => liste[i] && (!liste[i].durum || liste[i].durum === "aktif"));
+  if (!secili.length) { alert("Taşınacak aktif ürün seçin."); return; }
+  const tasinacak = secili.map(i => ({ ...liste[i] }));
+  const kalan = liste.filter((u, i) => !secili.includes(i));
+
+  const anahtar = x => ((x.masa && x.masa.salon) || x.salon || "Salon") + "|" + Number((x.masa && x.masa.no) || x.masaNo);
+  const hedefAcik = siparisler.find(x => x.id !== s.id && anahtar(x) === hedefKey && !["tamamlandi", "reddedildi", "ikram"].includes(x.durum || "beklemede"));
+
+  try {
+    let hedefId = hedefAcik ? hedefAcik.id : null;
+    if (!hedefId) {
+      hedefId = await addOrder({
+        masa: { salon: hsalon, no: hno },
+        alGötür: hsalon === "Al Götür",
+        urunler: tasinacak,
+        toplam: sdAktifTutar(tasinacak),
+        durum: "beklemede",
+        odeme: "",
+        kaynak: "tasi",
+        not: "",
+        konumDurum: "icerde",
+        konumMesafe: null
+      });
+      if (!hedefId) throw new Error("Hedef sipariş oluşturulamadı.");
+    } else {
+      const hedefListe = (hedefAcik.urunler || hedefAcik.items || []).concat(tasinacak);
+      await updateOrder(hedefId, { urunler: hedefListe, toplam: sdAktifTutar(hedefListe) });
+    }
+
+    const kalanAktif = kalan.some(u => !u.durum || u.durum === "aktif");
+    if (!kalan.length) {
+      await deleteOrder(s.id);
+    } else {
+      await updateOrder(s.id, {
+        urunler: kalan,
+        toplam: sdAktifTutar(kalan),
+        durum: kalanAktif ? (s.durum || "beklemede") : "ikram",
+        islemler: (s.islemler || []).concat([{
+          tip: "taşıma", ad: "Ürün taşındı", adet: tasinacak.length, tutar: sdAktifTutar(tasinacak),
+          tarih: Date.now(), kim: (aktifGarson() || {}).ad || "Yönetici", hedef: hsalon + " / Masa " + hno
+        }])
+      });
+    }
+    sdTasiKapat();
+    sdSecili.clear();
+    try { if (siparisler.some(x => x.id === s.id)) sdCiz(); else sdKapat(); } catch (e) {}
+    alert("Ürünler " + hsalon + " / Masa " + hno + " hedefine taşındı.");
+  } catch (e) { alert("Taşınamadı: " + e.message); }
 };
 
 window.sdTopluIslem = async function (tip) {
@@ -4813,11 +4964,14 @@ window.sdTopluIslem = async function (tip) {
   }];
 
   try {
-    await updateOrder(sdId, {
+    const kalanAktif = liste.some(u => !u.durum || u.durum === "aktif");
+    const guncelleme = {
       urunler: liste,
       toplam: sdAktifTutar(liste),
       islemler: (s.islemler || []).concat(yeniIslemler)
-    });
+    };
+    if (tip === "ikram" && !kalanAktif) guncelleme.durum = "ikram";
+    await updateOrder(sdId, guncelleme);
     sdSecili.clear();
     sdCiz();
   } catch (e) { alert("İşlem yapılamadı: " + e.message); }
@@ -5552,7 +5706,7 @@ window.ciroRaporYazdir = function () {
   const gunluk = siparisler.filter(s => {
     const t = Number(s.createdAt) || 0;
     const durum = s.durum || "beklemede";
-    return t >= bas && t <= bit && durum !== "reddedildi";
+    return t >= bas && t <= bit && durum !== "reddedildi" && durum !== "ikram";
   });
 
   const tutar = s => Number(s.toplam != null ? s.toplam : s.total) || 0;
@@ -5843,7 +5997,10 @@ window.ikramGeriCevir = async function (orderId, tarih) {
     }]);
 
   try {
-    await updateOrder(orderId, { urunler, toplam: sdAktifTutar(urunler), islemler: yeniIslemler });
+    const kalanAktif = urunler.some(u => !u.durum || u.durum === "aktif");
+    const guncelleme = { urunler, toplam: sdAktifTutar(urunler), islemler: yeniIslemler };
+    if (kalanAktif && s.durum === "ikram") guncelleme.durum = "beklemede";
+    await updateOrder(orderId, guncelleme);
     ikramCiz();
     ikramDetayKapat();
     alert("İkram geri çevrildi — ürünler tekrar siparişe eklendi.");
@@ -6180,7 +6337,7 @@ function ciroToplamAralik(bas, bit) {
   return siparisler
     .filter(s => {
       const t = Number(s.createdAt) || 0;
-      return t >= bas && t <= bit && (s.durum || "beklemede") !== "reddedildi";
+      return t >= bas && t <= bit && (s.durum || "beklemede") !== "reddedildi" && (s.durum || "beklemede") !== "ikram";
     })
     .reduce((t, s) => t + (Number(s.toplam != null ? s.toplam : s.total) || 0), 0);
 }
@@ -6487,7 +6644,7 @@ function gunNakitCiro(tarih) {
   const bit = new Date(tarih + "T23:59:59").getTime();
   const gunluk = siparisler.filter(s => {
     const t = Number(s.createdAt) || 0;
-    return t >= bas && t <= bit && (s.durum || "beklemede") !== "reddedildi";
+    return t >= bas && t <= bit && (s.durum || "beklemede") !== "reddedildi" && (s.durum || "beklemede") !== "ikram";
   });
   return odemeDagilimi(gunluk).nakit;
 }
@@ -8813,7 +8970,7 @@ let agListe = [];
 function agSlotAktif(slot) {
   return siparisler.find(s => ((s.masa && s.masa.salon) === "Al Götür" || s.alGötür) &&
     Number((s.masa && s.masa.no) || s.masaNo) === Number(slot) &&
-    !["tamamlandi", "reddedildi"].includes(s.durum || "beklemede"));
+    !["tamamlandi", "reddedildi", "ikram"].includes(s.durum || "beklemede"));
 }
 function agSlotSon(slot) {
   return siparisler.filter(s => ((s.masa && s.masa.salon) === "Al Götür" || s.alGötür) &&
