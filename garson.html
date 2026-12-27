@@ -308,7 +308,7 @@ function masaCiz() {
     .sort((a, b) => Number(a.no) - Number(b.no));
 
   grid.innerHTML = secili.map(m => {
-    const acik = siparisler.some(s => String(s.masa && s.masa.no) === String(m.no) && (s.masa.salon || "Salon") === (m.salon || "Salon") && ["beklemede", "hazirlaniyor", "onay_bekliyor"].includes(s.durum || "beklemede"));
+    const acik = siparisler.some(s => String(s.masa && s.masa.no) === String(m.no) && (s.masa.salon || "Salon") === (m.salon || "Salon") && ["beklemede", "hazirlaniyor", "onay_bekliyor"].includes(s.durum || "beklemede") && garsonSiparisAktif(s));
     return `<button class="kart" style="margin:0;padding:14px 8px;text-align:center;cursor:pointer;${acik ? "border-color:#4a3f18;background:#1b1608;" : ""}" onclick="siparisModalAc('${m.id}')">
       <div style="font-size:20px;font-weight:900;color:#f0dfae;">${esc(m.no)}</div>
       <div style="font-size:10.5px;color:#888;letter-spacing:.1em;">MASA</div>
@@ -514,11 +514,17 @@ function urunToplam(urunler) {
   }, 0);
 }
 
+function garsonSiparisAktif(s) {
+  const urunler = s.urunler || s.items || [];
+  if (!urunler.length) return true;
+  return urunler.some(u => !u.durum || u.durum === "aktif");
+}
+
 function ciz() {
   const kutu = document.getElementById("siparis-liste");
   if (!kutu) return;
 
-  const acik = siparisler.filter(s => ["beklemede", "hazirlaniyor", "onay_bekliyor"].includes(s.durum || "beklemede"));
+  const acik = siparisler.filter(s => ["beklemede", "hazirlaniyor", "onay_bekliyor"].includes(s.durum || "beklemede") && garsonSiparisAktif(s));
   acik.sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
 
   if (!acik.length) {
@@ -617,7 +623,7 @@ window.reddetGrup = async function (ids) {
 
 /* ---------- DETAY: ürün iptal / sil (yetkili garson) ---------- */
 window.detayAc = function (key) {
-  const acik = siparisler.filter(s => masaKey(s) === key && ["beklemede", "hazirlaniyor", "onay_bekliyor"].includes(s.durum || "beklemede"));
+  const acik = siparisler.filter(s => masaKey(s) === key && ["beklemede", "hazirlaniyor", "onay_bekliyor"].includes(s.durum || "beklemede") && garsonSiparisAktif(s));
   if (!acik.length) return;
 
   const yetki = Number((aktifGarson && aktifGarson.yetki) || 1);
