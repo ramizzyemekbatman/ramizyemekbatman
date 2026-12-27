@@ -419,6 +419,8 @@ window.smUrunCiz = smUrunCiz;
 window.smEkle = function (id) {
   const u = urunler.find(x => x.id === id);
   if (!u) return;
+  const masaSec = document.getElementById("sm-masa");
+  if (!masaSec || !masaSec.value) { alert("Önce masa seçin."); return; }
   const mevcut = smSepet.find(x => x.id === id);
   if (mevcut) mevcut.adet++;
   else smSepet.push({ id: u.id, ad: u.ad || u.name, fiyat: Number(u.fiyat != null ? u.fiyat : u.price) || 0, adet: 1 });
@@ -428,6 +430,18 @@ window.smEkle = function (id) {
 window.smEkleAdet = function (i, fark) {
   smSepet[i].adet += fark;
   if (smSepet[i].adet <= 0) smSepet.splice(i, 1);
+  smSepetCiz();
+};
+
+window.smIptal = function (i) {
+  const x = smSepet[i];
+  if (!x) return;
+  const cv = prompt(x.ad + " — kaç adet iptal edilsin? (1-" + x.adet + ")", "1");
+  if (cv === null) return;
+  const n = Math.floor(Number(cv));
+  if (!n || n < 1 || n > x.adet) { alert("Geçerli adet girin (1-" + x.adet + ")."); return; }
+  x.adet -= n;
+  if (x.adet <= 0) smSepet.splice(i, 1);
   smSepetCiz();
 };
 
@@ -442,9 +456,9 @@ function smSepetCiz() {
   kutu.innerHTML = smSepet.length
     ? smSepet.map((x, i) => `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #222;font-size:13px;">
         <span style="flex:1;">${esc(x.ad)}</span>
-        <button onclick="smEkleAdet(${i},-1)" style="background:#222;color:#fff;border:1px solid #444;border-radius:6px;width:26px;height:26px;">−</button>
         <b style="min-width:18px;text-align:center;">${x.adet}</b>
-        <button onclick="smEkleAdet(${i},1)" style="background:#222;color:#fff;border:1px solid #444;border-radius:6px;width:26px;height:26px;">+</button>
+        <button onclick="smEkleAdet(${i},1)" title="Adet artır" style="background:#222;color:#fff;border:1px solid #444;border-radius:6px;width:26px;height:26px;">+</button>
+        <button onclick="smIptal(${i})" title="Kaç adet iptal edileceğini seç" style="background:#3a1a1a;color:#ff8a80;border:none;padding:4px 8px;border-radius:6px;cursor:pointer;font-size:11px;font-family:inherit;">İptal</button>
         <b style="color:#c9a227;min-width:72px;text-align:right;">${(x.fiyat * x.adet).toLocaleString("tr-TR")} ₺</b>
       </div>`).join("")
     : `<div style="color:#777;font-size:12px;">Henüz ürün eklenmedi.</div>`;
@@ -462,7 +476,7 @@ window.smKaydet = async function () {
   const hedef = (masaObj.salon || "Salon") + "|" + Number(masaObj.no);
   const acik = siparisler.find(x =>
     anahtar(x) === hedef &&
-    !["tamamlandi", "reddedildi"].includes(x.durum || "beklemede")
+    !["tamamlandi", "reddedildi", "ikram"].includes(x.durum || "beklemede")
   );
   const yeniUrunler = smSepet.map(x => ({ id: x.id, ad: x.ad, fiyat: x.fiyat, adet: x.adet }));
 
@@ -546,7 +560,7 @@ function ciz() {
     const masaNo = (ilk.masa && ilk.masa.no) || ilk.masaNo || "—";
     const salon = (ilk.masa && ilk.masa.salon) || ilk.salon || "Salon";
 
-    const tumUrunler = liste.flatMap(s => (s.urunler || s.items || []).map(u => u));
+    const tumUrunler = liste.flatMap(s => (s.urunler || s.items || []).map(u => u)).filter(u => (u.durum || "") !== "ikram");
     const toplam = tumUrunler.reduce((t, u) => {
       if (u.durum === "iptal" || u.durum === "vazgecti") return t;
       return t + (Number(u.fiyat) || 0) * (Number(u.adet) || 1);
@@ -634,6 +648,7 @@ window.detayAc = function (key) {
         🕐 ${s.createdAt ? new Date(Number(s.createdAt)).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "—"}${s.personel && s.personel.ad ? " · " + esc(s.personel.ad) : ""}
       </div>
       ${(s.urunler || s.items || []).map((u, idx) => {
+        if ((u.durum || "") === "ikram") return "";
         const iptal = u.durum === "iptal" || u.durum === "vazgecti";
         return `<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #202020;font-size:12.5px;">
           <span style="flex:1;${iptal ? "text-decoration:line-through;color:#e66;" : "color:#ddd;"}">${esc(u.ad || u.name || "")} × ${u.adet || 1}${iptal ? " (İPTAL)" : ""}</span>
