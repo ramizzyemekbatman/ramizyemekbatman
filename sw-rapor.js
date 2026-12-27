@@ -1,4 +1,4 @@
-const CACHE = "ramiz-rapor-v2";
+const CACHE = "ramiz-rapor-v3";
 const SHELL = ["./rapor.html", "./manifest-rapor.json", "./firebase-config.js", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
