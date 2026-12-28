@@ -122,9 +122,10 @@
 </div>
 
 <script type="module">
-import { db, collection, onSnapshot, doc, addDoc } from "./firebase-config.js";
+import { db, collection, onSnapshot, doc, addDoc, getDocs } from "./firebase-config.js";
 
 let urunler = [];
+let menuHata = "";
 let aktifKategori = "kofte";
 let sepet = JSON.parse(localStorage.getItem("sepet") || "[]");
 
@@ -173,10 +174,18 @@ function kategoriListesi() {
   return liste.sort((a, b) => a.sira - b.sira || a.ad.localeCompare(b.ad, "tr"));
 }
 
+function kategoriDoluMu(kod) {
+  return urunler.some(u => u.aktif !== false && (u.category || u.kategoriId) === kod);
+}
+
 function kategoriNavCiz() {
   const liste = kategoriListesi();
   if (!liste.some(k => k.kod === aktifKategori) && aktifKategori !== "kampanyalar") {
     aktifKategori = liste.length ? liste[0].kod : "kofte";
+  }
+  if (aktifKategori !== "kampanyalar" && urunler.length && !kategoriDoluMu(aktifKategori)) {
+    const dolu = liste.find(k => kategoriDoluMu(k.kod));
+    if (dolu) aktifKategori = dolu.kod;
   }
   kategoriNav.innerHTML =
     `<button data-kat="kampanyalar" class="${aktifKategori === "kampanyalar" ? "aktif" : ""}">🎯 Kampanyalar</button>` +
@@ -201,6 +210,13 @@ function urunleriCiz() {
     aciklama: u.desc || u.aciklama || "",
     kat: u.category || u.kategoriId || ""
   });
+  if (!urunler.length) {
+    grid.innerHTML = menuHata
+      ? `<div class="bos-mesaj">Menü yüklenemedi (${menuHata}).<br>İnternetinizi kontrol edip tekrar deneyin.<br><button onclick="location.reload()" style="margin-top:10px;background:var(--altin);color:#000;border:none;padding:10px 18px;border-radius:9px;font-weight:800;cursor:pointer;font-family:inherit;">Yenile</button></div>`
+      : `<div class="bos-mesaj">Menü yükleniyor…<br><span style="font-size:12px;color:#777;">İnternet bağlantınız yavaşsa birkaç saniye sürebilir.</span></div>`;
+    return;
+  }
+
   const aktifUrunler = urunler.filter(u => u.aktif !== false);
   const filtre = aktifKategori === "tumu" ? aktifUrunler : aktifUrunler.filter(u => alan(u).kat === aktifKategori);
 
@@ -312,15 +328,49 @@ document.addEventListener("ramiz:masa", konumSessizTazele);
 
 onSnapshot(collection(db, "kategoriler"), (snap) => {
   kategoriler = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  menuHata = "";
   kategoriNavCiz();
   if (aktifKategori !== "kampanyalar") urunleriCiz();
+}, (err) => {
+  menuHata = (err && err.code) || "bağlantı";
+  kategoriNavCiz();
+  urunleriCiz();
 });
 
 onSnapshot(collection(db, "menu_items"), (snap) => {
   urunler = snap.docs.map(d => ({ id: d.id, ...d.data() }))
     .sort((a, b) => (Number(a.sira) || 0) - (Number(b.sira) || 0));
+  menuHata = "";
+  kategoriNavCiz();
   if (aktifKategori === "kampanyalar") kampanyaCiz(); else urunleriCiz();
+}, (err) => {
+  menuHata = (err && err.code) || "bağlantı";
+  urunleriCiz();
 });
+
+/* Snapshot gelmezse 9 saniye sonra bir kez getDocs ile tekrar dene */
+let menuTekrarDenendi = false;
+async function menuTekrarDene() {
+  if (menuTekrarDenendi || urunler.length) return;
+  menuTekrarDenendi = true;
+  try {
+    const [ks, ms] = await Promise.all([
+      getDocs(collection(db, "kategoriler")),
+      getDocs(collection(db, "menu_items"))
+    ]);
+    if (!kategoriler.length) kategoriler = ks.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (!urunler.length) urunler = ms.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (Number(a.sira) || 0) - (Number(b.sira) || 0));
+    menuHata = "";
+    kategoriNavCiz();
+    if (aktifKategori === "kampanyalar") kampanyaCiz(); else urunleriCiz();
+  } catch (e) {
+    menuHata = (e && e.code) || "bağlantı";
+    urunleriCiz();
+  }
+}
+setTimeout(menuTekrarDene, 9000);
+window.addEventListener("online", () => { menuTekrarDenendi = false; menuTekrarDene(); });
 
 // ===== KAMPANYALAR =====
 let kampanyalar = [];
