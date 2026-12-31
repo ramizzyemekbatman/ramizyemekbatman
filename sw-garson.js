@@ -1,4 +1,4 @@
-const CACHE = "ramiz-garson-v3";
+const CACHE = "ramiz-garson-v4";
 const SHELL = ["./garson.html", "./manifest-garson.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
