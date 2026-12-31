@@ -1647,6 +1647,35 @@ html, body { max-width: 100%; }
 </div><!-- admin-icerik -->
 
 
+
+<!-- INDIRIM MODAL -->
+<div id="sd-indirim-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:2960;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:20px;width:100%;max-width:380px;">
+    <h3 style="margin:0 0 6px;font-size:16px;color:#f5f5f5;">🏷️ İndirim Uygula</h3>
+    <p style="margin:0 0 14px;font-size:12.5px;color:#888;" id="sd-indirim-bilgi">Tüm siparişe veya seçili ürünlere indirim uygulayın.</p>
+
+    <label style="display:block;font-size:12px;color:#888;margin-bottom:6px;">Kapsam</label>
+    <select id="sd-indirim-kapsam" style="width:100%;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;margin-bottom:12px;">
+      <option value="tum">Tüm sipariş</option>
+      <option value="secili">Seçili ürünler</option>
+    </select>
+
+    <label style="display:block;font-size:12px;color:#888;margin-bottom:6px;">İndirim türü</label>
+    <select id="sd-indirim-tur" style="width:100%;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;margin-bottom:12px;">
+      <option value="tutar">Tutar (₺)</option>
+      <option value="yuzde">Yüzde (%)</option>
+    </select>
+
+    <label style="display:block;font-size:12px;color:#888;margin-bottom:6px;">İndirim</label>
+    <input id="sd-indirim-deger" type="number" min="0" step="0.01" placeholder="Ör: 50" style="width:100%;background:#0f0f0f;color:#f5f5f5;border:1px solid #333;padding:11px;border-radius:8px;font-family:inherit;margin-bottom:14px;" />
+
+    <div style="display:flex;gap:10px;">
+      <button onclick="sdIndirimKapat()" style="flex:1;background:transparent;color:#888;border:1px solid #333;padding:11px;border-radius:8px;cursor:pointer;font-family:inherit;">İptal</button>
+      <button onclick="sdIndirimUygula()" style="flex:1;background:var(--altin);color:#000;border:none;padding:11px;border-radius:8px;font-weight:800;cursor:pointer;font-family:inherit;">Uygula</button>
+    </div>
+  </div>
+</div>
+
 <!-- URUN TASIMA MODAL -->
 <div id="sd-tasi-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:2960;align-items:center;justify-content:center;padding:16px;">
   <div style="background:var(--kart);border:1px solid #333;border-radius:16px;padding:20px;width:100%;max-width:380px;">
@@ -1736,6 +1765,7 @@ html, body { max-width: 100%; }
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button onclick="sdMasaTasi()" style="background:#222;color:#ddd;border:1px solid #444;padding:13px 16px;border-radius:10px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px;">🪑 Masa Değiştir</button>
+          <button onclick="sdIndirimAc()" style="background:#3a3212;color:#f0dfae;border:1px solid #4a3f18;padding:13px 16px;border-radius:10px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px;">🏷️ İndirim</button>
           <button onclick="sdOnayla()" style="background:#2a5040;color:#c6f0d8;border:none;padding:13px 18px;border-radius:10px;font-weight:900;cursor:pointer;font-family:inherit;font-size:13px;">✔ Siparişi Onayla</button>
           <button id="sd-adisyon" onclick="sdAdisyon()" style="background:var(--altin);color:#000;border:none;padding:13px 18px;border-radius:10px;font-weight:900;cursor:pointer;font-family:inherit;font-size:13px;">🧾 Adisyon</button>
         </div>
@@ -4674,7 +4704,7 @@ let sdKat = null;
 function sdAktifTutar(liste) {
   return (liste || [])
     .filter(u => !u.durum || u.durum === "aktif")
-    .reduce((t, u) => t + (Number(u.fiyat) || 0) * (Number(u.adet) || 1), 0);
+    .reduce((t, u) => t + Math.max(0, (Number(u.fiyat) || 0) * (Number(u.adet) || 1) - (Number(u.indirim) || 0)), 0);
 }
 
 window.sdAc = function (id, salt) {
@@ -4722,7 +4752,9 @@ function sdCiz() {
         const durum = u.durum || "aktif";
         const gecerli = durum === "aktif";
         const adet = Number(u.adet) || 1;
-        const tutar = (Number(u.fiyat) || 0) * adet;
+        const tamTutar = (Number(u.fiyat) || 0) * adet;
+        const indirim = Math.max(0, Number(u.indirim) || 0);
+        const tutar = Math.max(0, tamTutar - indirim);
         return `<div style="display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid #1c1c1c;${gecerli ? "" : "opacity:.55;"}">
           <input type="checkbox" class="sd-sec" data-i="${i}" ${sdSecili.has(i) ? "checked" : ""}
             onchange="sdSecim(${i}, this.checked)"
@@ -4739,7 +4771,10 @@ function sdCiz() {
             <button onclick="sdUrunIptal(${i})" title="Kaç adet iptal edileceğini seç" style="background:#3a1a1a;color:#ff8a80;border:none;padding:4px 8px;border-radius:7px;cursor:pointer;font-size:11px;font-family:inherit;">İptal</button>
           </div>` : ""}
 
-          <div style="min-width:78px;text-align:right;font-weight:800;color:${gecerli ? "#c9a227" : "#777"};font-size:14px;">${tutar.toLocaleString("tr-TR")} ₺</div>
+          <div style="min-width:78px;text-align:right;font-weight:800;color:${gecerli ? "#c9a227" : "#777"};font-size:14px;">
+            ${indirim > 0 ? `<div style="font-size:10.5px;color:#888;font-weight:600;text-decoration:line-through;">${tamTutar.toLocaleString("tr-TR")} ₺</div><div style="font-size:10px;color:#ff8a80;">İndirim -${indirim.toLocaleString("tr-TR")} ₺</div>` : ""}
+            ${tutar.toLocaleString("tr-TR")} ₺
+          </div>
         </div>`;
       }).join("")
     : `<div style="color:#888;font-size:13px;padding:14px 0;">Henüz ürün yok.</div>`;
@@ -4901,6 +4936,91 @@ window.sdTasiKaydet = async function () {
     try { if (siparisler.some(x => x.id === s.id)) sdCiz(); else sdKapat(); } catch (e) {}
     alert("Ürünler " + hsalon + " / Masa " + hno + " hedefine taşındı.");
   } catch (e) { alert("Taşınamadı: " + e.message); }
+};
+
+let sdIndirimSecim = new Set();
+
+window.sdIndirimAc = function () {
+  const s = siparisler.find(x => x.id === sdId);
+  if (!s) return;
+  const liste = s.urunler || s.items || [];
+  const seciliAktif = [...sdSecili].filter(i => liste[i] && (!liste[i].durum || liste[i].durum === "aktif"));
+  if (!liste.some(u => !u.durum || u.durum === "aktif")) { alert("Aktif ürün yok."); return; }
+  const kapsam = document.getElementById("sd-indirim-kapsam");
+  kapsam.value = seciliAktif.length ? "secili" : "tum";
+  kapsam.options[1].disabled = !seciliAktif.length;
+  kapsam.options[1].textContent = seciliAktif.length ? "Seçili ürünler (" + seciliAktif.length + ")" : "Seçili ürünler (önce ürün seçin)";
+  document.getElementById("sd-indirim-deger").value = "";
+  document.getElementById("sd-indirim-bilgi").textContent = "Tüm siparişe veya seçili ürünlere indirim uygulayın.";
+  document.getElementById("sd-indirim-modal").style.display = "flex";
+};
+
+window.sdIndirimKapat = function () {
+  document.getElementById("sd-indirim-modal").style.display = "none";
+};
+
+window.sdIndirimUygula = async function () {
+  const s = siparisler.find(x => x.id === sdId);
+  if (!s) return;
+  const liste = (s.urunler || s.items || []).slice();
+  const kapsam = document.getElementById("sd-indirim-kapsam").value;
+  const tur = document.getElementById("sd-indirim-tur").value;
+  const deger = Number(document.getElementById("sd-indirim-deger").value) || 0;
+  if (deger <= 0) { alert("İndirim tutarı girin."); return; }
+  if (tur === "yuzde" && deger > 100) { alert("Yüzde 100'den fazla olamaz."); return; }
+
+  const hedefIndex = [];
+  liste.forEach((u, i) => {
+    if (u.durum && u.durum !== "aktif") return;
+    if (kapsam === "secili" && !sdSecili.has(i)) return;
+    hedefIndex.push(i);
+  });
+  if (!hedefIndex.length) { alert("İndirim uygulanacak ürün yok."); return; }
+
+  const baz = i => {
+    const u = liste[i];
+    return Math.max(0, (Number(u.fiyat) || 0) * (Number(u.adet) || 1) - (Number(u.indirim) || 0));
+  };
+  const toplamBaz = hedefIndex.reduce((t, i) => t + baz(i), 0);
+  if (toplamBaz <= 0) { alert("Bu ürünlerde indirim uygulanacak tutar yok."); return; }
+
+  let toplamIndirim = 0;
+  if (tur === "tutar") {
+    toplamIndirim = Math.min(deger, toplamBaz);
+    let kalan = toplamIndirim;
+    hedefIndex.forEach((i, idx) => {
+      const u = liste[i];
+      const b = baz(i);
+      let pay = idx === hedefIndex.length - 1 ? kalan : Math.round((toplamIndirim * (b / toplamBaz)) * 100) / 100;
+      pay = Math.max(0, Math.min(pay, b, kalan));
+      u.indirim = (Number(u.indirim) || 0) + pay;
+      kalan = Math.round((kalan - pay) * 100) / 100;
+    });
+  } else {
+    hedefIndex.forEach(i => {
+      const u = liste[i];
+      const b = baz(i);
+      const pay = Math.min(b, b * deger / 100);
+      u.indirim = (Number(u.indirim) || 0) + pay;
+      toplamIndirim += pay;
+    });
+  }
+  toplamIndirim = Math.round(toplamIndirim * 100) / 100;
+
+  try {
+    const islemler = (s.islemler || []).concat([{
+      tip: "indirim",
+      ad: (kapsam === "secili" ? "Seçili ürünlere indirim" : "Tüm siparişe indirim"),
+      adet: hedefIndex.length,
+      tutar: toplamIndirim,
+      tarih: Date.now(),
+      kim: (aktifGarson() || {}).ad || "Yönetici"
+    }]);
+    await updateOrder(sdId, { urunler: liste, toplam: sdAktifTutar(liste), islemler });
+    sdIndirimKapat();
+    sdCiz();
+    alert("İndirim uygulandı: " + toplamIndirim.toLocaleString("tr-TR") + " ₺");
+  } catch (e) { alert("İndirim uygulanamadı: " + e.message); }
 };
 
 window.sdTopluIslem = async function (tip) {
@@ -8991,8 +9111,10 @@ window.agCiz = function () {
       const ad = u.ad || u.name || "Ürün";
       const adet = u.adet || u.qty || 1;
       const fiyat = Number(u.fiyat || u.price || 0);
+      const satirIndirim = Math.max(0, Number(u.indirim) || 0);
+      const satirTutar = Math.max(0, fiyat * adet - satirIndirim);
       return `<div style="${iptal ? "text-decoration:line-through;color:#888;" : ""}display:flex;justify-content:space-between;gap:8px;padding:2px 0;">
-        <span>${esc(ad)} x${adet}</span><b>${(fiyat * adet).toLocaleString("tr-TR")} ₺</b>
+        <span>${esc(ad)} x${adet}</span><b>${satirTutar.toLocaleString("tr-TR")} ₺</b>
       </div>`;
     }).join("") : "";
 
