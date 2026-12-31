@@ -563,7 +563,7 @@ function ciz() {
     const tumUrunler = liste.flatMap(s => (s.urunler || s.items || []).map(u => u)).filter(u => (u.durum || "") !== "ikram");
     const toplam = tumUrunler.reduce((t, u) => {
       if (u.durum === "iptal" || u.durum === "vazgecti") return t;
-      return t + (Number(u.fiyat) || 0) * (Number(u.adet) || 1);
+      return t + Math.max(0, (Number(u.fiyat) || 0) * (Number(u.adet) || 1) - (Number(u.indirim) || 0));
     }, 0);
 
     const enYeni = Math.max(...liste.map(s => Number(s.createdAt) || 0));
@@ -573,11 +573,13 @@ function ciz() {
       const iptal = u.durum === "iptal" || u.durum === "vazgecti";
       const ad = esc(u.ad || u.name || "");
       const adet = Number(u.adet) || 1;
-      const fiyat = (Number(u.fiyat) || 0) * adet;
+      const tamFiyat = (Number(u.fiyat) || 0) * adet;
+      const urunIndirim = Math.max(0, Number(u.indirim) || 0);
+      const fiyat = Math.max(0, tamFiyat - urunIndirim);
       const altlar = (u.kampanyaUrunleri || u.urunler || []).map(x => x.ad || x.name).filter(Boolean);
       return `<div class="urun" style="${iptal ? "opacity:.55;" : ""}">
         <span style="${iptal ? "text-decoration:line-through;color:#e66;" : ""}">${ad}${adet > 1 ? " × " + adet : ""}${iptal ? " (İPTAL)" : ""}${altlar.length ? `<div style="font-size:10.5px;color:#999;line-height:1.4;">${altlar.map(a => "  – " + a).join("<br>")}</div>` : ""}</span>
-        <b style="${iptal ? "text-decoration:line-through;color:#e66;" : ""}">${fiyat.toLocaleString("tr-TR")} ₺</b>
+        <b style="${iptal ? "text-decoration:line-through;color:#e66;" : ""}">${urunIndirim > 0 ? `<span style="font-size:10px;color:#888;text-decoration:line-through;font-weight:500;display:block;">${tamFiyat.toLocaleString("tr-TR")} ₺</span>` : ""}${fiyat.toLocaleString("tr-TR")} ₺</b>
       </div>`;
     }).join("");
 
